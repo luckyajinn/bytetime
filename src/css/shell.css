@@ -105,7 +105,8 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
 #desktop { background: #5d9be8; }
 .wallpaper { position: absolute; inset: 0; }
 .wallpaper svg { width: 100%; height: 100%; display: block; }
-.windows { position: absolute; inset: 0 0 34px 0; }
+.windows { position: absolute; inset: 0 0 34px 0; pointer-events: none; }
+.windows > .window { pointer-events: auto; }
 
 .desktop-icons { position: absolute; top: 12px; left: 8px; bottom: 44px; display: flex; flex-direction: column; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
 .desk-icon { width: 84px; padding: 4px 2px; background: none; border: 1px solid transparent; border-radius: 3px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: default; color: #fff; }
@@ -186,7 +187,7 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
-  min-width: 76px; padding: 4px 12px; cursor: pointer;
+  min-width: 76px; padding: 4px 12px; cursor: pointer; color: var(--text);
   border: 1px solid #003c74; border-radius: 3px;
   background: linear-gradient(180deg, #ffffff, #ecebe6 85%, #d6d0c5);
   box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08);
@@ -258,7 +259,7 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
 
 /* ------------------------------------------------------------------ start menu */
 .start-menu {
-  position: absolute; left: 0; bottom: 34px; width: 420px; z-index: 8500;
+  position: absolute; left: 0; bottom: 34px; width: 470px; z-index: 8500;
   border-radius: 8px 8px 0 0; overflow: hidden;
   background: var(--frame); box-shadow: 3px -3px 14px rgba(0, 0, 0, .4);
   display: flex; flex-direction: column;
@@ -277,7 +278,7 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
 .start-item.locked { cursor: default; color: #8c887c; }
 .start-item.locked .start-item-icon { opacity: .6; }
 .start-item-hint { font-size: 11px; }
-.start-side { width: 170px; background: #d3e5fa; border-left: 1px solid #95bdee; padding: 8px 10px; color: #0a246a; }
+.start-side { width: 210px; background: #d3e5fa; border-left: 1px solid #95bdee; padding: 8px 10px; color: #0a246a; }
 .start-side-brand { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 8px; }
 .start-side-brand span { width: 22px; height: 22px; display: inline-block; }
 .start-side-brand svg { width: 100%; height: 100%; }
@@ -288,3 +289,40 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
 .start-foot-btn:hover { background: rgba(255, 255, 255, .15); }
 .start-foot-btn span { width: 22px; height: 22px; display: inline-block; }
 .start-foot-btn svg { width: 100%; height: 100%; }
+
+/* ------------------------------------------------------------------ quick settings */
+.start-quick { margin-top: 10px; padding-top: 6px; border-top: 1px solid #95bdee; }
+.quick-title { font-weight: 700; margin-bottom: 4px; }
+.quick-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; cursor: pointer; }
+.quick-row input[type=range] { flex: 1; min-width: 0; }
+.quick-select { justify-content: space-between; }
+.quick-select select { font-size: 12px; }
+.quick-icon { width: 18px; height: 18px; flex: 0 0 18px; display: inline-block; }
+.quick-icon svg { width: 100%; height: 100%; }
+.quick-links { display: flex; flex-direction: column; margin-top: 6px; }
+.quick-link { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border: 0; background: none; color: #0a246a; text-align: left; cursor: pointer; border-radius: 2px; font-size: 12px; }
+.quick-link:hover { background: var(--select); color: #fff; }
+
+/* ------------------------------------------------------------------ quality levels */
+/* Medium: no window shadows, no wallpaper detail (sun glow, clouds). */
+body.q-medium .window, body.q-low .window { box-shadow: none; }
+body.q-medium .wp-detail, body.q-low .wp-detail { display: none; }
+/* Low: flat colors, no gradients or text shadows anywhere. */
+body.q-low .titlebar { background: var(--title-b); }
+body.q-low .window:not(.active) .titlebar { background: var(--title-inactive-b); }
+body.q-low .taskbar { background: var(--taskbar-b); }
+body.q-low .start-button { background: var(--start-b); box-shadow: none; }
+body.q-low .tray { background: var(--tray-b); box-shadow: none; }
+body.q-low .task-btn { background: #3c7ae6; box-shadow: none; }
+body.q-low .task-btn.active { background: #1c4fb4; }
+body.q-low .tb-btn { background: #2c65d6; box-shadow: none; }
+body.q-low .tb-close { background: #d9532c; }
+body.q-low .btn { background: #f4f3ee; box-shadow: none; }
+body.q-low .start-head, body.q-low .start-foot { background: #2a63d0; }
+body.q-low * { text-shadow: none !important; }
+body.q-low .wallpaper svg { display: none; }
+body.q-low .wallpaper { background: linear-gradient(180deg, #7fb0ec 0%, #9cc7f0 55%, #6ea852 55.1%, #4f8f37 100%); }
+body.q-low .boot-logo, body.q-low .desk-icon-img { filter: none; }
+
+/* Animations off */
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }

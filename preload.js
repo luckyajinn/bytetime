@@ -7,5 +7,8 @@ contextBridge.exposeInMainWorld('bytetimeHost', {
   writeSaveSync: (text) => ipcRenderer.sendSync('save:write-sync', text),
   deleteSave: () => ipcRenderer.invoke('save:delete'),
   quit: () => ipcRenderer.send('app:quit'),
-  toggleFullscreen: () => ipcRenderer.send('app:toggle-fullscreen'),
+  readPrefs: () => ipcRenderer.invoke('prefs:read'),
+  writePrefs: (text) => ipcRenderer.invoke('prefs:write', text),
+  applyDisplay: (display) => ipcRenderer.invoke('window:apply-display', display),
+  onFullscreenChange: (fn) => ipcRenderer.on('window:fullscreen', (_e, on) => fn(on)),
 });

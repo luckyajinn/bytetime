@@ -1,0 +1,237 @@
+// Batch 2 apps: Recycle Bin, Defrag, Firmware.
+import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH } from './data.js';
+import * as G from './game.js';
+import { formatBytes, formatDuration } from './format.js';
+import { ICONS } from './icons.js';
+import { play } from './sound.js';
+import { $, esc, setText, popText } from './apps.js';
+
+const DEBUG = new URLSearchParams(location.search).has('debug');
+
+// ---------------------------------------------------------------- Recycle Bin
+const FILE_ICON = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h11l6 6v20H8z" fill="#fff" stroke="#7d8796"/><path d="M19 3v6h6" fill="#e6ebf2" stroke="#7d8796"/><path d="M11 15h11M11 19h11M11 23h7" stroke="#b5bfcc" stroke-width="1.5"/></svg>`;
+
+const recycle = {
+  id: 'recycle',
+  title: 'Recycle Bin',
+  width: 440,
+  height: 360,
+  sig: '',
+  mount(body, ctx) {
+    body.classList.add('app-recycle');
+    this.sig = '';
+    body.innerHTML = `
+      <div class="toolbar">
+        <button class="btn" data-k="empty">Empty Recycle Bin</button>
+        <span class="toolbar-spacer"></span>
+        <span class="muted" data-k="count"></span>
+      </div>
+      <div class="file-list" data-k="list"></div>
+      <div class="statusbar">Deleting junk for good turns it into Bytes, about 25 seconds of output per file.</div>`;
+    $(body, '[data-k=empty]').addEventListener('click', (e) => {
+      const gain = ctx.act.emptyBin();
+      if (gain > 0) {
+        play('delete');
+        popText(body, e, '+' + formatBytes(gain));
+      }
+    });
+    $(body, '[data-k=list]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-del]');
+      if (!b) return;
+      const gain = ctx.act.deleteJunk(b.dataset.del);
+      if (gain > 0) {
+        play('delete');
+        popText(body, e, '+' + formatBytes(gain));
+      }
+    });
+  },
+  update(body, ctx) {
+    const s = ctx.state;
+    const sig = s.recycle.map((f) => f.id).join();
+    if (sig === this.sig) return;
+    this.sig = sig;
+    setText($(body, '[data-k=count]'), `${s.recycle.length} item${s.recycle.length === 1 ? '' : 's'}`);
+    $(body, '[data-k=empty]').disabled = s.recycle.length === 0;
+    $(body, '[data-k=list]').innerHTML = s.recycle.length
+      ? s.recycle
+          .map(
+            (f) => `<div class="file" data-id="${f.id}">
+              <span class="file-icon">${FILE_ICON}</span>
+              <span class="file-name">${esc(f.name)}</span>
+              <span class="file-size">${f.size} KB</span>
+              <button class="btn small-btn" data-del="${f.id}">Delete</button></div>`
+          )
+          .join('')
+      : '<div class="empty">The Recycle Bin is empty. Junk files show up here over time.</div>';
+  },
+};
+
+// ---------------------------------------------------------------- Defrag
+const defrag = {
+  id: 'defrag',
+  title: 'Defrag',
+  width: 520,
+  height: 440,
+  round: null,
+  mount(body, ctx) {
+    body.classList.add('app-defrag');
+    const cells = DEFRAG.cols * DEFRAG.rows;
+    body.innerHTML = `
+      <div class="defrag-head">
+        <div class="defrag-status" data-k="status"></div>
+        <button class="btn default" data-k="start">Start Defrag</button>
+      </div>
+      <div class="defrag-grid" data-k="grid" style="grid-template-columns: repeat(${DEFRAG.cols}, 1fr)">
+        ${Array.from({ length: cells }, (_, i) => `<div class="cell${i % 5 === 0 ? ' used' : ''}" data-i="${i}"></div>`).join('')}
+      </div>
+      <div class="defrag-bar"><div class="defrag-bar-fill" data-k="bar"></div></div>
+      <div class="defrag-legend">
+        <span><i class="cell bad"></i> Fragmented: click it</span>
+        <span><i class="cell fixed"></i> Fixed</span>
+        <span class="toolbar-spacer"></span>
+        <span data-k="score"></span>
+      </div>`;
+    $(body, '[data-k=start]').addEventListener('click', () => this.start(body, ctx));
+    $(body, '[data-k=grid]').addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.cell.bad');
+      if (!cell || !this.round) return;
+      cell.classList.remove('bad');
+      cell.classList.add('fixed');
+      this.round.fixed++;
+      play('fix');
+    });
+  },
+  start(body, ctx) {
+    if (this.round || !G.defragReady(ctx.state)) return;
+    const grid = $(body, '[data-k=grid]');
+    const cells = [...grid.children];
+    cells.forEach((c) => (c.className = 'cell'));
+    const roundSec = DEBUG ? 4 : DEFRAG.roundSec;
+    this.round = { fixed: 0, endsAt: performance.now() + roundSec * 1000, roundSec };
+    body.classList.add('running');
+    const spawn = () => {
+      const free = cells.filter((c) => !c.classList.contains('bad') && !c.classList.contains('fixed'));
+      for (let k = 0; k < 2 && free.length; k++) free.splice(Math.floor(Math.random() * free.length), 1)[0].classList.add('bad');
+    };
+    for (let k = 0; k < 6; k++) spawn();
+    this.round.timer = setInterval(() => {
+      if (performance.now() >= this.round.endsAt) this.finish(body, ctx);
+      else spawn();
+    }, 350);
+    this.update(body, ctx);
+  },
+  finish(body, ctx) {
+    const r = this.round;
+    clearInterval(r.timer);
+    this.round = null;
+    body.classList.remove('running');
+    const boost = ctx.act.finishDefrag(r.fixed);
+    $(body, '[data-k=grid]').querySelectorAll('.cell.bad').forEach((c) => c.classList.replace('bad', 'used'));
+    play(r.fixed > 0 ? 'upgrade' : 'error');
+    ctx.wm.dialog({
+      title: 'Defrag complete',
+      icon: 'info',
+      html: true,
+      message: r.fixed > 0
+        ? `Fixed <b>${r.fixed}</b> blocks.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
+        : 'No blocks were fixed, so there is no boost this time.',
+    });
+  },
+  unmount() {
+    // Closing the window mid-run cancels it with no reward and no cooldown.
+    if (this.round) clearInterval(this.round.timer);
+    this.round = null;
+  },
+  update(body, ctx) {
+    const s = ctx.state;
+    const btn = $(body, '[data-k=start]');
+    const bar = $(body, '[data-k=bar]');
+    if (this.round) {
+      const left = Math.max(0, (this.round.endsAt - performance.now()) / 1000);
+      setText($(body, '[data-k=status]'), `Defragmenting... ${Math.ceil(left)}s left`);
+      setText($(body, '[data-k=score]'), `Fixed: ${this.round.fixed}  (boost x${G.defragBoostFor(s, this.round.fixed).toFixed(2)})`);
+      bar.style.width = ((1 - left / this.round.roundSec) * 100).toFixed(1) + '%';
+      btn.disabled = true;
+      return;
+    }
+    bar.style.width = '0%';
+    btn.disabled = !G.defragReady(s);
+    setText($(body, '[data-k=score]'), s.stats.bestDefrag ? `Best run: ${s.stats.bestDefrag} blocks` : '');
+    const parts = [];
+    if (s.defrag.boostLeft > 0) parts.push(`Boost active: x${s.defrag.boost.toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}.`);
+    parts.push(G.defragReady(s) ? 'Drive is ready to defragment.' : `Cooling down: ${formatDuration(s.defrag.cooldownLeft)}.`);
+    setText($(body, '[data-k=status]'), parts.join(' '));
+  },
+};
+
+// ---------------------------------------------------------------- Firmware
+const firmware = {
+  id: 'firmware',
+  title: 'Firmware',
+  width: 520,
+  height: 500,
+  sig: '',
+  mount(body, ctx) {
+    body.classList.add('app-firmware');
+    this.sig = '';
+    body.innerHTML = `
+      <div class="fw-head">
+        <div class="fw-chip">${ICONS.firmware}</div>
+        <div>
+          <div class="fw-title">ByteTime Firmware Utility</div>
+          <div class="fw-sub">Firmware survives reinstalls. Each point ever earned adds +${Math.round(FIRMWARE_BONUS_EACH * 100)}% to all programs.</div>
+        </div>
+      </div>
+      <div class="fw-stats">
+        <div><span>Firmware</span><b data-k="fw"></b></div>
+        <div><span>Earned in total</span><b data-k="total"></b></div>
+        <div><span>Permanent bonus</span><b data-k="bonus"></b></div>
+        <div><span>Reinstalls</span><b data-k="count"></b></div>
+      </div>
+      <div class="fw-reinstall">
+        <div class="fw-gain" data-k="gain"></div>
+        <div class="fw-next muted" data-k="next"></div>
+        <div class="fw-progress"><div class="fw-progress-fill" data-k="prog"></div></div>
+        <button class="btn fw-btn" data-k="reinstall">Reinstall ByteTime OS...</button>
+        <div class="muted small">Resets Bytes, programs and upgrades for this install. Apps, mail and Firmware stay.</div>
+      </div>
+      <div class="section-label">Firmware upgrades</div>
+      <div class="fw-list" data-k="list"></div>`;
+    $(body, '[data-k=reinstall]').addEventListener('click', () => ctx.shell.reinstall());
+    $(body, '[data-k=list]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fw]');
+      if (b && ctx.act.buyFirmware(b.dataset.fw)) play('upgrade');
+    });
+  },
+  update(body, ctx) {
+    const s = ctx.state;
+    const gain = G.firmwareGain(s);
+    setText($(body, '[data-k=fw]'), String(s.firmware));
+    setText($(body, '[data-k=total]'), String(s.firmwareTotal));
+    setText($(body, '[data-k=bonus]'), `x${G.permanentMultiplier(s).toFixed(2)}`);
+    setText($(body, '[data-k=count]'), String(s.reinstalls));
+    setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware.` : 'Not enough data for Firmware yet.');
+    const nextAt = G.nextFirmwareAt(s);
+    const prevAt = gain * gain * (nextAt / ((gain + 1) * (gain + 1)));
+    setText($(body, '[data-k=next]'), `Next point at ${formatBytes(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);
+    $(body, '[data-k=prog]').style.width = Math.min(100, ((s.lifetime - prevAt) / (nextAt - prevAt)) * 100).toFixed(1) + '%';
+    $(body, '[data-k=reinstall]').disabled = gain < 1;
+
+    const sig = JSON.stringify(s.fw);
+    if (sig !== this.sig) {
+      this.sig = sig;
+      $(body, '[data-k=list]').innerHTML = FIRMWARE_UPGRADES.map((u) => {
+        const lvl = G.fwLevel(s, u.id);
+        const cost = G.fwNextCost(s, u.id);
+        return `<div class="fw-item">
+          <div class="fw-item-main"><div class="fw-item-name">${esc(u.name)} <span class="fw-level">${lvl}/${u.cost.length}</span></div>
+          <div class="fw-item-desc">${esc(u.desc)}</div></div>
+          ${cost === null ? '<span class="fw-maxed">Maxed</span>' : `<button class="btn" data-fw="${u.id}" data-cost="${cost}">${cost} FW</button>`}
+        </div>`;
+      }).join('');
+    }
+    body.querySelectorAll('[data-fw]').forEach((b) => (b.disabled = s.firmware < Number(b.dataset.cost)));
+  },
+};
+
+export const EXTRA_APPS = { recycle, defrag, firmware };

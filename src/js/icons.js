@@ -64,6 +64,57 @@ export const ICONS = {
        <circle r="4" fill="#eef2f7" stroke="#4a5466"/>
      </g>`
   ),
+  recycle: svg(
+    `${grad('rg', '#e6f2ff', '#9fbfe0')}
+     <path d="M8 10h16l-1.6 17a2 2 0 0 1-2 1.8H11.6a2 2 0 0 1-2-1.8z" fill="url(#rg)" stroke="#3f5f86"/>
+     <rect x="6" y="7" width="20" height="3.5" rx="1.2" fill="#c9dcf2" stroke="#3f5f86"/>
+     <g fill="none" stroke="#2f9e44" stroke-width="1.8" stroke-linecap="round"><path d="M13 17l3-3 3 3M16 14v8M12.5 22.5h7"/></g>`
+  ),
+  recycleFull: svg(
+    `<path d="M8 10h16l-1.6 17a2 2 0 0 1-2 1.8H11.6a2 2 0 0 1-2-1.8z" fill="url(#rg)" stroke="#3f5f86"/>
+     <rect x="10" y="3" width="8" height="9" rx="1" fill="#fff" stroke="#7d8796" transform="rotate(-12 14 7)"/>
+     <rect x="15" y="2" width="8" height="10" rx="1" fill="#ffe8a8" stroke="#9a7a10" transform="rotate(10 19 7)"/>
+     <rect x="6" y="9" width="20" height="3.5" rx="1.2" fill="#c9dcf2" stroke="#3f5f86"/>
+     <g fill="none" stroke="#2f9e44" stroke-width="1.8" stroke-linecap="round"><path d="M13 19l3-3 3 3M16 16v8"/></g>`
+  ),
+  defrag: svg(
+    `<rect x="3" y="5" width="26" height="22" rx="2" fill="#f4f6fa" stroke="#55627a"/>
+     ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => {
+       const bad = (r * 5 + c) % 7 === 3 || (r === 2 && c === 1);
+       return `<rect x="${5.5 + c * 4.6}" y="${7.5 + r * 4.6}" width="3.8" height="3.8" fill="${bad ? '#e03131' : r < 2 ? '#3d6fd1' : '#9fb7e6'}"/>`;
+     }).join('')).join('')}`
+  ),
+  firmware: svg(
+    `${grad('fg', '#4a5568', '#1f2633')}
+     <rect x="5" y="6" width="22" height="20" rx="2" fill="url(#fg)" stroke="#0f141c"/>
+     <g stroke="#c9a227" stroke-width="1.6"><path d="M9 6V2M14 6V2M19 6V2M24 6V2M9 30v-4M14 30v-4M19 30v-4M24 30v-4"/></g>
+     <circle cx="16" cy="16" r="5.5" fill="none" stroke="#ffb45c" stroke-width="2"/>
+     <path d="M16 10.5v3M16 18.5v3M10.5 16h3M18.5 16h3" stroke="#ffb45c" stroke-width="2"/>`
+  ),
+  display: svg(
+    `${grad('dg', '#8fc3ff', '#2463c9')}
+     <rect x="3" y="5" width="26" height="17" rx="2" fill="#2c3443" stroke="#11151c"/>
+     <rect x="5" y="7" width="22" height="13" fill="url(#dg)"/>
+     <rect x="13" y="22" width="6" height="3" fill="#7d8796"/><rect x="9" y="25" width="14" height="2.5" rx="1" fill="#a7b0bd"/>`
+  ),
+  graphics: svg(
+    `<path d="M16 4a12 12 0 1 0 0 24c2 0 2.5-1.5 1.5-3s0-3.5 2-3.5H24a5 5 0 0 0 5-5C29 9.5 23 4 16 4z" fill="#f3e3c8" stroke="#8a6a3a"/>
+     <circle cx="10" cy="14" r="2.3" fill="#e03131"/><circle cx="14" cy="9" r="2.3" fill="#f59f00"/>
+     <circle cx="20" cy="9" r="2.3" fill="#2f9e44"/><circle cx="24" cy="14" r="2.3" fill="#3d6fd1"/>`
+  ),
+  sound: svg(
+    `<path d="M5 12h5l7-6v20l-7-6H5z" fill="#c9d3e2" stroke="#4a5466" stroke-linejoin="round"/>
+     <path d="M21 11a6 6 0 0 1 0 10M24 8a10 10 0 0 1 0 16" fill="none" stroke="#3d6fd1" stroke-width="2" stroke-linecap="round"/>`
+  ),
+  gameplay: svg(
+    `${grad('gp', '#ffd59a', '#f08c2a')}
+     <rect x="3" y="10" width="26" height="14" rx="7" fill="url(#gp)" stroke="#9a4e0c"/>
+     <path d="M10 14v6M7 17h6" stroke="#5a2a00" stroke-width="2.2" stroke-linecap="round"/>
+     <circle cx="21" cy="15.5" r="1.8" fill="#5a2a00"/><circle cx="24.5" cy="18.5" r="1.8" fill="#5a2a00"/>`
+  ),
+  account: svg(
+    `<circle cx="16" cy="12" r="6" fill="#9fb7e6" stroke="#2c4f8f"/><path d="M5 28a11 9 0 0 1 22 0z" fill="#9fb7e6" stroke="#2c4f8f"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>

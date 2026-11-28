@@ -1,33 +1,9 @@
 // Plays through the first-playable loop in headless Chromium against the plain web build.
 // Run: node tests/browser.test.js
-const http = require('http');
-const fs = require('fs');
 const path = require('path');
+const fs = require('fs');
 const { chromium } = require('playwright');
-
-const ROOT = path.join(__dirname, '..', 'src');
-const SHOTS = path.join(__dirname, 'screens');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
-
-function serve() {
-  const server = http.createServer((req, res) => {
-    const url = decodeURIComponent(req.url.split('?')[0]);
-    const file = path.join(ROOT, url === '/' ? 'index.html' : url);
-    if (!file.startsWith(ROOT) || !fs.existsSync(file)) {
-      res.writeHead(404).end();
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
-
-let failures = 0;
-function check(cond, label) {
-  console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}`);
-  if (!cond) failures++;
-}
+const { serve, check, results, SHOTS } = require('./helpers');
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -98,10 +74,13 @@ function check(cond, label) {
   check((await page.textContent('.mail-view')).includes('Welcome to ByteTime OS'), 'reading the welcome mail');
   check((await page.textContent('#tray-mail-count')) === '', 'unread badge clears after reading');
 
-  // Task Manager unlocks at 50 KB
+  // Task Manager unlocks at 50 KB (the Recycle Bin at 8 KB unlocks on the way)
   await page.evaluate(() => window.__bytetime.give(50 * 1024));
   await page.waitForSelector('.dialog');
-  check((await page.textContent('.dialog')).includes('Task Manager'), 'Task Manager unlock dialog shows at 50 KB');
+  check((await page.textContent('.dialog')).includes('Recycle Bin'), 'Recycle Bin unlock dialog shows first');
+  await page.locator('.dialog .btn', { hasText: 'Later' }).click();
+  await page.waitForSelector('.dialog:has-text("Task Manager")');
+  check(true, 'then the Task Manager unlock dialog shows');
   await page.click('.dialog .btn.default');
   await page.waitForSelector('.window[data-app=taskmgr]');
   await page.waitForTimeout(300);
@@ -130,10 +109,12 @@ function check(cond, label) {
   // Start menu
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
-  check((await page.locator('.start-item:not(.locked)').count()) === 6, 'start menu lists all 6 unlocked apps');
+  check((await page.locator('.start-item:not(.locked)').count()) === 7, 'start menu lists the 7 unlocked apps');
+  check((await page.locator('.start-item.locked').count()) === 2, 'start menu shows 2 locked apps with hints');
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
   check(await page.isVisible('.window[data-app=settings]'), 'Settings opens from the start menu');
+  await page.click('.set-tab[data-tab=account]');
 
   // Saving and reload
   await page.click('[data-k=savenow]');
@@ -168,11 +149,12 @@ function check(cond, label) {
   check(away.includes('While you were away') && away.includes('1h 0m'), 'offline dialog reports 1 hour away');
   await page.screenshot({ path: path.join(SHOTS, '06-offline.png') });
   await page.click('.dialog .btn.default');
-  check((await page.locator('.desk-icon').count()) === 6, 'all 6 unlocked desktop icons come back after reload');
+  check((await page.locator('.desk-icon').count()) === 7, 'all 7 unlocked desktop icons come back after reload');
 
   // Import the earlier export
   await page.click('#start-button');
   await page.click('.start-item[data-app=settings]');
+  await page.click('.set-tab[data-tab=account]');
   await page.fill('[data-k=text]', exported);
   await page.click('[data-k=import]');
   await page.click('.dialog .btn.default');
@@ -183,6 +165,7 @@ function check(cond, label) {
   // Bad import shows an error dialog
   await page.click('#start-button');
   await page.click('.start-item[data-app=settings]');
+  await page.click('.set-tab[data-tab=account]');
   await page.fill('[data-k=text]', 'not a save');
   await page.click('[data-k=import]');
   await page.waitForSelector('.dialog');
@@ -192,6 +175,7 @@ function check(cond, label) {
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();
   server.close();
+  const failures = results.failures;
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll browser checks passed');
   process.exit(failures ? 1 : 0);
 })().catch((e) => {

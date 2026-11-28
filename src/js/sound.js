@@ -1,0 +1,55 @@
+// Sound effects, synthesized with Web Audio at play time. No audio files are used.
+import { prefs } from './prefs.js';
+
+let ctx = null;
+
+function audio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function volume() {
+  if (prefs.sound.muted) return 0;
+  return (prefs.sound.master / 100) * (prefs.sound.effects / 100);
+}
+
+// One tone with a quick attack and decay.
+function tone(ac, { freq, to = freq, start = 0, dur = 0.08, type = 'sine', gain = 0.3 }) {
+  const t0 = ac.currentTime + start;
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (to !== freq) osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  amp.gain.setValueAtTime(0.0001, t0);
+  amp.gain.exponentialRampToValueAtTime(gain * volume(), t0 + 0.008);
+  amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(amp).connect(ac.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+const SOUNDS = {
+  click: [{ freq: 620, to: 520, dur: 0.05, type: 'triangle', gain: 0.25 }],
+  buy: [{ freq: 520, dur: 0.07, type: 'square', gain: 0.12 }, { freq: 780, start: 0.07, dur: 0.1, type: 'square', gain: 0.12 }],
+  upgrade: [{ freq: 523, dur: 0.08, gain: 0.25 }, { freq: 659, start: 0.08, dur: 0.08, gain: 0.25 }, { freq: 784, start: 0.16, dur: 0.16, gain: 0.25 }],
+  unlock: [{ freq: 659, dur: 0.12, type: 'triangle', gain: 0.3 }, { freq: 988, start: 0.1, dur: 0.25, type: 'triangle', gain: 0.3 }],
+  notify: [{ freq: 880, dur: 0.12, gain: 0.2 }, { freq: 1175, start: 0.09, dur: 0.18, gain: 0.18 }],
+  error: [{ freq: 220, dur: 0.18, type: 'square', gain: 0.12 }],
+  fix: [{ freq: 900, to: 1300, dur: 0.05, type: 'triangle', gain: 0.18 }],
+  delete: [{ freq: 400, to: 140, dur: 0.16, type: 'sawtooth', gain: 0.1 }],
+  reinstall: [{ freq: 196, to: 784, dur: 0.9, type: 'triangle', gain: 0.25 }],
+};
+
+export function play(name) {
+  if (volume() <= 0) return;
+  const ac = audio();
+  const parts = SOUNDS[name];
+  if (!ac || !parts) return;
+  for (const p of parts) tone(ac, p);
+}

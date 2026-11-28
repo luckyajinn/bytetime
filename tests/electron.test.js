@@ -66,6 +66,28 @@ async function launch() {
   await page.click('#login-user');
   check((await page.locator('.desk-icon[data-app=control]').count()) === 1, 'Control Center icon is still unlocked');
 
+  // Display settings drive the real window
+  await page.dblclick('.desk-icon[data-app=settings]');
+  await page.click('.set-tab[data-tab=display]');
+  check(!(await page.isDisabled('#set-display-resolution')), 'resolution can be changed in the desktop app');
+  await page.selectOption('#set-display-resolution', '1600x900');
+  await page.waitForFunction(() => window.innerWidth === 1600 && window.innerHeight === 900, null, { timeout: 5000 }).catch(() => {});
+  check((await page.evaluate(() => [innerWidth, innerHeight].join('x'))) === '1600x900', 'resolution 1600 x 900 resizes the window');
+  await page.selectOption('#set-display-uiScale', '125');
+  await page.waitForFunction(() => window.innerWidth === 1280, null, { timeout: 5000 }).catch(() => {});
+  check((await page.evaluate(() => innerWidth)) === 1280, 'UI scale 125% zooms the page (1600 px shows as 1280 CSS px)');
+  await page.selectOption('#set-display-uiScale', '100');
+  await page.selectOption('#set-display-mode', 'fullscreen');
+  await page.waitForTimeout(1500);
+  check(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()), 'Full screen mode makes the window full screen');
+  await page.selectOption('#set-display-mode', 'windowed');
+  await page.waitForTimeout(1500);
+  check(!(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())), 'Windowed mode leaves full screen');
+  await page.waitForTimeout(400);
+  const prefsFile = JSON.parse(fs.readFileSync(path.join(userData, 'prefs.json'), 'utf8'));
+  check(prefsFile.display.resolution === '1600x900', 'prefs.json is written next to, not inside, the saves folder');
+  await page.screenshot({ path: path.join(SHOTS, '16-electron-1600.png') });
+
   // A damaged main save falls back to a backup
   await page.evaluate(() => window.__bytetime.save());
   await app.close();
@@ -74,6 +96,10 @@ async function launch() {
   ({ app, page, errors } = await launch());
   check((await page.evaluate(() => window.__bytetime.loadSource)) === 'backup 1', 'damaged save falls back to backup 1');
   check((await page.evaluate(() => window.__bytetime.state.programs.textpad)) === 1, 'backup restores the progress');
+  check((await page.evaluate(() => [innerWidth, innerHeight].join('x'))) === '1600x900', 'saved resolution is used at the next launch');
+  await page.evaluate(() => window.__bytetime.save());
+  await page.waitForTimeout(300);
+  check(!('display' in JSON.parse(fs.readFileSync(saveFile, 'utf8'))), 'game save holds no display settings');
   check(errors.length === 0, `no errors in later runs${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await app.close();
 

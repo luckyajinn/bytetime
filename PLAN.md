@@ -87,6 +87,8 @@ grow. Each OS version is named after a sweet, in alphabetical order.
    upgrade tier, saving with autosave and offline progress, plus Mail and Task Manager
    unlocking through play. Settings has export, import and reset.
 2. Reinstall prestige, Firmware shop, Defrag mini-game, Recycle Bin, more upgrades, balance pass.
+   Added at the owner's request: settings in the start menu and a tabbed Settings app
+   (display, resolution, texture quality, sound, gameplay).
 3. OS Upgrade layer, version themes and wallpapers, in-game achievements, sound (original,
    made in code).
 4. Steam integration, Windows packaging, store prep.

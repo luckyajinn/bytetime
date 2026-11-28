@@ -4,14 +4,31 @@ import { PROGRAMS, UPGRADES, MAILS, OS_VERSIONS } from './data.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatNumber, formatDuration } from './format.js';
 import { ICONS, programIcon } from './icons.js';
-import { exportString, importString, storageKind } from './save.js';
+import { prefs } from './prefs.js';
+import { play } from './sound.js';
 
-const $ = (root, sel) => root.querySelector(sel);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const $ = (root, sel) => root.querySelector(sel);
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Only touch the DOM when a value actually changed.
-function setText(node, text) {
+export function setText(node, text) {
   if (node && node.textContent !== text) node.textContent = text;
+}
+
+// Floating "+X" text where the player clicked.
+export function popText(body, e, text) {
+  if (!prefs.graphics.clickPopups || !prefs.graphics.animations) return;
+  const pop = document.createElement('span');
+  pop.className = 'proc-pop';
+  pop.textContent = text;
+  const r = body.getBoundingClientRect();
+  const zoom = r.width / body.offsetWidth || 1;
+  const x = ((e.clientX || r.left + r.width / 2) - r.left) / zoom;
+  const y = ((e.clientY || r.top + r.height / 2) - r.top) / zoom + body.scrollTop;
+  pop.style.left = x + 'px';
+  pop.style.top = y + 'px';
+  body.appendChild(pop);
+  setTimeout(() => pop.remove(), 900);
 }
 
 // ---------------------------------------------------------------- Byte Processor
@@ -35,20 +52,13 @@ const processor = {
           <span class="proc-label">PROCESS</span>
         </button>
       </div>
+      <div class="proc-boost" data-k="boost" hidden></div>
       <div class="proc-footer">Each click: <b data-k="power">1 B</b></div>`;
     const btn = $(body, '[data-k=process]');
     btn.addEventListener('click', (e) => {
       const gain = ctx.act.click();
-      const pop = document.createElement('span');
-      pop.className = 'proc-pop';
-      pop.textContent = '+' + formatBytes(gain);
-      const r = body.getBoundingClientRect();
-      const x = (e.clientX || r.left + r.width / 2) - r.left;
-      const y = (e.clientY || r.top + r.height / 2) - r.top;
-      pop.style.left = x + 'px';
-      pop.style.top = y + 'px';
-      body.appendChild(pop);
-      setTimeout(() => pop.remove(), 900);
+      play('click');
+      popText(body, e, '+' + formatBytes(gain));
     });
   },
   update(body, ctx) {
@@ -56,6 +66,9 @@ const processor = {
     setText($(body, '[data-k=bytes]'), formatBytes(s.bytes));
     setText($(body, '[data-k=rate]'), formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
+    const boost = $(body, '[data-k=boost]');
+    boost.hidden = s.defrag.boostLeft <= 0;
+    if (!boost.hidden) setText(boost, `Defrag boost x${s.defrag.boost.toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}`);
   },
 };
 
@@ -74,6 +87,7 @@ const store = {
   y: 24,
   buyCount: 1,
   mount(body, ctx) {
+    this.buyCount = 1;
     body.classList.add('app-store');
     body.innerHTML = `
       <div class="toolbar">
@@ -81,6 +95,8 @@ const store = {
         <div class="seg" data-k="seg">
           <button class="seg-btn active" data-n="1">x1</button>
           <button class="seg-btn" data-n="10">x10</button>
+          <button class="seg-btn bulk" data-n="100">x100</button>
+          <button class="seg-btn bulk" data-n="max">Max</button>
         </div>
         <span class="toolbar-spacer"></span>
         <span class="toolbar-bytes" data-k="bytes"></span>
@@ -104,19 +120,25 @@ const store = {
     $(body, '[data-k=seg]').addEventListener('click', (e) => {
       const b = e.target.closest('.seg-btn');
       if (!b) return;
-      this.buyCount = Number(b.dataset.n);
+      this.buyCount = b.dataset.n === 'max' ? 'max' : Number(b.dataset.n);
       body.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
       this.update(body, ctx);
     });
     $(body, '[data-k=list]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-k=buy]');
       if (!b) return;
-      ctx.act.buyProgram(b.closest('.program').dataset.id, this.buyCount);
+      if (ctx.act.buyProgram(b.closest('.program').dataset.id, this.buyCount)) play('buy');
     });
   },
   update(body, ctx) {
     const s = ctx.state;
     setText($(body, '[data-k=bytes]'), formatBytes(s.bytes));
+    const bulk = G.fwLevel(s, 'bulk_buy') > 0;
+    body.querySelectorAll('.seg-btn.bulk').forEach((b) => (b.hidden = !bulk));
+    if (!bulk && (this.buyCount === 100 || this.buyCount === 'max')) {
+      this.buyCount = 1;
+      body.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.n === '1'));
+    }
     let hidden = 0;
     PROGRAMS.forEach((p, i) => {
       const row = $(body, `.program[data-id=${p.id}]`);
@@ -126,12 +148,13 @@ const store = {
         hidden++;
         return;
       }
-      const cost = G.programCost(s, p.id, this.buyCount);
+      const n = this.buyCount === 'max' ? Math.max(1, G.maxAffordable(s, p.id)) : this.buyCount;
+      const cost = G.programCost(s, p.id, n);
       const each = p.rate * G.programMultiplier(s, p.id);
       setText($(row, '[data-k=owned]'), s.programs[p.id] ? `x${s.programs[p.id]}` : '');
       setText($(row, '[data-k=meta]'), `${formatRate(each)} each, ${formatRate(G.programRate(s, p.id))} total`);
       const buy = $(row, '[data-k=buy]');
-      setText(buy, `Buy ${this.buyCount > 1 ? this.buyCount + ' ' : ''}(${formatBytes(cost)})`);
+      setText(buy, `Buy ${n > 1 ? n + ' ' : ''}(${formatBytes(cost)})`);
       buy.disabled = s.bytes < cost;
     });
     $(body, '[data-k=locked]').hidden = hidden === 0;
@@ -160,7 +183,7 @@ const control = {
     this.sig = '';
     $(body, '[data-k=avail]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-buy]');
-      if (b) ctx.act.buyUpgrade(b.dataset.buy);
+      if (b && ctx.act.buyUpgrade(b.dataset.buy)) play('upgrade');
     });
   },
   update(body, ctx) {
@@ -263,10 +286,12 @@ const taskmgr = {
       <div class="tm-stats">
         <div><span>Total output</span><b data-k="rate"></b></div>
         <div><span>Click power</span><b data-k="power"></b></div>
-        <div><span>Clicks</span><b data-k="clicks"></b></div>
+        <div><span>Clicks (all time)</span><b data-k="clicks"></b></div>
         <div><span>Processed this install</span><b data-k="life"></b></div>
         <div><span>Processed all time</span><b data-k="total"></b></div>
         <div><span>Uptime</span><b data-k="time"></b></div>
+        <div><span>Firmware bonus</span><b data-k="fw"></b></div>
+        <div><span>Reinstalls</span><b data-k="reinstalls"></b></div>
         <div><span>OS version</span><b data-k="os"></b></div>
       </div>`;
   },
@@ -288,77 +313,9 @@ const taskmgr = {
     setText($(body, '[data-k=total]'), formatBytes(s.totalLifetime));
     setText($(body, '[data-k=time]'), formatDuration(s.playTime));
     setText($(body, '[data-k=os]'), `ByteTime OS ${OS_VERSIONS[s.osVersion]}`);
+    setText($(body, '[data-k=fw]'), `x${G.permanentMultiplier(s).toFixed(2)}`);
+    setText($(body, '[data-k=reinstalls]'), String(s.reinstalls));
   },
 };
 
-// ---------------------------------------------------------------- Settings
-const settings = {
-  id: 'settings',
-  title: 'Settings',
-  width: 460,
-  height: 470,
-  mount(body, ctx) {
-    body.classList.add('app-settings');
-    const s = ctx.state;
-    body.innerHTML = `
-      <fieldset><legend>Account</legend>
-        <label class="field">User name <input type="text" maxlength="20" data-k="name" value="${esc(s.settings.userName)}"></label>
-      </fieldset>
-      <fieldset><legend>Saving</legend>
-        <label class="field">Autosave every
-          <select data-k="autosave">
-            ${[5, 10, 30, 60].map((n) => `<option value="${n}"${n === s.settings.autosaveSec ? ' selected' : ''}>${n} seconds</option>`).join('')}
-          </select></label>
-        <div class="field-row"><button class="btn" data-k="savenow">Save now</button>
-          <span class="muted" data-k="saved"></span></div>
-        <div class="muted small">Stored ${storageKind === 'file' ? 'as a file in your user data folder' : 'in this browser'}.</div>
-      </fieldset>
-      <fieldset><legend>Backup</legend>
-        <textarea data-k="text" rows="3" spellcheck="false" placeholder="Export a save here, or paste one to import."></textarea>
-        <div class="field-row"><button class="btn" data-k="export">Export</button>
-          <button class="btn" data-k="import">Import</button></div>
-      </fieldset>
-      <fieldset><legend>Display</legend>
-        <div class="field-row"><button class="btn" data-k="fullscreen">Toggle full screen (F11)</button></div>
-      </fieldset>
-      <fieldset class="danger"><legend>Danger zone</legend>
-        <div class="field-row"><button class="btn" data-k="reset">Erase all progress...</button></div>
-      </fieldset>`;
-    $(body, '[data-k=name]').addEventListener('change', (e) => {
-      s.settings.userName = e.target.value.trim() || 'User';
-      ctx.shell.refreshUser();
-    });
-    $(body, '[data-k=autosave]').addEventListener('change', (e) => {
-      s.settings.autosaveSec = Number(e.target.value);
-    });
-    $(body, '[data-k=savenow]').addEventListener('click', () => ctx.shell.saveNow());
-    $(body, '[data-k=export]').addEventListener('click', () => {
-      const ta = $(body, '[data-k=text]');
-      ta.value = exportString(ctx.state);
-      ta.select();
-      navigator.clipboard?.writeText(ta.value).catch(() => {});
-    });
-    $(body, '[data-k=import]').addEventListener('click', async () => {
-      try {
-        const imported = importString($(body, '[data-k=text]').value);
-        const ok = await ctx.wm.dialog({
-          title: 'Import save',
-          icon: 'warn',
-          message: 'Importing replaces your current progress. Continue?',
-          buttons: [{ label: 'Import', value: true }, { label: 'Cancel', value: false }],
-        });
-        if (ok) ctx.shell.replaceState(imported);
-      } catch (err) {
-        ctx.wm.dialog({ title: 'Import save', icon: 'warn', message: err.message || 'That save could not be read.' });
-      }
-    });
-    $(body, '[data-k=fullscreen]').addEventListener('click', () => ctx.shell.toggleFullscreen());
-    $(body, '[data-k=reset]').addEventListener('click', () => ctx.shell.hardReset());
-  },
-  update(body, ctx) {
-    const ago = Math.round((Date.now() - ctx.state.lastSaved) / 1000);
-    setText($(body, '[data-k=saved]'), `Last saved ${ago < 2 ? 'just now' : ago + 's ago'}`);
-  },
-};
-
-export const APP_IMPLS = { processor, store, control, mail, taskmgr, settings };
+export const CORE_APPS = { processor, store, control, mail, taskmgr };

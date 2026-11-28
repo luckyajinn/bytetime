@@ -14,4 +14,5 @@ system or other game.
 
 ## Audio
 
-None yet.
+All sound effects are synthesized at play time with the Web Audio API (src/js/sound.js).
+There are no audio files.

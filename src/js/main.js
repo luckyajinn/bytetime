@@ -3,10 +3,13 @@ import { APPS, MAILS, UPGRADES, OS_VERSIONS } from './data.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
 import { WindowManager } from './wm.js';
-import { APP_IMPLS } from './apps.js';
+import { APP_IMPLS } from './registry.js';
+import { SETTINGS_TABS } from './settings-app.js';
 import { ICONS, installIconDefs } from './icons.js';
 import { apricotWallpaper } from './wallpaper.js';
-import { formatBytes, formatRate, formatClock, formatDuration } from './format.js';
+import { formatBytes, formatRate, formatClock, formatDuration, setNumberFormat } from './format.js';
+import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
+import { play } from './sound.js';
 
 const host = window.bytetimeHost || null;
 const params = new URLSearchParams(location.search);
@@ -31,6 +34,18 @@ const ctx = {
     click: () => G.click(state),
     buyProgram: (id, n) => G.buyProgram(state, id, n) && refresh(),
     buyUpgrade: (id) => G.buyUpgrade(state, id) && refresh(),
+    buyFirmware: (id) => G.buyFirmware(state, id) && refresh(),
+    deleteJunk: (id) => {
+      const gain = G.deleteJunk(state, id);
+      refresh();
+      return gain;
+    },
+    emptyBin: () => {
+      const gain = G.emptyBin(state);
+      refresh();
+      return gain;
+    },
+    finishDefrag: (fixed) => G.finishDefrag(state, fixed),
   },
   shell: {
     saveNow: () => save(true),
@@ -43,6 +58,9 @@ const ctx = {
     toggleFullscreen,
     hardReset,
     replaceState,
+    reinstall,
+    openSettings,
+    notify: (title, text) => notify(title, text, null),
   },
 };
 
@@ -51,12 +69,13 @@ function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
 }
 
-function boot() {
+function boot(label = 'Starting up') {
   showScreen('boot');
+  $('#boot-foot').textContent = label;
   $('#boot-logo').innerHTML = ICONS.logo;
   $('#boot-version').textContent = OS_VERSIONS[state.osVersion];
   const bar = $('#boot-bar-fill');
-  const duration = DEBUG ? 300 : 2200;
+  const duration = DEBUG ? 300 : label === 'Starting up' ? 2200 : 3200;
   const start = performance.now();
   return new Promise((resolve) => {
     const step = (now) => {
@@ -91,10 +110,20 @@ async function logIn() {
   updateTray();
   wm.open(APP_IMPLS.processor, ctx);
   wm.open(APP_IMPLS.store, ctx);
+  if (pendingReinstall) {
+    const gain = pendingReinstall;
+    pendingReinstall = null;
+    await wm.dialog({
+      title: 'Reinstall complete',
+      icon: 'info',
+      html: true,
+      message: `ByteTime OS is freshly installed.<br>You gained <b>${gain} Firmware</b>. Spend it in the Firmware app.`,
+    });
+  }
   if (pendingOffline) {
     const o = pendingOffline;
     pendingOffline = null;
-    await wm.dialog({
+    if (prefs.gameplay.offlineReport) await wm.dialog({
       title: 'While you were away',
       icon: 'info',
       html: true,
@@ -114,6 +143,7 @@ function buildDesktopIcons() {
     icon.className = 'desk-icon';
     icon.dataset.app = app.id;
     icon.innerHTML = `<span class="desk-icon-img">${ICONS[app.id]}</span><span class="desk-icon-label">${app.name}</span>`;
+    icon.dataset.full = '0';
     icon.addEventListener('click', () => {
       box.querySelectorAll('.desk-icon').forEach((n) => n.classList.toggle('selected', n === icon));
     });
@@ -124,6 +154,24 @@ function buildDesktopIcons() {
   // Keep the order from the APPS list.
   const order = APPS.map((a) => a.id);
   [...box.children].sort((a, b) => order.indexOf(a.dataset.app) - order.indexOf(b.dataset.app)).forEach((n) => box.appendChild(n));
+}
+
+function updateRecycleIcon() {
+  const icon = document.querySelector('.desk-icon[data-app=recycle]');
+  if (!icon) return;
+  const full = state.recycle.length > 0 ? '1' : '0';
+  if (icon.dataset.full === full) return;
+  icon.dataset.full = full;
+  icon.querySelector('.desk-icon-img').innerHTML = full === '1' ? ICONS.recycleFull : ICONS.recycle;
+}
+
+function openSettings(tab) {
+  APP_IMPLS.settings.tab = tab || APP_IMPLS.settings.tab;
+  if (wm.isOpen('settings')) {
+    const body = wm.windows.get('settings').win.querySelector('.window-body');
+    APP_IMPLS.settings.show(body, ctx, APP_IMPLS.settings.tab);
+  }
+  openApp('settings');
 }
 
 function openApp(id) {
@@ -146,8 +194,34 @@ function buildStartMenu() {
   $('#start-stats').innerHTML = `
     <div class="start-stat"><span>Bytes</span><b>${formatBytes(state.bytes)}</b></div>
     <div class="start-stat"><span>Output</span><b>${formatRate(G.totalRate(state))}</b></div>
-    <div class="start-stat"><span>OS</span><b>${OS_VERSIONS[state.osVersion]}</b></div>
-    <div class="start-stat"><span>Uptime</span><b>${formatDuration(state.playTime)}</b></div>`;
+    <div class="start-stat"><span>Firmware</span><b>${state.firmware}</b></div>`;
+  buildQuickSettings();
+}
+
+// Quick settings in the start menu. Changes apply at once and are saved as prefs.
+function buildQuickSettings() {
+  const q = $('#start-quick');
+  q.innerHTML = `
+    <div class="quick-title">Quick settings</div>
+    <label class="quick-row" title="Master volume"><span class="quick-icon">${ICONS.sound}</span>
+      <input type="range" min="0" max="100" step="5" value="${prefs.sound.master}" data-q="master" aria-label="Master volume"></label>
+    <label class="quick-row"><input type="checkbox" data-q="muted" ${prefs.sound.muted ? 'checked' : ''}> Mute</label>
+    <label class="quick-row"><input type="checkbox" data-q="fullscreen" ${prefs.display.mode === 'fullscreen' ? 'checked' : ''}> Full screen</label>
+    <label class="quick-row quick-select">Quality
+      <select data-q="quality">${Object.entries(QUALITIES).map(([k, v]) => `<option value="${k}"${prefs.graphics.quality === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account').map(
+      (t) => `<button class="quick-link" data-tab="${t.id}"><span class="quick-icon">${ICONS[t.icon]}</span>${t.label} settings</button>`
+    ).join('')}</div>`;
+}
+
+function onQuickInput(e) {
+  const el = e.target.closest('[data-q]');
+  if (!el) return;
+  const k = el.dataset.q;
+  if (k === 'master') setPref('sound', 'master', Number(el.value));
+  if (k === 'muted') setPref('sound', 'muted', el.checked);
+  if (k === 'fullscreen') setPref('display', 'mode', el.checked ? 'fullscreen' : 'windowed');
+  if (k === 'quality') setPref('graphics', 'quality', el.value);
 }
 
 function toggleStartMenu() {
@@ -177,7 +251,9 @@ function updateTray() {
 const balloonQueue = [];
 let balloonTimer = null;
 
-function notify(title, text, appId) {
+function notify(title, text, appId, gameplay = false) {
+  if (gameplay && !prefs.gameplay.notifications) return;
+  if (gameplay) play('notify');
   balloonQueue.push({ title, text, appId });
   if (!balloonTimer) nextBalloon();
 }
@@ -202,18 +278,19 @@ async function handleUnlocks(events) {
     updateTray();
     for (const id of events.mail) {
       const m = MAILS.find((x) => x.id === id);
-      if (state.apps.includes('mail') && !events.apps.includes('mail')) notify('New mail', `From ${m.from}: ${m.subject}`, 'mail');
+      if (state.apps.includes('mail') && !events.apps.includes('mail')) notify('New mail', `From ${m.from}: ${m.subject}`, 'mail', true);
     }
   }
   if (events.upgrades.length && state.apps.includes('control') && !events.apps.includes('control')) {
     const names = events.upgrades.map((id) => UPGRADES.find((u) => u.id === id).name);
-    notify('Upgrade available', names.join(', '), 'control');
+    notify('Upgrade available', names.join(', '), 'control', true);
   }
   for (const id of events.apps) {
     const app = APPS.find((a) => a.id === id);
     buildDesktopIcons();
     const icon = document.querySelector(`.desk-icon[data-app=${id}]`);
     icon?.classList.add('new');
+    play('unlock');
     const open = await wm.dialog({
       title: 'New program installed',
       icon: 'info',
@@ -267,11 +344,81 @@ function replaceState(next, persist = true) {
   showLogin();
 }
 
-function toggleFullscreen() {
-  if (host) host.toggleFullscreen();
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
+async function reinstall() {
+  const gain = G.firmwareGain(state);
+  if (gain < 1) return;
+  if (prefs.gameplay.confirmReinstall) {
+    const ok = await wm.dialog({
+      title: 'Reinstall ByteTime OS',
+      icon: 'warn',
+      html: true,
+      message: `This wipes your Bytes, programs and upgrades for this install.<br>You will gain <b>${gain} Firmware</b>. Apps, mail and Firmware upgrades stay.`,
+      buttons: [{ label: 'Reinstall', value: true }, { label: 'Cancel', value: false }],
+    });
+    if (!ok) return;
+  }
+  closeStartMenu();
+  wm.closeAll();
+  loggedIn = false;
+  play('reinstall');
+  const got = G.reinstall(state);
+  await save();
+  pendingReinstall = got;
+  await boot('Reinstalling ByteTime OS');
+  showLogin();
 }
+
+// ---------------------------------------------------------------- preferences
+function applyPrefs() {
+  const b = document.body;
+  b.classList.remove('q-low', 'q-medium', 'q-high');
+  b.classList.add('q-' + prefs.graphics.quality);
+  b.classList.toggle('no-anim', !prefs.graphics.animations);
+  setNumberFormat(prefs.gameplay.numberFormat);
+  applyDisplay();
+}
+
+let applyingDisplay = false;
+
+async function applyDisplay() {
+  if (applyingDisplay) return;
+  applyingDisplay = true;
+  try {
+    if (host) {
+      await host.applyDisplay({ ...prefs.display });
+    } else {
+      const want = prefs.display.mode === 'fullscreen';
+      if (want && !document.fullscreenElement) await document.documentElement.requestFullscreen?.().catch(() => {});
+      if (!want && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    }
+  } finally {
+    applyingDisplay = false;
+  }
+}
+
+function toggleFullscreen() {
+  setPref('display', 'mode', prefs.display.mode === 'fullscreen' ? 'windowed' : 'fullscreen');
+}
+
+// Keep prefs in sync when the player leaves full screen some other way (Esc, OS keys).
+function syncFullscreen(on) {
+  if (applyingDisplay) return;
+  const mode = on ? 'fullscreen' : 'windowed';
+  if (prefs.display.mode !== mode) setPref('display', 'mode', mode);
+}
+
+onPrefsChange((group, key) => {
+  if (group === 'display') applyDisplay();
+  else applyPrefs(); // also covers a full reset, which re-applies display too
+  // Keep open views in step with the change.
+  if (wm?.isOpen('settings')) {
+    const body = wm.windows.get('settings').win.querySelector('.window-body');
+    const active = document.activeElement;
+    if (!body.contains(active) || group === '*') APP_IMPLS.settings.refresh(body, ctx);
+  }
+  if (!$('#start-menu').hidden && !$('#start-menu').contains(document.activeElement)) buildQuickSettings();
+  if (wm) refresh();
+});
 
 // ---------------------------------------------------------------- log off and shut down
 async function logOff() {
@@ -314,9 +461,10 @@ function loop() {
     const events = G.checkUnlocks(state);
     if (events.apps.length || events.mail.length || events.upgrades.length) handleUnlocks(events);
   }
-  if (loggedIn && now - lastUi > 100) {
+  if (loggedIn && now - lastUi > 1000 / prefs.graphics.uiFps) {
     lastUi = now;
     refresh();
+    updateRecycleIcon();
   }
   if (loggedIn && Date.now() - lastSaveAt > state.settings.autosaveSec * 1000) save();
 }
@@ -327,6 +475,7 @@ function updateClock() {
 
 // ---------------------------------------------------------------- wiring
 let pendingOffline = null;
+let pendingReinstall = null;
 
 function wire() {
   $('#desktop-wallpaper').innerHTML = apricotWallpaper();
@@ -347,7 +496,16 @@ function wire() {
     e.stopPropagation();
     const item = e.target.closest('.start-item:not(.locked)');
     if (item) openApp(item.dataset.app);
+    const link = e.target.closest('.quick-link');
+    if (link) {
+      closeStartMenu();
+      openSettings(link.dataset.tab);
+    }
   });
+  $('#start-quick').addEventListener('input', onQuickInput);
+  $('#start-quick').addEventListener('change', onQuickInput);
+  if (host) host.onFullscreenChange(syncFullscreen);
+  else document.addEventListener('fullscreenchange', () => syncFullscreen(!!document.fullscreenElement));
   $('#start-logoff').addEventListener('click', logOff);
   $('#start-shutdown').addEventListener('click', shutDown);
   document.addEventListener('click', (e) => {
@@ -383,12 +541,15 @@ function wire() {
 
 async function start() {
   installIconDefs();
+  await loadPrefs();
+  applyPrefs();
   wire();
   const loaded = await loadSave();
   if (loaded.state) {
     state = loaded.state;
     const o = G.applyOffline(state);
     if (o.gained > 0 && o.away > 60) pendingOffline = o;
+    checkUnlocksQuietly();
   }
   lastSaveAt = Date.now();
   if (DEBUG) {
@@ -402,6 +563,8 @@ async function start() {
         state.totalLifetime += n;
       },
       save: () => save(),
+      prefs,
+      isDesktopApp,
       storageKind,
       loadSource: loaded.source,
     };
@@ -409,6 +572,11 @@ async function start() {
   await boot();
   showLogin();
   document.body.dataset.ready = '1';
+}
+
+// Unlocks earned while away are applied without dialogs on load.
+function checkUnlocksQuietly() {
+  G.checkUnlocks(state);
 }
 
 start();

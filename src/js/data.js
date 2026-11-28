@@ -1,4 +1,4 @@
-// Static game content: programs, upgrades, apps, mail.
+// Static game content: programs, upgrades, apps, mail, firmware.
 // Balance numbers live here so they are easy to tune in one place.
 
 export const KB = 1024;
@@ -20,6 +20,8 @@ export const PROGRAMS = [
   { id: 'webcrawler', name: 'Web Crawler', desc: 'Downloads the whole web, one page at a time.', baseCost: 18000, rate: 90 },
   { id: 'compiler', name: 'Compiler', desc: 'Builds builds that build more builds.', baseCost: 220000, rate: 700 },
   { id: 'serverrack', name: 'Server Rack', desc: 'Loud, hot, and extremely productive.', baseCost: 3000000, rate: 5500 },
+  { id: 'renderfarm', name: 'Render Farm', desc: 'Renders one teapot in very high detail, forever.', baseCost: 45000000, rate: 48000 },
+  { id: 'quantumdrive', name: 'Quantum Drive', desc: 'Stores every bit as both 0 and 1. Twice the data.', baseCost: 700000000, rate: 420000 },
 ];
 
 // Upgrade effects:
@@ -27,62 +29,92 @@ export const PROGRAMS = [
 //   program: multiplies one program's output
 //   global: multiplies all program output
 //   clickFromRate: adds a share of Bytes/s to each click
-const programUpgrades = PROGRAMS.flatMap((p, i) => [
-  {
-    id: `${p.id}_v2`,
-    name: `${p.name} 2.0`,
-    desc: `${p.name} output x2.`,
-    cost: p.baseCost * 12,
-    effect: { type: 'program', target: p.id, mult: 2 },
-    unlock: { owned: [p.id, 5] },
+//   defragTime: adds seconds to the Defrag boost
+const PROGRAM_TIERS = [
+  { suffix: 'v2', label: '2.0', owned: 5, costMult: 12, mult: 2 },
+  { suffix: 'v3', label: 'Pro', owned: 25, costMult: 150, mult: 2 },
+  { suffix: 'v4', label: 'Ultra', owned: 50, costMult: 2500, mult: 2 },
+  { suffix: 'v5', label: 'Max', owned: 100, costMult: 80000, mult: 3 },
+];
+
+const programUpgrades = PROGRAMS.flatMap((p, i) =>
+  PROGRAM_TIERS.map((t) => ({
+    id: `${p.id}_${t.suffix}`,
+    name: `${p.name} ${t.label}`,
+    desc: `${p.name} output x${t.mult}.`,
+    cost: p.baseCost * t.costMult,
+    effect: { type: 'program', target: p.id, mult: t.mult },
+    unlock: { owned: [p.id, t.owned] },
     icon: i,
-  },
-  {
-    id: `${p.id}_v3`,
-    name: `${p.name} Pro`,
-    desc: `${p.name} output x2.`,
-    cost: p.baseCost * 150,
-    effect: { type: 'program', target: p.id, mult: 2 },
-    unlock: { owned: [p.id, 25] },
-    icon: i,
-  },
-]);
+  }))
+);
 
 export const UPGRADES = [
-  {
-    id: 'mouse_driver',
-    name: 'Better Mouse Driver',
-    desc: 'Click power x2.',
-    cost: 50,
-    effect: { type: 'click', mult: 2 },
-    unlock: { lifetime: 20 },
-  },
-  {
-    id: 'double_click',
-    name: 'Double Click Macro',
-    desc: 'Click power x2.',
-    cost: 2500,
-    effect: { type: 'click', mult: 2 },
-    unlock: { clicks: 200 },
-  },
-  {
-    id: 'cache_hits',
-    name: 'Cache Hits',
-    desc: 'Each click also adds 2% of your Bytes/s.',
-    cost: 40000,
-    effect: { type: 'clickFromRate', share: 0.02 },
-    unlock: { lifetime: 25 * KB },
-  },
-  {
-    id: 'ram_stick',
-    name: 'Extra RAM Stick',
-    desc: 'All programs +25%.',
-    cost: 100000,
-    effect: { type: 'global', mult: 1.25 },
-    unlock: { lifetime: 60 * KB },
-  },
+  { id: 'mouse_driver', name: 'Better Mouse Driver', desc: 'Click power x2.', cost: 50,
+    effect: { type: 'click', mult: 2 }, unlock: { lifetime: 20 } },
+  { id: 'double_click', name: 'Double Click Macro', desc: 'Click power x2.', cost: 2500,
+    effect: { type: 'click', mult: 2 }, unlock: { clicks: 200 } },
+  { id: 'cache_hits', name: 'Cache Hits', desc: 'Each click also adds 2% of your Bytes/s.', cost: 40000,
+    effect: { type: 'clickFromRate', share: 0.02 }, unlock: { lifetime: 25 * KB } },
+  { id: 'ram_stick', name: 'Extra RAM Stick', desc: 'All programs +25%.', cost: 100000,
+    effect: { type: 'global', mult: 1.25 }, unlock: { lifetime: 60 * KB } },
+  // Tier 2
+  { id: 'dual_core', name: 'Dual Core CPU', desc: 'All programs +50%.', cost: 2 * MB,
+    effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 1 * MB } },
+  { id: 'gaming_mouse', name: 'Gaming Mouse', desc: 'Click power x3.', cost: 600 * KB,
+    effect: { type: 'click', mult: 3 }, unlock: { clicks: 1000 } },
+  { id: 'cache_hits_2', name: 'Bigger Cache', desc: 'Each click also adds 3% more of your Bytes/s.', cost: 6 * MB,
+    effect: { type: 'clickFromRate', share: 0.03 }, unlock: { lifetime: 4 * MB } },
+  { id: 'defrag_scheduler', name: 'Defrag Scheduler', desc: 'Defrag boosts last 60 seconds longer.', cost: 3 * MB,
+    effect: { type: 'defragTime', seconds: 60 }, unlock: { app: 'defrag', lifetime: 2 * MB } },
+  { id: 'quad_core', name: 'Quad Core CPU', desc: 'All programs +50%.', cost: 40 * MB,
+    effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 24 * MB } },
+  { id: 'ssd', name: 'Solid State Drive', desc: 'All programs x2.', cost: 600 * MB,
+    effect: { type: 'global', mult: 2 }, unlock: { lifetime: 300 * MB } },
   ...programUpgrades,
 ];
+
+// Firmware: earned by reinstalling, kept forever (until a later OS upgrade).
+// Gain is based on bytes processed this install.
+export const FIRMWARE_BASE = 32 * MB;
+export const FIRMWARE_BONUS_EACH = 0.03; // every Firmware ever earned adds +3% to programs
+
+// Permanent upgrades bought with Firmware. Cost of level n is cost[n].
+export const FIRMWARE_UPGRADES = [
+  { id: 'overclock', name: 'Overclock', desc: 'All programs x1.5 per level.', cost: [1, 3, 6, 12, 25] },
+  { id: 'turbo_click', name: 'Turbo Clicks', desc: 'Click power x3 per level.', cost: [1, 4, 10] },
+  { id: 'quick_boot', name: 'Quick Boot', desc: 'Start each install with 10 Text Pads and 5 Screensavers per level.', cost: [2, 6] },
+  { id: 'long_sleep', name: 'Long Sleep', desc: 'Offline progress cap +4 hours per level.', cost: [2, 5, 10] },
+  { id: 'bulk_buy', name: 'Bulk Licensing', desc: 'Adds x100 and Max buttons to the Program Store.', cost: [3] },
+  { id: 'cheap_licenses', name: 'Cheap Licenses', desc: 'Programs cost 5% less per level.', cost: [4, 9, 18] },
+  { id: 'defrag_pro', name: 'Defrag Pro', desc: 'Each block fixed in Defrag is worth 50% more boost.', cost: [3] },
+];
+
+// Defrag mini-game
+export const DEFRAG = {
+  cols: 16,
+  rows: 9,
+  roundSec: 20,
+  boostSec: 120,
+  cooldownSec: 180,
+  boostPerBlock: 0.03,
+  maxBoost: 2.5,
+};
+
+// Recycle Bin junk
+export const JUNK = {
+  minGapSec: 45,
+  maxGapSec: 110,
+  max: 6,
+  rewardSec: 25, // each file is worth this many seconds of production
+  minReward: 8,
+  names: [
+    'old_homework.txt', 'temp_0042.tmp', 'cat_photo (3).bmp', 'untitled.doc', 'setup_log.log',
+    'backup_backup.bak', 'screenshot_final_v2.png', 'driver_old.sys.bak', 'notes (copy).txt',
+    'readme_dont.txt', 'music_mix_07.wav', 'cache_7f3a.dat', 'thumbs.db', 'resume_2003.doc',
+    'new folder (5).zip', 'error_report.txt', 'game_save_old.sav', 'banner_ad.gif',
+  ],
+};
 
 // Desktop apps and what unlocks them.
 export const APPS = [
@@ -90,61 +122,51 @@ export const APPS = [
   { id: 'store', name: 'Program Store', unlock: null, hint: '' },
   { id: 'control', name: 'Control Center', unlock: { anyProgram: true }, hint: 'Buy your first program' },
   { id: 'mail', name: 'Mail', unlock: { lifetime: KB }, hint: 'Process 1 KB' },
+  { id: 'recycle', name: 'Recycle Bin', unlock: { lifetime: 8 * KB }, hint: 'Process 8 KB' },
   { id: 'taskmgr', name: 'Task Manager', unlock: { lifetime: 50 * KB }, hint: 'Process 50 KB' },
+  { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
+  { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
 ];
 
 // Mail arrives when its trigger is met. Senders are made up.
 export const MAILS = [
-  {
-    id: 'welcome',
-    from: 'ByteTime Support',
-    subject: 'Welcome to ByteTime OS',
-    trigger: { lifetime: KB },
-    body: [
-      'Thanks for installing ByteTime OS, version Apricot.',
-      'Your first kilobyte is processed. That is a real milestone. Most users never get this far, mainly because they never turn the computer on.',
-      'Tip: programs keep working while you are away. Leave them running and come back later.',
-    ],
-  },
-  {
-    id: 'neighbor',
-    from: 'Dot (next door)',
-    subject: 'is that your fan?',
-    trigger: { owned: ['screensaver', 5] },
-    body: [
-      'Hi, I can hear your computer fan through the wall.',
-      'Not complaining. It is kind of relaxing. Whatever you are doing in there, keep it up.',
-    ],
-  },
-  {
-    id: 'taskmgr_tip',
-    from: 'ByteTime Support',
-    subject: 'New tool: Task Manager',
-    trigger: { lifetime: 50 * KB },
-    body: [
-      'You have processed 50 KB. Task Manager is now on your desktop.',
-      'Use it to see which programs are pulling their weight.',
-    ],
-  },
-  {
-    id: 'crawler',
-    from: 'Dot (next door)',
-    subject: 'my internet is slow',
-    trigger: { owned: ['webcrawler', 1] },
-    body: [
-      'Weird question, but are you downloading the entire internet?',
-      'My video keeps buffering. Just asking.',
-    ],
-  },
-  {
-    id: 'megabyte',
-    from: 'ByteTime Support',
-    subject: 'One megabyte!',
-    trigger: { lifetime: MB },
-    body: [
-      'One whole megabyte. Our records show your machine is now the busiest one on the street.',
-      'Rumor has it that users who reach a few gigabytes start thinking about a fresh reinstall. We cannot imagine why.',
-    ],
-  },
+  { id: 'welcome', from: 'ByteTime Support', subject: 'Welcome to ByteTime OS', trigger: { lifetime: KB }, body: [
+    'Thanks for installing ByteTime OS, version Apricot.',
+    'Your first kilobyte is processed. That is a real milestone. Most users never get this far, mainly because they never turn the computer on.',
+    'Tip: programs keep working while you are away. Leave them running and come back later.',
+  ] },
+  { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 8 * KB }, body: [
+    'Old files pile up in the Recycle Bin over time.',
+    'Deleting them for good frees up space, and somehow that turns into Bytes. We do not fully understand it either.',
+  ] },
+  { id: 'neighbor', from: 'Dot (next door)', subject: 'is that your fan?', trigger: { owned: ['screensaver', 5] }, body: [
+    'Hi, I can hear your computer fan through the wall.',
+    'Not complaining. It is kind of relaxing. Whatever you are doing in there, keep it up.',
+  ] },
+  { id: 'taskmgr_tip', from: 'ByteTime Support', subject: 'New tool: Task Manager', trigger: { lifetime: 50 * KB }, body: [
+    'You have processed 50 KB. Task Manager is now on your desktop.',
+    'Use it to see which programs are pulling their weight.',
+  ] },
+  { id: 'defrag_tip', from: 'ByteTime Support', subject: 'Your drive is fragmented', trigger: { lifetime: 256 * KB }, body: [
+    'Our scan found fragmented blocks on your drive. Run Defrag and click the red blocks to fix them.',
+    'The more you fix in one run, the bigger the speed boost. Defrag needs a few minutes to cool down between runs.',
+  ] },
+  { id: 'crawler', from: 'Dot (next door)', subject: 'my internet is slow', trigger: { owned: ['webcrawler', 1] }, body: [
+    'Weird question, but are you downloading the entire internet?',
+    'My video keeps buffering. Just asking.',
+  ] },
+  { id: 'megabyte', from: 'ByteTime Support', subject: 'One megabyte!', trigger: { lifetime: MB }, body: [
+    'One whole megabyte. Our records show your machine is now the busiest one on the street.',
+    'Rumor has it that users who reach a lot more than this start thinking about a fresh reinstall. We cannot imagine why.',
+  ] },
+  { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: 8 * MB }, body: [
+    'A fresh install wipes your Bytes, programs and upgrades. In return, your machine keeps Firmware.',
+    'Firmware never goes away. Every point makes your programs faster, and you can spend it on permanent upgrades.',
+    'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 32 MB.',
+  ] },
+  { id: 'reinstalled', from: 'Dot (next door)', subject: 'did you just reset everything?', trigger: { reinstalls: 1 }, body: [
+    'The fan went quiet for a second, then got louder than ever.',
+    'I am starting to think you know what you are doing.',
+  ] },
 ];
