@@ -43,7 +43,7 @@ const S = (page, fn) => page.evaluate(fn);
   await S(page, () => window.__bytetime.give(307200));
   await answerDialogs(page);
   const apps = await S(page, () => window.__bytetime.state.apps);
-  check(['control', 'mail', 'recycle', 'taskmgr', 'defrag'].every((a) => apps.includes(a)), 'Control Center, Mail, Recycle Bin, Task Manager and Defrag unlocked by 300 KB');
+  check(['control', 'mail', 'recycle', 'taskmgr', 'defrag', 'achievements'].every((a) => apps.includes(a)), 'Control Center, Mail, Recycle Bin, Task Manager, Defrag and Achievements unlocked by 300 KB');
   await S(page, () => document.querySelectorAll('.window .tb-close').forEach((b) => b.click()));
 
   // ---------------------------------------------------------------- Recycle Bin
@@ -103,24 +103,28 @@ const S = (page, fn) => page.evaluate(fn);
   await page.click('.dialog .btn.default');
   await page.waitForSelector('#boot:not([hidden])');
   check((await page.textContent('#boot-foot')).includes('Reinstalling'), 'reinstall shows the install screen');
+  await page.waitForSelector('#setup:not([hidden])');
+  check((await page.textContent('#setup')).includes('earned you 2 Firmware'), 'Setup reports 2 Firmware earned');
+  await page.click('[data-setup=next]');
+  await page.click('[data-setup=next]');
+  await page.click('[data-setup=finish]');
   await page.waitForSelector('#login:not([hidden])');
   await page.click('#login-user');
-  await page.waitForSelector('.dialog:has-text("Reinstall complete")');
-  check((await page.textContent('.dialog')).includes('2 Firmware'), 'reinstall complete dialog reports 2 Firmware');
-  await page.click('.dialog .btn.default');
   const st = await S(page, () => {
     const s = window.__bytetime.state;
     return { bytes: s.bytes, fw: s.firmware, n: s.reinstalls, progs: Object.values(s.programs).reduce((a, b) => a + b, 0), ups: s.upgrades.length, apps: s.apps.length };
   });
   check(st.fw === 2 && st.n === 1, 'Firmware 2 and 1 reinstall recorded');
   check(st.bytes < 50 && st.progs === 0 && st.ups === 0, 'Bytes, programs and upgrades are reset');
-  check(st.apps === 9 && (await page.locator('.desk-icon').count()) === 9, 'all 9 apps stay unlocked after reinstall');
+  check(st.apps === 10 && (await page.locator('.desk-icon').count()) === 10, 'all 10 apps stay unlocked after reinstall');
   await answerDialogs(page);
   await page.dblclick('.desk-icon[data-app=firmware]');
   await page.click('[data-fw=overclock]');
   const fw = await S(page, () => ({ lvl: window.__bytetime.state.fw.overclock, left: window.__bytetime.state.firmware }));
   check(fw.lvl === 1 && fw.left === 1, 'bought Overclock level 1 with Firmware');
-  check((await page.textContent('[data-k=bonus]')) === 'x1.59', 'permanent bonus is x1.59 (2 points at 3% and Overclock x1.5)');
+  const nAch = await S(page, () => window.__bytetime.state.achievements.length);
+  const want = 'x' + (1.06 * 1.5 * (1 + 0.01 * nAch)).toFixed(2);
+  check((await page.textContent('[data-k=bonus]')) === want, `permanent bonus is ${want} (2 Firmware at 3%, Overclock x1.5, ${nAch} achievements at 1%)`);
   await S(page, () => document.querySelectorAll('.window .tb-close').forEach((b) => b.click()));
 
   // ---------------------------------------------------------------- start menu quick settings
@@ -190,7 +194,7 @@ const S = (page, fn) => page.evaluate(fn);
   await page.reload();
   await page.waitForSelector('#login:not([hidden])');
   const m = await S(page, () => window.__bytetime.state);
-  check(m.version === 2 && m.clicksInstall === 42 && m.programs.textpad === 3 && m.programs.quantumdrive === 0, 'a v1 save loads and is upgraded to v2');
+  check(m.version === 3 && m.clicksInstall === 42 && m.programs.textpad === 3 && m.programs.quantumdrive === 0, 'a v1 save loads and is upgraded to the current version');
   check((await page.textContent('.login-user-name')) === 'Old Save', 'user name carries over from the v1 save');
 
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);

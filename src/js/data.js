@@ -53,7 +53,7 @@ export const UPGRADES = [
   { id: 'mouse_driver', name: 'Better Mouse Driver', desc: 'Click power x2.', cost: 50,
     effect: { type: 'click', mult: 2 }, unlock: { lifetime: 20 } },
   { id: 'double_click', name: 'Double Click Macro', desc: 'Click power x2.', cost: 2500,
-    effect: { type: 'click', mult: 2 }, unlock: { clicks: 200 } },
+    effect: { type: 'click', mult: 2 }, unlock: { clicksInstall: 200 } },
   { id: 'cache_hits', name: 'Cache Hits', desc: 'Each click also adds 2% of your Bytes/s.', cost: 40000,
     effect: { type: 'clickFromRate', share: 0.02 }, unlock: { lifetime: 25 * KB } },
   { id: 'ram_stick', name: 'Extra RAM Stick', desc: 'All programs +25%.', cost: 100000,
@@ -62,7 +62,7 @@ export const UPGRADES = [
   { id: 'dual_core', name: 'Dual Core CPU', desc: 'All programs +50%.', cost: 2 * MB,
     effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 1 * MB } },
   { id: 'gaming_mouse', name: 'Gaming Mouse', desc: 'Click power x3.', cost: 600 * KB,
-    effect: { type: 'click', mult: 3 }, unlock: { clicks: 1000 } },
+    effect: { type: 'click', mult: 3 }, unlock: { clicksInstall: 1000 } },
   { id: 'cache_hits_2', name: 'Bigger Cache', desc: 'Each click also adds 3% more of your Bytes/s.', cost: 6 * MB,
     effect: { type: 'clickFromRate', share: 0.03 }, unlock: { lifetime: 4 * MB } },
   { id: 'defrag_scheduler', name: 'Defrag Scheduler', desc: 'Defrag boosts last 60 seconds longer.', cost: 3 * MB,
@@ -76,7 +76,7 @@ export const UPGRADES = [
 
 // Firmware: earned by reinstalling, kept forever (until a later OS upgrade).
 // Gain is based on bytes processed this install.
-export const FIRMWARE_BASE = 32 * MB;
+export const FIRMWARE_BASE = 16 * MB;
 export const FIRMWARE_BONUS_EACH = 0.03; // every Firmware ever earned adds +3% to programs
 
 // Permanent upgrades bought with Firmware. Cost of level n is cost[n].
@@ -126,6 +126,7 @@ export const APPS = [
   { id: 'taskmgr', name: 'Task Manager', unlock: { lifetime: 50 * KB }, hint: 'Process 50 KB' },
   { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
+  { id: 'achievements', name: 'Achievements', unlock: { achievements: 1 }, hint: 'Earn your first achievement' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
 ];
 
@@ -163,7 +164,7 @@ export const MAILS = [
   { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: 8 * MB }, body: [
     'A fresh install wipes your Bytes, programs and upgrades. In return, your machine keeps Firmware.',
     'Firmware never goes away. Every point makes your programs faster, and you can spend it on permanent upgrades.',
-    'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 32 MB.',
+    'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 16 MB.',
   ] },
   { id: 'reinstalled', from: 'Dot (next door)', subject: 'did you just reset everything?', trigger: { reinstalls: 1 }, body: [
     'The fan went quiet for a second, then got louder than ever.',

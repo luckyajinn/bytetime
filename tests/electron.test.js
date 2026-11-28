@@ -44,6 +44,9 @@ async function launch() {
   for (let i = 0; i < 12; i++) await page.click('[data-k=process]');
   await page.click('.program[data-id=textpad] [data-k=buy]');
   await page.click('.dialog .btn.default');
+  // Owning a first program is an achievement, which unlocks the Achievements app.
+  const achDlg = page.locator('.dialog:has-text("Achievements")');
+  if (await achDlg.waitFor({ timeout: 2000 }).then(() => true, () => false)) await achDlg.locator('.btn', { hasText: 'Later' }).click();
   await page.click('.window[data-app=control] .tb-close');
   await page.evaluate(() => window.__bytetime.save());
   await page.waitForTimeout(300);

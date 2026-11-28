@@ -1,15 +1,18 @@
 // ByteTime entry point: boot, login, desktop shell, and the game loop.
-import { APPS, MAILS, UPGRADES, OS_VERSIONS } from './data.js';
+import { APPS, UPGRADES, OS_VERSIONS } from './data.js';
+import { ACHIEVEMENTS, mailDef, isAchievementMail, ACH_MAIL_PREFIX } from './achv.js';
+import { applyTheme, allThemeDefs } from './theme.js';
+import { wallpaperFor, schemeFor, orbFor, avatarFor, soundPackFor, toggleOn } from './cosmetics.js';
+import { runSetup } from './setup.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
 import { WindowManager } from './wm.js';
 import { APP_IMPLS } from './registry.js';
 import { SETTINGS_TABS } from './settings-app.js';
 import { ICONS, installIconDefs } from './icons.js';
-import { apricotWallpaper } from './wallpaper.js';
 import { formatBytes, formatRate, formatClock, formatDuration, setNumberFormat } from './format.js';
 import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
-import { play } from './sound.js';
+import { play, setSoundPack } from './sound.js';
 
 const host = window.bytetimeHost || null;
 const params = new URLSearchParams(location.search);
@@ -52,8 +55,17 @@ const ctx = {
     markMailRead(id) {
       const m = state.mail.find((x) => x.id === id);
       if (m) m.read = true;
+      checkReadAll();
       updateTray();
     },
+    markAllMailRead(folder) {
+      for (const m of state.mail) if ((folder === 'achievements') === isAchievementMail(m.id)) m.read = true;
+      checkReadAll();
+      updateTray();
+    },
+    event: (name) => G.recordEvent(state, name),
+    osUpgrade,
+    applyLook,
     refreshUser,
     toggleFullscreen,
     hardReset,
@@ -72,7 +84,7 @@ function showScreen(id) {
 function boot(label = 'Starting up') {
   showScreen('boot');
   $('#boot-foot').textContent = label;
-  $('#boot-logo').innerHTML = ICONS.logo;
+  applyLook();
   $('#boot-version').textContent = OS_VERSIONS[state.osVersion];
   const bar = $('#boot-bar-fill');
   const duration = DEBUG ? 300 : label === 'Starting up' ? 2200 : 3200;
@@ -91,9 +103,8 @@ function boot(label = 'Starting up') {
 function showLogin() {
   showScreen('login');
   loggedIn = false;
-  $('#login-logo').innerHTML = ICONS.logo;
+  applyLook();
   $('#login-version').textContent = `Version ${OS_VERSIONS[state.osVersion]}`;
-  $('#login-user-icon').innerHTML = ICONS.user;
   $('#login-shutdown-icon').innerHTML = ICONS.power;
   refreshUser();
 }
@@ -110,14 +121,14 @@ async function logIn() {
   updateTray();
   wm.open(APP_IMPLS.processor, ctx);
   wm.open(APP_IMPLS.store, ctx);
-  if (pendingReinstall) {
-    const gain = pendingReinstall;
-    pendingReinstall = null;
+  if (pendingOsUpgrade) {
+    pendingOsUpgrade = false;
     await wm.dialog({
-      title: 'Reinstall complete',
+      title: 'Welcome to ByteTime OS ' + OS_VERSIONS[state.osVersion],
       icon: 'info',
       html: true,
-      message: `ByteTime OS is freshly installed.<br>You gained <b>${gain} Firmware</b>. Spend it in the Firmware app.`,
+      message: `Upgrade complete. You are now running <b>ByteTime OS ${OS_VERSIONS[state.osVersion]}</b>.<br>` +
+        `Programs and clicks are x${G.osMultiplier(state)} for good.`,
     });
   }
   if (pendingOffline) {
@@ -178,6 +189,7 @@ function openApp(id) {
   if (!state.apps.includes(id)) return;
   closeStartMenu();
   wm.open(APP_IMPLS[id], ctx);
+  if (wm.windows.size >= 8) G.recordEvent(state, 'manyWindows');
   if (id === 'mail') updateTray();
 }
 
@@ -209,7 +221,7 @@ function buildQuickSettings() {
     <label class="quick-row"><input type="checkbox" data-q="fullscreen" ${prefs.display.mode === 'fullscreen' ? 'checked' : ''}> Full screen</label>
     <label class="quick-row quick-select">Quality
       <select data-q="quality">${Object.entries(QUALITIES).map(([k, v]) => `<option value="${k}"${prefs.graphics.quality === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account').map(
+    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account' && t.id !== 'personalize').map(
       (t) => `<button class="quick-link" data-tab="${t.id}"><span class="quick-icon">${ICONS[t.icon]}</span>${t.label} settings</button>`
     ).join('')}</div>`;
 }
@@ -251,10 +263,12 @@ function updateTray() {
 const balloonQueue = [];
 let balloonTimer = null;
 
-function notify(title, text, appId, gameplay = false) {
+function notify(title, text, appId, gameplay = false, mailId = null, silent = false) {
   if (gameplay && !prefs.gameplay.notifications) return;
-  if (gameplay) play('notify');
-  balloonQueue.push({ title, text, appId });
+  if (gameplay && !silent) play('notify');
+  // Keep the queue short when lots happen at once.
+  if (balloonQueue.length >= 4) balloonQueue.splice(0, balloonQueue.length - 3);
+  balloonQueue.push({ title, text, appId, mailId });
   if (!balloonTimer) nextBalloon();
 }
 
@@ -269,16 +283,34 @@ function nextBalloon() {
   b.querySelector('.balloon-title').textContent = item.title;
   b.querySelector('.balloon-text').textContent = item.text;
   b.dataset.app = item.appId || '';
+  b.dataset.mail = item.mailId || '';
+  b.classList.toggle('balloon-ach', item.title.toLowerCase().includes('achievement'));
   b.hidden = false;
-  balloonTimer = setTimeout(nextBalloon, 5000);
+  balloonTimer = setTimeout(nextBalloon, balloonQueue.length ? 3000 : 5000);
+}
+
+// Achievements unlock first, so the Achievements app can unlock in the same pass.
+function checkAll() {
+  const got = G.checkAchievements(state, ACHIEVEMENTS);
+  for (const a of got) state.mail.push({ id: ACH_MAIL_PREFIX + a.id, read: false, at: Date.now() });
+  const events = G.checkUnlocks(state);
+  events.achievements = got;
+  return events;
 }
 
 async function handleUnlocks(events) {
+  if (events.achievements.length) {
+    updateTray();
+    const got = events.achievements;
+    play('unlock');
+    if (got.length > 3) notify(`${got.length} achievements unlocked`, got.map((a) => a.name).join(', '), 'achievements', true, null, true);
+    else for (const a of got) notify('Achievement unlocked', `${a.name}. Check your Mail.`, 'mail', true, ACH_MAIL_PREFIX + a.id, true);
+  }
   if (events.mail.length) {
     updateTray();
     for (const id of events.mail) {
-      const m = MAILS.find((x) => x.id === id);
-      if (state.apps.includes('mail') && !events.apps.includes('mail')) notify('New mail', `From ${m.from}: ${m.subject}`, 'mail', true);
+      const m = mailDef(id);
+      if (m && state.apps.includes('mail') && !events.apps.includes('mail')) notify('New mail', `From ${m.from}: ${m.subject}`, 'mail', true, id);
     }
   }
   if (events.upgrades.length && state.apps.includes('control') && !events.apps.includes('control')) {
@@ -337,6 +369,7 @@ async function hardReset() {
 
 function replaceState(next, persist = true) {
   state = next;
+  applyLook();
   state.lastSaved = Date.now();
   wm.closeAll();
   $('#desktop-icons').innerHTML = '';
@@ -363,9 +396,40 @@ async function reinstall() {
   play('reinstall');
   const got = G.reinstall(state);
   await save();
-  pendingReinstall = got;
   await boot('Reinstalling ByteTime OS');
+  showScreen('setup');
+  await runSetup($('#setup'), state, { gained: got, onChange: applyLook });
+  applyLook();
+  await save();
   showLogin();
+}
+
+async function osUpgrade() {
+  if (!G.canOsUpgrade(state)) return;
+  const next = OS_VERSIONS[state.osVersion + 1];
+  const ok = await wm.dialog({
+    title: 'Upgrade to ByteTime OS ' + next,
+    icon: 'warn',
+    html: true,
+    message: `This wipes your Bytes, programs, upgrades, <b>all Firmware and Firmware upgrades</b>.<br>` +
+      `Apps, mail and achievements stay. In return, programs and clicks get x${G.OS_MULT} for good.`,
+    buttons: [{ label: 'Upgrade', value: true }, { label: 'Cancel', value: false }],
+  });
+  if (!ok) return;
+  closeStartMenu();
+  wm.closeAll();
+  loggedIn = false;
+  play('reinstall');
+  G.osUpgrade(state);
+  await save();
+  pendingOsUpgrade = true;
+  applyLook();
+  await boot('Upgrading to ByteTime OS ' + next);
+  showLogin();
+}
+
+function checkReadAll() {
+  if (state.mail.length >= 20 && state.mail.every((m) => m.read)) G.recordEvent(state, 'readAllMail');
 }
 
 // ---------------------------------------------------------------- preferences
@@ -407,7 +471,9 @@ function syncFullscreen(on) {
   if (prefs.display.mode !== mode) setPref('display', 'mode', mode);
 }
 
-onPrefsChange((group, key) => {
+onPrefsChange((group, key, value) => {
+  if (group === 'sound' && key === 'muted' && value) G.recordEvent(state, 'mute');
+  if (group === 'graphics' && key === 'quality' && value === 'low') G.recordEvent(state, 'lowQuality');
   if (group === 'display') applyDisplay();
   else applyPrefs(); // also covers a full reset, which re-applies display too
   // Keep open views in step with the change.
@@ -430,10 +496,10 @@ async function logOff() {
 
 async function shutDown() {
   closeStartMenu();
+  G.recordEvent(state, 'shutdown');
   if (loggedIn) await save();
   shuttingDown = true;
   showScreen('shutdown');
-  $('#shutdown-logo').innerHTML = ICONS.logo;
   $('#shutdown-text').textContent = 'Saving your work and shutting down...';
   setTimeout(() => {
     if (host) host.quit();
@@ -458,35 +524,86 @@ function loop() {
   G.tick(state, dt);
   if (loggedIn && now - lastUnlockCheck > 250) {
     lastUnlockCheck = now;
-    const events = G.checkUnlocks(state);
-    if (events.apps.length || events.mail.length || events.upgrades.length) handleUnlocks(events);
+    const events = checkAll();
+    if (events.apps.length || events.mail.length || events.upgrades.length || events.achievements.length) handleUnlocks(events);
   }
   if (loggedIn && now - lastUi > 1000 / prefs.graphics.uiFps) {
     lastUi = now;
     refresh();
     updateRecycleIcon();
+    checkScreensaver();
+    if (new Date().getHours() < 4) G.recordEvent(state, 'nightOwl');
   }
   if (loggedIn && Date.now() - lastSaveAt > state.settings.autosaveSec * 1000) save();
 }
 
 function updateClock() {
-  $('#tray-clock').textContent = formatClock(new Date());
+  $('#tray-clock').textContent = formatClock(new Date(), { h24: toggleOn(state, 'clock24'), seconds: toggleOn(state, 'clockSeconds') });
+}
+
+// Everything cosmetic: scheme, wallpaper, orb, user picture, sound pack, icon size.
+function applyLook() {
+  applyTheme(state.osVersion, { scheme: schemeFor(state), wallpaper: wallpaperFor(state), orb: orbFor(state) });
+  const avatar = avatarFor(state);
+  $('#login-user-icon').innerHTML = avatar;
+  $('#start-user-icon').innerHTML = avatar;
+  setSoundPack(soundPackFor(state));
+  document.body.classList.toggle('big-icons', toggleOn(state, 'bigIcons'));
+  updateClock();
+}
+
+// ---------------------------------------------------------------- screensaver
+let lastInput = Date.now();
+let saver = null;
+const SAVER_IDLE_MS = DEBUG ? 3000 : 120000;
+
+function noteInput() {
+  lastInput = Date.now();
+  if (saver) stopScreensaver();
+}
+
+function startScreensaver() {
+  const el = $('#screensaver');
+  el.hidden = false;
+  const box = el.querySelector('.saver-box');
+  box.querySelector('.saver-logo').innerHTML = document.querySelector('[data-logo]')?.innerHTML || '';
+  let x = 100, y = 100, vx = 2.2, vy = 1.7;
+  saver = setInterval(() => {
+    const w = el.clientWidth - box.offsetWidth;
+    const h = el.clientHeight - box.offsetHeight;
+    x += vx;
+    y += vy;
+    if (x < 0 || x > w) { vx = -vx; x = Math.max(0, Math.min(w, x)); }
+    if (y < 0 || y > h) { vy = -vy; y = Math.max(0, Math.min(h, y)); }
+    box.style.transform = `translate(${x}px, ${y}px)`;
+    box.querySelector('.saver-bytes').textContent = formatBytes(state.bytes);
+  }, 33);
+}
+
+function stopScreensaver() {
+  clearInterval(saver);
+  saver = null;
+  $('#screensaver').hidden = true;
+}
+
+function checkScreensaver() {
+  if (!saver && loggedIn && toggleOn(state, 'screensaver') && Date.now() - lastInput > SAVER_IDLE_MS && !document.querySelector('.modal-overlay')) {
+    startScreensaver();
+  }
 }
 
 // ---------------------------------------------------------------- wiring
 let pendingOffline = null;
-let pendingReinstall = null;
+let pendingOsUpgrade = false;
 
 function wire() {
-  $('#desktop-wallpaper').innerHTML = apricotWallpaper();
-  $('#start-logo').innerHTML = ICONS.logo;
-  $('#start-user-icon').innerHTML = ICONS.user;
   $('#logoff-icon').innerHTML = ICONS.logoff;
   $('#shutdown-icon').innerHTML = ICONS.power;
   $('#tray-save').innerHTML = ICONS.disk;
   $('#tray-mail-icon').innerHTML = ICONS.mail;
 
   $('#login-user').addEventListener('click', logIn);
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) document.addEventListener(ev, noteInput, true);
   $('#login-shutdown').addEventListener('click', shutDown);
   $('#start-button').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -516,10 +633,13 @@ function wire() {
   $('#tray-save').addEventListener('click', () => save(true));
   $('#balloon').addEventListener('click', () => {
     const id = $('#balloon').dataset.app;
+    const mailId = $('#balloon').dataset.mail;
     clearTimeout(balloonTimer);
     nextBalloon();
     if (id) openApp(id);
+    if (id === 'mail' && mailId && wm.isOpen('mail')) APP_IMPLS.mail.open(wm.windows.get('mail').win.querySelector('.window-body'), ctx, mailId);
   });
+  $('#boot-logo').addEventListener('click', () => G.recordEvent(state, 'clickLogo'));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'F11') {
       e.preventDefault();
@@ -540,7 +660,7 @@ function wire() {
 }
 
 async function start() {
-  installIconDefs();
+  installIconDefs(allThemeDefs());
   await loadPrefs();
   applyPrefs();
   wire();
@@ -563,6 +683,7 @@ async function start() {
         state.totalLifetime += n;
       },
       save: () => save(),
+      applyTheme: (v) => applyTheme(v),
       prefs,
       isDesktopApp,
       storageKind,
@@ -576,7 +697,7 @@ async function start() {
 
 // Unlocks earned while away are applied without dialogs on load.
 function checkUnlocksQuietly() {
-  G.checkUnlocks(state);
+  checkAll();
 }
 
 start();

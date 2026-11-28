@@ -1,6 +1,7 @@
 // Desktop apps. Each app has mount(body, ctx) to build its DOM once and
 // update(body, ctx) to refresh numbers about ten times a second.
-import { PROGRAMS, UPGRADES, MAILS, OS_VERSIONS } from './data.js';
+import { PROGRAMS, UPGRADES, OS_VERSIONS } from './data.js';
+import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatNumber, formatDuration } from './format.js';
 import { ICONS, programIcon } from './icons.js';
@@ -37,7 +38,7 @@ const processor = {
   title: 'Byte Processor',
   width: 380,
   height: 400,
-  x: 110,
+  x: 210,
   y: 24,
   mount(body, ctx) {
     body.classList.add('app-processor');
@@ -83,7 +84,7 @@ const store = {
   title: 'Program Store',
   width: 470,
   height: 470,
-  x: 510,
+  x: 610,
   y: 24,
   buyCount: 1,
   mount(body, ctx) {
@@ -218,48 +219,89 @@ const control = {
 };
 
 // ---------------------------------------------------------------- Mail
+const MAIL_FOLDERS = { inbox: 'Inbox', achievements: 'Achievements' };
+
+function fmtDate(at) {
+  if (!at) return '';
+  const d = new Date(at);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
 const mail = {
   id: 'mail',
   title: 'Mail',
-  width: 560,
-  height: 380,
+  width: 640,
+  height: 420,
   selected: null,
+  folder: 'inbox',
   sig: '',
   mount(body, ctx) {
     body.classList.add('app-mail');
     body.innerHTML = `
-      <div class="mail-list" data-k="list"></div>
-      <div class="mail-view" data-k="view"><div class="empty">Select a message.</div></div>`;
+      <div class="mail-folders" data-k="folders">
+        ${Object.entries(MAIL_FOLDERS).map(([id, label]) => `<button class="mail-folder" data-folder="${id}">${label} <span class="mail-folder-count" data-count="${id}"></span></button>`).join('')}
+        <span class="toolbar-spacer"></span>
+        <button class="btn small-btn" data-k="readall">Mark all read</button>
+      </div>
+      <div class="mail-main">
+        <div class="mail-list" data-k="list"></div>
+        <div class="mail-view" data-k="view"><div class="empty">Select a message.</div></div>
+      </div>`;
     this.sig = '';
+    $(body, '[data-k=folders]').addEventListener('click', (e) => {
+      const f = e.target.closest('[data-folder]');
+      if (f) {
+        this.folder = f.dataset.folder;
+        this.sig = '';
+        this.update(body, ctx);
+      }
+      if (e.target.closest('[data-k=readall]')) ctx.shell.markAllMailRead(this.folder);
+    });
     $(body, '[data-k=list]').addEventListener('click', (e) => {
       const item = e.target.closest('.mail-item');
       if (!item) return;
-      this.selected = item.dataset.id;
-      ctx.shell.markMailRead(this.selected);
-      this.sig = '';
-      this.update(body, ctx);
+      this.open(body, ctx, item.dataset.id);
     });
+  },
+  // Opens a message (also used by notifications that link to a mail).
+  open(body, ctx, id) {
+    this.selected = id;
+    this.folder = isAchievementMail(id) ? 'achievements' : 'inbox';
+    ctx.shell.markMailRead(id);
+    this.sig = '';
+    if (body) this.update(body, ctx);
   },
   update(body, ctx) {
     const s = ctx.state;
-    const sig = s.mail.map((m) => m.id + (m.read ? 1 : 0)).join() + '|' + this.selected;
+    const sig = s.mail.length + ':' + s.mail.filter((m) => m.read).length + '|' + this.selected + '|' + this.folder;
     if (sig === this.sig) return;
     this.sig = sig;
-    const items = [...s.mail].reverse();
+    body.querySelectorAll('.mail-folder').forEach((b) => b.classList.toggle('active', b.dataset.folder === this.folder));
+    for (const id of Object.keys(MAIL_FOLDERS)) {
+      const n = s.mail.filter((m) => !m.read && (id === 'achievements') === isAchievementMail(m.id)).length;
+      setText($(body, `[data-count=${id}]`), n ? `(${n})` : '');
+    }
+    const items = s.mail.filter((m) => (this.folder === 'achievements') === isAchievementMail(m.id)).reverse();
     $(body, '[data-k=list]').innerHTML = items.length
       ? items
           .map((m) => {
-            const def = MAILS.find((x) => x.id === m.id);
-            return `<div class="mail-item${m.read ? '' : ' unread'}${m.id === this.selected ? ' selected' : ''}" data-id="${m.id}">
+            const def = mailDef(m.id);
+            if (!def) return '';
+            return `<div class="mail-item${m.read ? '' : ' unread'}${m.id === this.selected ? ' selected' : ''}" data-id="${esc(m.id)}">
               <div class="mail-from">${esc(def.from)}</div><div class="mail-subject">${esc(def.subject)}</div></div>`;
           })
           .join('')
-      : '<div class="empty">Inbox is empty.</div>';
-    const def = MAILS.find((x) => x.id === this.selected);
+      : `<div class="empty">No messages in ${MAIL_FOLDERS[this.folder]}.</div>`;
+    const entry = s.mail.find((m) => m.id === this.selected);
+    const def = entry && mailDef(entry.id);
     if (def) {
+      const badge = def.achievement
+        ? `<div class="mail-ach"><span class="mail-ach-icon">${ICONS.achievements}</span><div><b>Achievement unlocked: ${esc(def.achievement.name)}</b><br><span class="muted">${esc(def.achievement.desc)}</span></div></div>`
+        : '';
       $(body, '[data-k=view]').innerHTML = `
         <div class="mail-head"><div class="mail-head-subject">${esc(def.subject)}</div>
-        <div class="mail-head-from">From: ${esc(def.from)}</div></div>
+        <div class="mail-head-from">From: ${esc(def.from)} <span class="mail-date">${fmtDate(entry.at)}</span></div></div>
+        ${badge}
         <div class="mail-body">${def.body.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
     }
   },
@@ -292,6 +334,7 @@ const taskmgr = {
         <div><span>Uptime</span><b data-k="time"></b></div>
         <div><span>Firmware bonus</span><b data-k="fw"></b></div>
         <div><span>Reinstalls</span><b data-k="reinstalls"></b></div>
+        <div><span>Achievements</span><b data-k="ach"></b></div>
         <div><span>OS version</span><b data-k="os"></b></div>
       </div>`;
   },
@@ -315,6 +358,7 @@ const taskmgr = {
     setText($(body, '[data-k=os]'), `ByteTime OS ${OS_VERSIONS[s.osVersion]}`);
     setText($(body, '[data-k=fw]'), `x${G.permanentMultiplier(s).toFixed(2)}`);
     setText($(body, '[data-k=reinstalls]'), String(s.reinstalls));
+    setText($(body, '[data-k=ach]'), `${s.achievements.length} (+${s.achievements.length}%)`);
   },
 };
 

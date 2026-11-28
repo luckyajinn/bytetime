@@ -41,10 +41,12 @@ export function formatDuration(sec) {
   return `${s}s`;
 }
 
-export function formatClock(date) {
+export function formatClock(date, { h24 = false, seconds = false } = {}) {
   let h = date.getHours();
   const m = date.getMinutes().toString().padStart(2, '0');
+  const sec = seconds ? ':' + date.getSeconds().toString().padStart(2, '0') : '';
+  if (h24) return `${h.toString().padStart(2, '0')}:${m}${sec}`;
   const ampm = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
-  return `${h}:${m} ${ampm}`;
+  return `${h}:${m}${sec} ${ampm}`;
 }

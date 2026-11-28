@@ -5,11 +5,12 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node tests/browser.test.js && node tests/batch2.test.js && xvfb-run -a -s \"-screen 0 1920x1080x24\" node tests/electron.test.js",
-    "test:browser": "node tests/browser.test.js && node tests/batch2.test.js",
+    "test": "node tests/achievements-check.mjs && node tests/browser.test.js && node tests/batch2.test.js && node tests/batch3.test.js && xvfb-run -a -s \"-screen 0 1920x1080x24\" node tests/electron.test.js",
+    "test:browser": "node tests/achievements-check.mjs && node tests/browser.test.js && node tests/batch2.test.js && node tests/batch3.test.js",
     "test:electron": "xvfb-run -a -s \"-screen 0 1920x1080x24\" node tests/electron.test.js",
     "sim": "node tests/sim.mjs",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win",
+    "preview": "node tests/theme-preview.js && node tests/cosmetics-preview.js"
   },
   "author": "luckyajinn",
   "license": "UNLICENSED",

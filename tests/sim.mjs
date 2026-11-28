@@ -37,7 +37,10 @@ function buyStuff() {
 }
 
 const DT = 1;
-for (let t = 0; t < 6 * 3600; t += DT) {
+const LONG = process.argv[3] !== undefined;
+const HOURS = Number(process.argv[3] || 6);
+let t = 0;
+for (; t < HOURS * 3600; t += DT) {
   for (let c = 0; c < CPS * DT; c++) G.click(s);
   G.tick(s, DT);
   G.checkUnlocks(s);
@@ -48,16 +51,23 @@ for (let t = 0; t < 6 * 3600; t += DT) {
     log.push(`install ${s.reinstalls + 1}: ${formatBytes(marks[next]).padEnd(8)} at ${formatDuration(t - installStart).padStart(8)}  rate ${formatBytes(G.totalRate(s))}/s`);
     next++;
   }
-  // Reinstall once a reinstall would at least double the Firmware total (or give the first 2).
+  // Reinstall once a reinstall would add at least half the Firmware total (or give the first 2).
   const gain = G.firmwareGain(s);
-  if (gain >= Math.max(2, s.firmwareTotal)) {
+  if (gain >= Math.max(2, s.firmwareTotal * 0.5)) {
     log.push(`  -> reinstall at ${formatDuration(t - installStart)} for ${gain} Firmware (total ${s.firmwareTotal + gain})`);
     G.reinstall(s);
     installStart = t;
     next = 0;
-    if (s.reinstalls >= 5) break;
+    if (!LONG && s.reinstalls >= 5) break;
+  }
+  if (G.canOsUpgrade(s)) {
+    log.push(`== OS upgrade to version ${s.osVersion + 1} at ${formatDuration(t)} total (Firmware ${s.firmwareTotal}, ${s.reinstalls} reinstalls so far)`);
+    G.osUpgrade(s);
+    installStart = t;
+    next = 0;
   }
 }
+log.push(`\nEnd at ${formatDuration(t)}: OS version ${s.osVersion}, ${s.reinstalls} reinstalls, total processed ${formatBytes(s.totalLifetime)}, rate ${formatBytes(G.totalRate(s))}/s`);
 console.log(`Greedy player, ${CPS} clicks/s, Defrag ${DEFRAG_FIXED} blocks per run\n`);
-console.log(log.join('\n'));
+console.log(LONG ? log.filter((l) => !l.startsWith('install')).join('\n') : log.join('\n'));
 console.log(`\nUpgrades bought this install: ${s.upgrades.length}/${UPGRADES.length}. Firmware levels: ${JSON.stringify(s.fw)}`);

@@ -3,8 +3,14 @@ import {
   PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
   FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK,
 } from './data.js';
+import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+// OS Upgrade (second prestige layer)
+export const MAX_OS_VERSION = 9;
+export const OS_MULT = 3; // programs and clicks x3 per OS version
+export const ACHIEVEMENT_BONUS = 0.01; // +1% to programs per achievement
 
 function freshInstall() {
   return {
@@ -17,6 +23,7 @@ function freshInstall() {
     recycle: [],
     junkTimer: 30,
     defrag: { boost: 1, boostLeft: 0, cooldownLeft: 0 },
+    installStart: 0, // playTime when this install began
   };
 }
 
@@ -34,7 +41,11 @@ export function newState() {
     firmwareTotal: 0, // ever earned, drives the passive bonus
     fw: {}, // firmware upgrade levels
     reinstalls: 0,
-    stats: { junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0 },
+    osUpgrades: 0,
+    achievements: [], // { id, at }
+    events: [], // one-off things the player did, for secret achievements
+    cosmetics: defaultCosmetics(),
+    stats: { junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0 },
     settings: { autosaveSec: 10, userName: 'User' },
     startedAt: Date.now(),
     lastSaved: Date.now(),
@@ -54,14 +65,17 @@ export function migrate(raw) {
   s.stats = { ...base.stats, ...(raw.stats || {}) };
   s.defrag = { ...base.defrag, ...(raw.defrag || {}) };
   s.fw = raw.fw && typeof raw.fw === 'object' ? { ...raw.fw } : {};
-  for (const key of ['upgrades', 'seenUpgrades', 'apps', 'mail', 'recycle']) {
+  s.cosmetics = normalizeCosmetics(raw.cosmetics);
+  for (const key of ['upgrades', 'seenUpgrades', 'apps', 'mail', 'recycle', 'achievements', 'events']) {
     if (!Array.isArray(s[key])) s[key] = base[key];
   }
   for (const id of base.apps) if (!s.apps.includes(id)) s.apps.push(id);
   for (const key of ['bytes', 'lifetime', 'totalLifetime', 'clicks', 'clicksInstall', 'playTime',
-    'firmware', 'firmwareTotal', 'reinstalls', 'junkTimer']) {
+    'firmware', 'firmwareTotal', 'reinstalls', 'junkTimer', 'osUpgrades', 'installStart']) {
     if (!Number.isFinite(s[key]) || s[key] < 0) s[key] = 0;
   }
+  if (!Number.isInteger(s.osVersion) || s.osVersion < 0) s.osVersion = 0;
+  s.osVersion = Math.min(s.osVersion, MAX_OS_VERSION);
   s.version = SAVE_VERSION;
   return s;
 }
@@ -85,14 +99,28 @@ export function buyFirmware(state, id) {
   return true;
 }
 
+// Firmware uses a cube root so it cannot snowball, and each OS version needs far
+// more data per point (production there is much higher too).
+export const FIRMWARE_VERSION_SCALE = 30;
+
+function firmwareBase(state) {
+  return FIRMWARE_BASE * Math.pow(FIRMWARE_VERSION_SCALE, state.osVersion);
+}
+
 export function firmwareGain(state) {
-  return Math.floor(Math.sqrt(state.lifetime / FIRMWARE_BASE));
+  return Math.floor(Math.cbrt(state.lifetime / firmwareBase(state)));
 }
 
 // Bytes needed this install for the next Firmware point.
 export function nextFirmwareAt(state) {
   const g = firmwareGain(state) + 1;
-  return g * g * FIRMWARE_BASE;
+  return g * g * g * firmwareBase(state);
+}
+
+// Bytes this install that gave the current Firmware gain (for progress bars).
+export function currentFirmwareAt(state) {
+  const g = firmwareGain(state);
+  return g * g * g * firmwareBase(state);
 }
 
 export function reinstall(state) {
@@ -102,13 +130,77 @@ export function reinstall(state) {
   state.firmwareTotal += gain;
   state.reinstalls++;
   state.stats.bestLifetime = Math.max(state.stats.bestLifetime, state.lifetime);
+  if (state.playTime - state.installStart < 15 * 60) recordEvent(state, 'speedReinstall');
+  if (state.clicksInstall === 0) recordEvent(state, 'noClickInstall');
   Object.assign(state, freshInstall());
+  state.installStart = state.playTime;
   const qb = fwLevel(state, 'quick_boot');
   if (qb) {
     state.programs.textpad = 10 * qb;
     state.programs.screensaver = 5 * qb;
   }
   return gain;
+}
+
+// ---------------------------------------------------------------- OS Upgrade
+// Firmware needed (earned in this OS version) to move to the next one.
+export const OS_COST_BASE = 50;
+export const OS_COST_GROWTH = 2.5;
+export function osUpgradeCost(state) {
+  return Math.round(OS_COST_BASE * Math.pow(OS_COST_GROWTH, state.osVersion));
+}
+
+export function canOsUpgrade(state) {
+  return state.osVersion < MAX_OS_VERSION && state.firmwareTotal >= osUpgradeCost(state);
+}
+
+// Wipes the install and all Firmware, moves to the next sweet. Apps, mail,
+// achievements and all-time stats stay.
+export function osUpgrade(state) {
+  if (!canOsUpgrade(state)) return false;
+  state.osVersion++;
+  state.osUpgrades++;
+  state.firmware = 0;
+  state.firmwareTotal = 0;
+  state.fw = {};
+  Object.assign(state, freshInstall());
+  state.installStart = state.playTime;
+  return true;
+}
+
+export function osMultiplier(state) {
+  return Math.pow(OS_MULT, state.osVersion);
+}
+
+// ---------------------------------------------------------------- achievements and events
+export function recordEvent(state, name) {
+  if (state.events.includes(name)) return false;
+  state.events.push(name);
+  return true;
+}
+
+export function hasAchievement(state, id) {
+  return state.achievements.some((a) => a.id === id);
+}
+
+export function achievementMultiplier(state) {
+  return 1 + ACHIEVEMENT_BONUS * state.achievements.length;
+}
+
+export function mailReadCount(state) {
+  return state.mail.filter((m) => m.read).length;
+}
+
+// Unlocks every achievement in `list` whose condition is met. Returns the new ones.
+export function checkAchievements(state, list) {
+  const got = [];
+  for (const a of list) {
+    if (!hasAchievement(state, a.id) && conditionMet(state, a.cond)) {
+      state.achievements.push({ id: a.id, at: Date.now() });
+      got.push(a);
+    }
+  }
+  return got;
 }
 
 // ---------------------------------------------------------------- programs and power
@@ -138,7 +230,8 @@ function boughtEffects(state) {
 
 // Multiplier on every program from Firmware and Defrag.
 export function permanentMultiplier(state) {
-  return (1 + FIRMWARE_BONUS_EACH * state.firmwareTotal) * Math.pow(1.5, fwLevel(state, 'overclock'));
+  return (1 + FIRMWARE_BONUS_EACH * state.firmwareTotal) * Math.pow(1.5, fwLevel(state, 'overclock')) *
+    osMultiplier(state) * achievementMultiplier(state);
 }
 
 export function defragBoost(state) {
@@ -164,7 +257,7 @@ export function totalRate(state) {
 }
 
 export function clickPower(state) {
-  let power = Math.pow(3, fwLevel(state, 'turbo_click'));
+  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state);
   let share = 0;
   for (const e of boughtEffects(state)) {
     if (e.type === 'click') power *= e.mult;
@@ -184,6 +277,7 @@ export function click(state) {
   earn(state, gain);
   state.clicks++;
   state.clicksInstall++;
+  state.stats.clickBytes += gain;
   return gain;
 }
 
@@ -194,6 +288,7 @@ export function buyProgram(state, id, count = 1) {
   if (state.bytes < cost) return false;
   state.bytes -= cost;
   state.programs[id] += count;
+  if (state.bytes < 1) recordEvent(state, 'zeroBytes');
   return true;
 }
 
@@ -202,6 +297,7 @@ export function buyUpgrade(state, id) {
   if (!u || state.upgrades.includes(id) || state.bytes < u.cost) return false;
   state.bytes -= u.cost;
   state.upgrades.push(id);
+  if (state.bytes < 1) recordEvent(state, 'zeroBytes');
   return true;
 }
 
@@ -211,11 +307,27 @@ export function conditionMet(state, cond) {
   if (!cond) return true;
   // Uses this install's bytes. Apps and mail are never removed, so they stay after a reinstall.
   if (cond.lifetime !== undefined && state.lifetime < cond.lifetime) return false;
-  if (cond.clicks !== undefined && state.clicksInstall < cond.clicks) return false;
+  if (cond.clicks !== undefined && state.clicks < cond.clicks) return false;
+  if (cond.clicksInstall !== undefined && state.clicksInstall < cond.clicksInstall) return false;
   if (cond.owned && (state.programs[cond.owned[0]] || 0) < cond.owned[1]) return false;
   if (cond.anyProgram && !Object.values(state.programs).some((n) => n > 0)) return false;
   if (cond.reinstalls !== undefined && state.reinstalls < cond.reinstalls) return false;
   if (cond.app !== undefined && !state.apps.includes(cond.app)) return false;
+  if (cond.totalLifetime !== undefined && state.totalLifetime < cond.totalLifetime) return false;
+  if (cond.rate !== undefined && totalRate(state) < cond.rate) return false;
+  if (cond.clickBytes !== undefined && state.stats.clickBytes < cond.clickBytes) return false;
+  if (cond.ownedAll !== undefined && PROGRAMS.some((p) => (state.programs[p.id] || 0) < cond.ownedAll)) return false;
+  if (cond.ownedTotal !== undefined && Object.values(state.programs).reduce((a, b) => a + b, 0) < cond.ownedTotal) return false;
+  if (cond.upgrades !== undefined && state.upgrades.length < cond.upgrades) return false;
+  if (cond.firmwareTotal !== undefined && state.firmwareTotal < cond.firmwareTotal) return false;
+  if (cond.osVersion !== undefined && state.osVersion < cond.osVersion) return false;
+  if (cond.junkDeleted !== undefined && state.stats.junkDeleted < cond.junkDeleted) return false;
+  if (cond.defragRuns !== undefined && state.stats.defragRuns < cond.defragRuns) return false;
+  if (cond.bestDefrag !== undefined && state.stats.bestDefrag < cond.bestDefrag) return false;
+  if (cond.playTime !== undefined && state.playTime < cond.playTime) return false;
+  if (cond.mailRead !== undefined && mailReadCount(state) < cond.mailRead) return false;
+  if (cond.achievements !== undefined && state.achievements.length < cond.achievements) return false;
+  if (cond.event !== undefined && !state.events.includes(cond.event)) return false;
   return true;
 }
 
@@ -299,6 +411,7 @@ export function deleteJunk(state, id) {
 }
 
 export function emptyBin(state) {
+  if (state.recycle.length >= JUNK.max) recordEvent(state, 'fullBin');
   let total = 0;
   for (const f of [...state.recycle]) total += deleteJunk(state, f.id);
   return total;

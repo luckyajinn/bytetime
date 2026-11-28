@@ -46,10 +46,22 @@ const SOUNDS = {
   reinstall: [{ freq: 196, to: 784, dur: 0.9, type: 'triangle', gain: 0.25 }],
 };
 
+// Sound packs reshape the same effects: soft is rounder and lower, chiptune is square and higher.
+let pack = 'classic';
+export function setSoundPack(name) {
+  pack = name;
+}
+
+function shape(p) {
+  if (pack === 'soft') return { ...p, type: 'sine', freq: p.freq * 0.75, to: (p.to || p.freq) * 0.75, gain: (p.gain || 0.3) * 0.8, dur: (p.dur || 0.08) * 1.4 };
+  if (pack === 'chiptune') return { ...p, type: 'square', freq: p.freq * 1.5, to: (p.to || p.freq) * 1.5, gain: (p.gain || 0.3) * 0.45 };
+  return p;
+}
+
 export function play(name) {
   if (volume() <= 0) return;
   const ac = audio();
   const parts = SOUNDS[name];
   if (!ac || !parts) return;
-  for (const p of parts) tone(ac, p);
+  for (const p of parts) tone(ac, shape(p));
 }

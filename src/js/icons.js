@@ -115,6 +115,14 @@ export const ICONS = {
   account: svg(
     `<circle cx="16" cy="12" r="6" fill="#9fb7e6" stroke="#2c4f8f"/><path d="M5 28a11 9 0 0 1 22 0z" fill="#9fb7e6" stroke="#2c4f8f"/>`
   ),
+  achievements: svg(
+    `${grad('ag', '#ffe9a8', '#e0a316')}
+     <path d="M9 5h14v6a7 7 0 0 1-14 0z" fill="url(#ag)" stroke="#8a6200"/>
+     <path d="M9 7H5a4 4 0 0 0 4 6M23 7h4a4 4 0 0 1-4 6" fill="none" stroke="#8a6200" stroke-width="1.6"/>
+     <rect x="14" y="17" width="4" height="5" fill="#c99a1c" stroke="#8a6200"/>
+     <rect x="10" y="22" width="12" height="5" rx="1" fill="#6b4a12" stroke="#3d2a08"/>
+     <path d="M13 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3" fill="#fff6d0" opacity=".8"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>
@@ -172,12 +180,31 @@ export function programIcon(i) {
 
 GRADIENTS.push('<radialGradient id="lg" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffd59a"/><stop offset="0.6" stop-color="#f59b3a"/><stop offset="1" stop-color="#c8641a"/></radialGradient>');
 
-export function installIconDefs() {
+export function installIconDefs(extraDefs = '') {
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   holder.setAttribute('width', '0');
   holder.setAttribute('height', '0');
   holder.setAttribute('aria-hidden', 'true');
   holder.style.position = 'absolute';
-  holder.innerHTML = `<defs>${GRADIENTS.join('')}</defs>`;
+  holder.innerHTML = `<defs>${GRADIENTS.join('')}${extraDefs}</defs>`;
   document.body.prepend(holder);
+}
+
+// Achievement badge: a ribbon medal in the category color. Locked badges are gray.
+const BADGE_COLORS = {
+  bytes: ['#4d8df0', '#1f5fd0'], rate: ['#2fb847', '#1b7a2c'], clicks: ['#f08c2a', '#b8600f'],
+  programs: ['#8b5cf6', '#5b2fc2'], upgrades: ['#d6336c', '#9c1f4a'], prestige: ['#e0a316', '#8a6200'],
+  apps: ['#15aabf', '#0b7285'], secret: ['#495057', '#212529'],
+};
+
+export function badgeIcon(cat, unlocked, hidden) {
+  const [a, b] = unlocked ? BADGE_COLORS[cat] || BADGE_COLORS.bytes : ['#c9ccd1', '#8a8f98'];
+  const mark = !unlocked && hidden
+    ? '<text x="16" y="20.5" font-size="10" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#fff">?</text>'
+    : '<path d="M16 10.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff" opacity=".95"/>';
+  return svg(
+    `<path d="M10 2h5l-2 9h-5zM17 2h5l2 9h-5z" fill="${b}" opacity=".85"/>
+     <circle cx="16" cy="18" r="10" fill="${a}" stroke="${b}" stroke-width="2"/>
+     <circle cx="16" cy="18" r="7" fill="none" stroke="rgba(255,255,255,.45)"/>${mark}`
+  );
 }

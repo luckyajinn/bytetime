@@ -90,7 +90,9 @@ grow. Each OS version is named after a sweet, in alphabetical order.
    Added at the owner's request: settings in the start menu and a tabbed Settings app
    (display, resolution, texture quality, sound, gameplay).
 3. OS Upgrade layer, version themes and wallpapers, in-game achievements, sound (original,
-   made in code).
+   made in code). Added at the owner's request: an email for every achievement, and a
+   Setup screen during each reinstall where Firmware also buys cosmetics (wallpapers,
+   user pictures, start button colors and other small things that do not add output).
 4. Steam integration, Windows packaging, store prep.
 
 ## Repo

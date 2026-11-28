@@ -66,7 +66,17 @@
 .chip { padding: 2px 8px; border-radius: 10px; background: #dde9fb; border: 1px solid #a9c3ec; font-size: 12px; }
 
 /* ---------------------------------------------------------------- Mail */
-.app-mail { display: flex; overflow: hidden; }
+.app-mail { display: flex; flex-direction: column; overflow: hidden; }
+.mail-main { flex: 1; display: flex; min-height: 0; }
+.mail-folders { display: flex; align-items: center; gap: 4px; padding: 5px 8px; background: var(--face); border-bottom: 1px solid var(--face-dark); }
+.mail-folder { border: 1px solid transparent; background: none; padding: 3px 10px; border-radius: 3px; cursor: pointer; }
+.mail-folder:hover { border-color: var(--face-dark); }
+.mail-folder.active { background: #fff; border-color: #7f9db9; font-weight: 700; }
+.mail-folder-count { color: var(--accent-dark); }
+.mail-date { margin-left: 8px; }
+.mail-ach { display: flex; gap: 10px; align-items: center; margin: 10px 14px 0; padding: 8px 10px; border: 1px solid #e0c46a; border-radius: 6px; background: linear-gradient(180deg, #fff9e0, #fff1bd); }
+.mail-ach-icon { width: 32px; height: 32px; flex: 0 0 32px; }
+.mail-ach-icon svg { width: 100%; height: 100%; }
 .mail-list { width: 210px; flex: 0 0 210px; overflow: auto; background: #fff; border-right: 1px solid var(--face-dark); }
 .mail-item { padding: 7px 10px; border-bottom: 1px solid #eee; cursor: pointer; }
 .mail-item:hover { background: #eef4fd; }
@@ -175,3 +185,57 @@ fieldset.danger legend { color: #b02a10; }
 .set-row input[type=range] { width: 200px; vertical-align: middle; }
 .range-val { margin-left: 8px; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ---------------------------------------------------------------- OS Upgrade (in Firmware) */
+.fw-os { display: flex; gap: 12px; align-items: center; margin: 0 12px 14px; padding: 10px 12px; border: 1px solid #7bb8ff66; border-radius: 6px; background: #18223a; }
+.fw-os-logo { width: 64px; height: 64px; flex: 0 0 64px; }
+.fw-os-logo svg { width: 100%; height: 100%; }
+.fw-os-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.fw-os-title { font-weight: 700; font-size: 14px; color: #bcdcff; }
+.fw-os-text { font-size: 12px; }
+
+/* ---------------------------------------------------------------- Achievements */
+.app-achievements { display: flex; flex-direction: column; background: var(--face); }
+.ach-head { display: flex; gap: 12px; align-items: center; padding: 10px 12px; background: linear-gradient(90deg, #fff4cc, #fffdf3); border-bottom: 1px solid #e0c46a; }
+.ach-head-icon { width: 44px; height: 44px; }
+.ach-head-icon svg { width: 100%; height: 100%; }
+.ach-head-main { flex: 1; }
+.ach-head-title { font-size: 16px; font-weight: 700; color: #6b4a12; }
+.ach-progress { margin-top: 4px; background: #e9dfc0; }
+.ach-cats { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px 8px; border-bottom: 1px solid var(--face-dark); }
+.ach-cat { border: 1px solid var(--face-dark); background: #fff; border-radius: 10px; padding: 1px 9px; font-size: 12px; cursor: pointer; }
+.ach-cat.active { background: var(--select); border-color: var(--select); color: #fff; }
+.ach-detail { display: flex; gap: 10px; align-items: center; min-height: 54px; padding: 6px 12px; background: #fff; border-bottom: 1px solid var(--face-dark); font-size: 12px; }
+.ach-detail-icon { width: 36px; height: 36px; flex: 0 0 36px; }
+.ach-detail-icon svg { width: 100%; height: 100%; }
+.ach-got { color: #2a7a1f; font-weight: 700; }
+.ach-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; padding: 8px; align-content: start; }
+.ach-badge { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 1px solid transparent; border-radius: 4px; background: none; cursor: pointer; }
+.ach-badge:hover { background: #fff; border-color: var(--face-dark); }
+.ach-badge.selected { background: #fff; border-color: var(--select); }
+.ach-badge-icon { width: 40px; height: 40px; }
+.ach-badge-icon svg { width: 100%; height: 100%; }
+.ach-badge:not(.got) .ach-badge-icon { opacity: .75; }
+.ach-badge-name { font-size: 11px; line-height: 1.2; text-align: center; color: var(--muted); }
+.ach-badge.got .ach-badge-name { color: var(--text); font-weight: 700; }
+
+/* ---------------------------------------------------------------- cosmetics grid */
+.cz-group { margin-bottom: 10px; }
+.cz-group-title { font-weight: 700; color: #1f4aa8; margin: 4px 0; }
+.cz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.cz-item { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; background: #fff; border: 1px solid #d8d3c4; border-radius: 5px; cursor: pointer; color: var(--text); }
+.cz-item:hover:not(:disabled) { border-color: #f8b636; }
+.cz-item.on { border: 2px solid var(--select); padding: 5px 3px; background: #eef4fd; }
+.cz-item:disabled { cursor: default; opacity: .55; }
+.cz-item.cz-locked { filter: grayscale(1); }
+.cz-name { font-size: 11px; text-align: center; line-height: 1.2; }
+.cz-state { font-size: 10px; color: var(--muted); }
+.cz-item.on .cz-state { color: var(--select); font-weight: 700; }
+.cz-item.cz-buyable:not(:disabled) .cz-state { color: #2a7a1f; font-weight: 700; }
+.cz-swatch { width: 72px; height: 40px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .25); display: block; background-size: cover; }
+.cz-scheme { display: flex; overflow: hidden; }
+.cz-scheme i { flex: 1; }
+.cz-avatar { width: 40px; height: 40px; display: block; }
+.cz-avatar svg { width: 100%; height: 100%; }
+.cz-orb { width: 30px; height: 30px; border-radius: 50%; display: block; margin: 5px 0; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .4); }
+.cz-glyph { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #1f4aa8; }

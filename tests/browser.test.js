@@ -46,6 +46,9 @@ const { serve, check, results, SHOTS } = require('./helpers');
   await page.click('.dialog .btn.default');
   await page.waitForSelector('.window[data-app=control]');
   check(true, 'Control Center opened from the unlock dialog');
+  // Owning a first program is also an achievement, which unlocks the Achievements app.
+  const achDlg = page.locator('.dialog:has-text("Achievements")');
+  if (await achDlg.waitFor({ timeout: 1500 }).then(() => true, () => false)) await achDlg.locator('.btn', { hasText: 'Later' }).click();
 
   // Rate is produced over time
   const before = await page.evaluate(() => window.__bytetime.state.lifetime);
@@ -69,10 +72,12 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check((await page.textContent('.dialog')).includes('Mail'), 'Mail unlock dialog shows at 1 KB');
   await page.click('.dialog .btn.default');
   await page.waitForSelector('.window[data-app=mail]');
+  const achDlg2 = page.locator('.dialog:has-text("Achievements")');
+  if (await achDlg2.waitFor({ timeout: 1000 }).then(() => true, () => false)) await achDlg2.locator('.btn', { hasText: 'Later' }).click();
   check((await page.locator('.mail-item.unread').count()) >= 1, 'welcome mail is waiting, unread');
   await page.click('.mail-item');
   check((await page.textContent('.mail-view')).includes('Welcome to ByteTime OS'), 'reading the welcome mail');
-  check((await page.textContent('#tray-mail-count')) === '', 'unread badge clears after reading');
+  check(await page.evaluate(() => window.__bytetime.state.mail.find((m) => m.id === 'welcome').read), 'reading marks the welcome mail as read');
 
   // Task Manager unlocks at 50 KB (the Recycle Bin at 8 KB unlocks on the way)
   await page.evaluate(() => window.__bytetime.give(50 * 1024));
@@ -109,7 +114,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   // Start menu
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
-  check((await page.locator('.start-item:not(.locked)').count()) === 7, 'start menu lists the 7 unlocked apps');
+  check((await page.locator('.start-item:not(.locked)').count()) === 8, 'start menu lists the 8 unlocked apps');
   check((await page.locator('.start-item.locked').count()) === 2, 'start menu shows 2 locked apps with hints');
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
@@ -149,7 +154,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check(away.includes('While you were away') && away.includes('1h 0m'), 'offline dialog reports 1 hour away');
   await page.screenshot({ path: path.join(SHOTS, '06-offline.png') });
   await page.click('.dialog .btn.default');
-  check((await page.locator('.desk-icon').count()) === 7, 'all 7 unlocked desktop icons come back after reload');
+  check((await page.locator('.desk-icon').count()) === 8, 'all 8 unlocked desktop icons come back after reload');
 
   // Import the earlier export
   await page.click('#start-button');

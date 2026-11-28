@@ -5,6 +5,7 @@ import { exportString, importString, storageKind } from './save.js';
 import { ICONS } from './icons.js';
 import { play } from './sound.js';
 import { $, esc, setText } from './apps.js';
+import { cosmeticsGridHtml, handleCosmeticClick } from './setup.js';
 
 const opts = (list, fmt = (x) => x) => Object.fromEntries(list.map((x) => [String(x), fmt(x)]));
 
@@ -39,6 +40,7 @@ export const SETTINGS_TABS = [
     { group: 'gameplay', key: 'offlineReport', label: 'Show "While you were away" report', type: 'check' },
     { group: 'game', key: 'autosaveSec', label: 'Autosave every', type: 'select', options: opts([5, 10, 30, 60], (n) => n + ' seconds'), num: true },
   ] },
+  { id: 'personalize', label: 'Personalize', icon: 'user', fields: [] },
   { id: 'account', label: 'Account', icon: 'account', fields: [] },
 ];
 
@@ -112,6 +114,10 @@ const settings = {
     body.querySelectorAll('.set-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tabId));
     const tab = SETTINGS_TABS.find((t) => t.id === tabId);
     const page = $(body, '[data-k=page]');
+    if (tab.id === 'personalize') {
+      page.innerHTML = `<p class="muted small">Use anything you own. New cosmetics are bought with Firmware in Setup, which runs every time you reinstall.</p>${cosmeticsGridHtml(ctx.state, 'equip')}`;
+      return;
+    }
     page.innerHTML = tab.id === 'account' ? accountTab(ctx) : `<fieldset><legend>${tab.label}</legend>${tab.fields.map((f) => renderField(ctx, f)).join('')}</fieldset>`;
     if (tab.id === 'account') this.wireAccount(page, ctx);
   },
@@ -133,12 +139,17 @@ const settings = {
     page.addEventListener('change', handler);
     page.addEventListener('click', (e) => {
       if (e.target.closest('[data-action=testSound]')) play('unlock');
+      if (this.tab === 'personalize' && handleCosmeticClick(ctx.state, e)) {
+        ctx.shell.applyLook();
+        this.show(page.closest('.window-body'), ctx, 'personalize');
+      }
     });
   },
   wireAccount(page, ctx) {
     const s = ctx.state;
     $(page, '[data-k=name]').addEventListener('change', (e) => {
       s.settings.userName = e.target.value.trim() || 'User';
+      if (s.settings.userName !== 'User') ctx.shell.event('rename');
       ctx.shell.refreshUser();
     });
     $(page, '[data-k=savenow]').addEventListener('click', () => ctx.shell.saveNow());

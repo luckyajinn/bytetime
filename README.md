@@ -30,7 +30,13 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/electron.test.js` runs the Electron app: file saves, save on close, reload,
   backup fallback, and the display settings (resolution, UI scale, full screen).
   It needs a display, so on Linux it runs under `xvfb-run`.
+- `tests/batch3.test.js` covers achievements and their emails, the Achievements app,
+  Mail folders, secret events, the OS Upgrade, and renders every OS version's theme.
+- `tests/achievements-check.mjs` validates the achievement list (ids, conditions, text rules).
+- `tests/theme-preview.js` and `tests/cosmetics-preview.js` (`npm run preview`) render the
+  themes and cosmetic art to screenshots for review.
 - `tests/sim.mjs` plays the real game rules with a greedy player and prints timings.
+  `node tests/sim.mjs 3 40` runs 40 hours including OS Upgrades.
 
 Screenshots land in `tests/screens/` (git ignored).
 
@@ -49,6 +55,28 @@ Display, graphics, sound and gameplay options are device preferences. They are s
 `prefs.json` in the user data folder, outside `saves/`, so Steam Cloud only syncs game
 progress and never one PC's resolution. The user name and autosave interval are part of
 the game save.
+
+## Progression
+
+1. Click and buy programs and upgrades to process Bytes.
+2. Reinstall (Firmware app) to trade this install for Firmware, which boosts everything
+   for good and buys permanent upgrades.
+3. OS Upgrade (Firmware app) to trade all Firmware for the next ByteTime OS version.
+   Each version multiplies programs and clicks by 3 and has its own theme, wallpaper
+   and logo: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi.
+4. Achievements unlock along the way. Each one sends an email and makes programs 1% faster.
+
+## Setup and cosmetics
+
+Every reinstall runs ByteTime OS Setup before the next login. Setup has two shops:
+
+- Firmware upgrades (production boosts that last until the next OS Upgrade)
+- Personalize: cosmetics that never change Bytes per second and are kept forever,
+  through every OS Upgrade. Extra wallpapers, solid colors, user pictures, start button
+  colors, sound packs, a 24-hour clock, clock seconds, large desktop icons, and a
+  screensaver. Each OS version reached also unlocks its wallpaper and color scheme for free.
+
+Owned cosmetics can be switched any time in Settings, Personalize.
 
 ## Saves
 
@@ -73,9 +101,16 @@ src/js/prefs.js         Device preferences (display, graphics, sound, gameplay)
 src/js/sound.js         Sound effects made with Web Audio, no audio files
 src/js/wm.js            Window manager and dialog boxes
 src/js/apps.js          Byte Processor, Program Store, Control Center, Mail, Task Manager
-src/js/apps-extra.js    Recycle Bin, Defrag, Firmware
+src/js/apps-extra.js    Recycle Bin, Defrag, Firmware (with OS Upgrade), Achievements
 src/js/settings-app.js  Settings app
 src/js/registry.js      App list by id
+src/js/achievements-data.js  Achievement list and the email each one sends
+src/js/achv.js          Achievement and email lookup
+src/js/themes.js        The 10 OS version themes: colors, logo, wallpaper
+src/js/theme.js         Applies a theme to the shell
+src/js/cosmetics.js     Cosmetics catalog and rules
+src/js/cosmetics-art.js User pictures and extra wallpapers
+src/js/setup.js         The Setup screen after a reinstall, and the cosmetics grid
 src/js/main.js          Boot, login, desktop, start menu, prefs, loop
 ```
 

@@ -13,7 +13,7 @@
   <!-- Boot -->
   <section id="boot" class="screen">
     <div class="boot-center">
-      <div id="boot-logo" class="boot-logo"></div>
+      <div id="boot-logo" class="boot-logo" data-logo></div>
       <div class="boot-word">ByteTime <span>OS</span></div>
       <div class="boot-version">Version <span id="boot-version"></span></div>
       <div class="boot-bar"><div id="boot-bar-fill" class="boot-bar-fill"></div></div>
@@ -25,7 +25,7 @@
   <section id="login" class="screen" hidden>
     <div class="login-glow"></div>
     <div class="login-card">
-      <div id="login-logo" class="login-logo"></div>
+      <div id="login-logo" class="login-logo" data-logo></div>
       <div class="login-word">ByteTime <span>OS</span></div>
       <div id="login-version" class="login-version"></div>
       <button id="login-user" class="login-user">
@@ -56,7 +56,7 @@
       <div class="start-body">
         <div id="start-apps" class="start-apps"></div>
         <div class="start-side">
-          <div class="start-side-brand"><span id="start-logo"></span>ByteTime OS</div>
+          <div class="start-side-brand"><span id="start-logo" data-logo></span>ByteTime OS</div>
           <div id="start-stats"></div>
           <div id="start-quick" class="start-quick"></div>
         </div>
@@ -82,10 +82,18 @@
     </div>
   </section>
 
+  <!-- Setup, shown after a reinstall -->
+  <section id="setup" class="screen" hidden></section>
+
+  <!-- Screensaver -->
+  <div id="screensaver" class="screensaver" hidden>
+    <div class="saver-box"><div class="saver-logo"></div><div class="saver-bytes"></div></div>
+  </div>
+
   <!-- Shut down -->
   <section id="shutdown" class="screen" hidden>
     <div class="boot-center">
-      <div id="shutdown-logo" class="boot-logo"></div>
+      <div id="shutdown-logo" class="boot-logo" data-logo></div>
       <div id="shutdown-text" class="shutdown-text"></div>
     </div>
   </section>

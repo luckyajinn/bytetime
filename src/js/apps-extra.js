@@ -1,8 +1,10 @@
 // Batch 2 apps: Recycle Bin, Defrag, Firmware.
-import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH } from './data.js';
+import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS } from './data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from './achv.js';
+import { themeLogo } from './theme.js';
 import * as G from './game.js';
 import { formatBytes, formatDuration } from './format.js';
-import { ICONS } from './icons.js';
+import { ICONS, badgeIcon } from './icons.js';
 import { play } from './sound.js';
 import { $, esc, setText, popText } from './apps.js';
 
@@ -196,8 +198,20 @@ const firmware = {
         <div class="muted small">Resets Bytes, programs and upgrades for this install. Apps, mail and Firmware stay.</div>
       </div>
       <div class="section-label">Firmware upgrades</div>
-      <div class="fw-list" data-k="list"></div>`;
+      <div class="fw-list" data-k="list"></div>
+      <div class="section-label">OS Upgrade</div>
+      <div class="fw-os" data-k="os">
+        <div class="fw-os-logo" data-k="oslogo"></div>
+        <div class="fw-os-main">
+          <div class="fw-os-title" data-k="ostitle"></div>
+          <div class="fw-os-text muted" data-k="ostext"></div>
+          <div class="fw-progress"><div class="fw-progress-fill" data-k="osprog"></div></div>
+          <button class="btn fw-btn" data-k="osupgrade">Upgrade...</button>
+        </div>
+      </div>`;
     $(body, '[data-k=reinstall]').addEventListener('click', () => ctx.shell.reinstall());
+    $(body, '[data-k=osupgrade]').addEventListener('click', () => ctx.shell.osUpgrade());
+    this.osShown = null;
     $(body, '[data-k=list]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-fw]');
       if (b && ctx.act.buyFirmware(b.dataset.fw)) play('upgrade');
@@ -212,7 +226,7 @@ const firmware = {
     setText($(body, '[data-k=count]'), String(s.reinstalls));
     setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware.` : 'Not enough data for Firmware yet.');
     const nextAt = G.nextFirmwareAt(s);
-    const prevAt = gain * gain * (nextAt / ((gain + 1) * (gain + 1)));
+    const prevAt = G.currentFirmwareAt(s);
     setText($(body, '[data-k=next]'), `Next point at ${formatBytes(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);
     $(body, '[data-k=prog]').style.width = Math.min(100, ((s.lifetime - prevAt) / (nextAt - prevAt)) * 100).toFixed(1) + '%';
     $(body, '[data-k=reinstall]').disabled = gain < 1;
@@ -231,7 +245,99 @@ const firmware = {
       }).join('');
     }
     body.querySelectorAll('[data-fw]').forEach((b) => (b.disabled = s.firmware < Number(b.dataset.cost)));
+
+    // OS Upgrade
+    const maxed = s.osVersion >= G.MAX_OS_VERSION;
+    const next = maxed ? null : OS_VERSIONS[s.osVersion + 1];
+    if (this.osShown !== s.osVersion) {
+      this.osShown = s.osVersion;
+      $(body, '[data-k=oslogo]').innerHTML = themeLogo(maxed ? s.osVersion : s.osVersion + 1);
+      setText($(body, '[data-k=ostitle]'), maxed ? `ByteTime OS ${OS_VERSIONS[s.osVersion]} is the latest version.` : `Next version: ByteTime OS ${next}`);
+      setText($(body, '[data-k=osupgrade]'), maxed ? 'Up to date' : `Upgrade to ${next}...`);
+    }
+    if (!maxed) {
+      const need = G.osUpgradeCost(s);
+      setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${s.firmwareTotal}). ` +
+        `Wipes everything except apps, mail and achievements. Programs and clicks x${G.OS_MULT} for good.`);
+      $(body, '[data-k=osprog]').style.width = Math.min(100, (s.firmwareTotal / need) * 100).toFixed(1) + '%';
+    } else {
+      setText($(body, '[data-k=ostext]'), 'Thanks for using ByteTime OS.');
+      $(body, '[data-k=osprog]').style.width = '100%';
+    }
+    $(body, '[data-k=osupgrade]').disabled = !G.canOsUpgrade(s);
   },
 };
 
-export const EXTRA_APPS = { recycle, defrag, firmware };
+// ---------------------------------------------------------------- Achievements
+const achievements = {
+  id: 'achievements',
+  title: 'Achievements',
+  width: 620,
+  height: 500,
+  cat: 'all',
+  selected: null,
+  sig: '',
+  mount(body, ctx) {
+    body.classList.add('app-achievements');
+    this.sig = '';
+    body.innerHTML = `
+      <div class="ach-head">
+        <div class="ach-head-icon">${ICONS.achievements}</div>
+        <div class="ach-head-main"><div class="ach-head-title" data-k="count"></div>
+          <div class="muted" data-k="bonus"></div>
+          <div class="fw-progress ach-progress"><div class="fw-progress-fill" data-k="prog"></div></div></div>
+      </div>
+      <div class="ach-cats" data-k="cats">
+        <button class="ach-cat" data-cat="all">All</button>
+        ${Object.entries(ACHIEVEMENT_CATEGORIES).map(([id, label]) => `<button class="ach-cat" data-cat="${id}">${esc(label)}</button>`).join('')}
+      </div>
+      <div class="ach-detail" data-k="detail"><span class="muted">Click a badge to see what it takes.</span></div>
+      <div class="ach-grid" data-k="grid"></div>`;
+    $(body, '[data-k=cats]').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-cat]');
+      if (!c) return;
+      this.cat = c.dataset.cat;
+      this.sig = '';
+      this.update(body, ctx);
+    });
+    $(body, '[data-k=grid]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ach]');
+      if (!b) return;
+      this.selected = b.dataset.ach;
+      this.sig = '';
+      this.update(body, ctx);
+    });
+  },
+  update(body, ctx) {
+    const s = ctx.state;
+    const sig = s.achievements.length + '|' + this.cat + '|' + this.selected;
+    if (sig === this.sig) return;
+    this.sig = sig;
+    const have = new Map(s.achievements.map((a) => [a.id, a.at]));
+    setText($(body, '[data-k=count]'), `${have.size} of ${ACHIEVEMENTS.length} unlocked`);
+    setText($(body, '[data-k=bonus]'), `Each achievement makes every program 1% faster. Current bonus: +${have.size}%.`);
+    $(body, '[data-k=prog]').style.width = ((have.size / Math.max(1, ACHIEVEMENTS.length)) * 100).toFixed(1) + '%';
+    body.querySelectorAll('.ach-cat').forEach((b) => b.classList.toggle('active', b.dataset.cat === this.cat));
+    const list = ACHIEVEMENTS.filter((a) => this.cat === 'all' || a.cat === this.cat);
+    $(body, '[data-k=grid]').innerHTML = list
+      .map((a) => {
+        const got = have.has(a.id);
+        const secret = a.hidden && !got;
+        return `<button class="ach-badge${got ? ' got' : ''}${a.id === this.selected ? ' selected' : ''}" data-ach="${a.id}" title="${esc(secret ? 'Secret achievement' : a.name)}">
+          <span class="ach-badge-icon">${badgeIcon(a.cat, got, a.hidden)}</span>
+          <span class="ach-badge-name">${esc(secret ? '???' : a.name)}</span></button>`;
+      })
+      .join('');
+    const a = ACHIEVEMENTS.find((x) => x.id === this.selected);
+    if (a) {
+      const got = have.has(a.id);
+      const secret = a.hidden && !got;
+      $(body, '[data-k=detail]').innerHTML = `<span class="ach-detail-icon">${badgeIcon(a.cat, got, a.hidden)}</span>
+        <div><b>${esc(secret ? 'Secret achievement' : a.name)}</b> <span class="muted">(${esc(ACHIEVEMENT_CATEGORIES[a.cat] || '')})</span><br>
+        ${esc(secret ? 'Keep playing to find out.' : a.desc)}
+        ${got ? `<br><span class="ach-got">Unlocked ${new Date(have.get(a.id)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>` : ''}</div>`;
+    }
+  },
+};
+
+export const EXTRA_APPS = { recycle, defrag, firmware, achievements };
