@@ -1,0 +1,208 @@
+// Window manager: creates, drags, focuses, minimizes, maximizes and closes windows,
+// and shows modal dialog boxes.
+import { ICONS } from './icons.js';
+
+const el = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+};
+
+export class WindowManager {
+  constructor(desktop, taskList) {
+    this.desktop = desktop;
+    this.taskList = taskList;
+    this.windows = new Map(); // appId -> { win, btn, app, minimized }
+    this.z = 10;
+    this.cascade = 0;
+  }
+
+  open(app, ctx) {
+    const existing = this.windows.get(app.id);
+    if (existing) {
+      if (existing.minimized) this.restore(app.id);
+      this.focus(app.id);
+      return existing;
+    }
+
+    const win = el('div', 'window');
+    win.dataset.app = app.id;
+    win.innerHTML = `
+      <div class="titlebar">
+        <span class="title-icon">${ICONS[app.icon || app.id] || ''}</span>
+        <span class="title-text">${app.title}</span>
+        <div class="title-buttons">
+          <button class="tb-btn tb-min" title="Minimize" aria-label="Minimize"><span></span></button>
+          <button class="tb-btn tb-max" title="Maximize" aria-label="Maximize"><span></span></button>
+          <button class="tb-btn tb-close" title="Close" aria-label="Close"><span></span></button>
+        </div>
+      </div>
+      <div class="window-body"></div>`;
+
+    const rect = this.desktop.getBoundingClientRect();
+    const w = Math.min(app.width || 420, rect.width - 40);
+    const h = Math.min(app.height || 360, rect.height - 40);
+    const offset = (this.cascade++ % 6) * 28;
+    const left = app.x ?? Math.max(10, Math.min(rect.width - w - 10, 120 + offset));
+    const top = app.y ?? Math.max(10, Math.min(rect.height - h - 10, 40 + offset));
+    Object.assign(win.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
+
+    const btn = el('button', 'task-btn', `<span class="task-icon">${ICONS[app.icon || app.id] || ''}</span><span class="task-label">${app.title}</span>`);
+    btn.dataset.app = app.id;
+    btn.addEventListener('click', () => {
+      const entry = this.windows.get(app.id);
+      if (!entry) return;
+      if (entry.minimized) {
+        this.restore(app.id);
+        this.focus(app.id);
+      } else if (win.classList.contains('active')) {
+        this.minimize(app.id);
+      } else {
+        this.focus(app.id);
+      }
+    });
+
+    const entry = { win, btn, app, minimized: false, prevRect: null };
+    this.windows.set(app.id, entry);
+    this.desktop.appendChild(win);
+    this.taskList.appendChild(btn);
+
+    win.addEventListener('pointerdown', () => this.focus(app.id), true);
+    win.querySelector('.tb-min').addEventListener('click', (e) => { e.stopPropagation(); this.minimize(app.id); });
+    win.querySelector('.tb-max').addEventListener('click', (e) => { e.stopPropagation(); this.toggleMax(app.id); });
+    win.querySelector('.tb-close').addEventListener('click', (e) => { e.stopPropagation(); this.close(app.id); });
+    const titlebar = win.querySelector('.titlebar');
+    titlebar.addEventListener('dblclick', (e) => { if (!e.target.closest('.tb-btn')) this.toggleMax(app.id); });
+    this.makeDraggable(win, titlebar);
+
+    const body = win.querySelector('.window-body');
+    app.mount(body, ctx);
+    app.update?.(body, ctx);
+    this.focus(app.id);
+    win.classList.add('opening');
+    setTimeout(() => win.classList.remove('opening'), 180);
+    return entry;
+  }
+
+  makeDraggable(win, handle) {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.tb-btn') || win.classList.contains('maximized')) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startL = win.offsetLeft;
+      const startT = win.offsetTop;
+      const bounds = this.desktop.getBoundingClientRect();
+      handle.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const l = Math.min(Math.max(startL + ev.clientX - startX, 80 - win.offsetWidth), bounds.width - 80);
+        const t = Math.min(Math.max(startT + ev.clientY - startY, 0), bounds.height - 30);
+        win.style.left = l + 'px';
+        win.style.top = t + 'px';
+      };
+      const up = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+    });
+  }
+
+  focus(id) {
+    for (const [key, entry] of this.windows) {
+      const active = key === id;
+      entry.win.classList.toggle('active', active);
+      entry.btn.classList.toggle('active', active && !entry.minimized);
+    }
+    const entry = this.windows.get(id);
+    if (entry) entry.win.style.zIndex = ++this.z;
+  }
+
+  minimize(id) {
+    const entry = this.windows.get(id);
+    if (!entry) return;
+    entry.minimized = true;
+    entry.win.classList.add('minimized');
+    entry.win.classList.remove('active');
+    entry.btn.classList.remove('active');
+  }
+
+  restore(id) {
+    const entry = this.windows.get(id);
+    if (!entry) return;
+    entry.minimized = false;
+    entry.win.classList.remove('minimized');
+  }
+
+  toggleMax(id) {
+    const entry = this.windows.get(id);
+    if (!entry) return;
+    entry.win.classList.toggle('maximized');
+  }
+
+  close(id) {
+    const entry = this.windows.get(id);
+    if (!entry) return;
+    entry.app.unmount?.();
+    entry.win.remove();
+    entry.btn.remove();
+    this.windows.delete(id);
+  }
+
+  closeAll() {
+    for (const id of [...this.windows.keys()]) this.close(id);
+  }
+
+  isOpen(id) {
+    return this.windows.has(id);
+  }
+
+  update(ctx) {
+    for (const entry of this.windows.values()) {
+      if (!entry.minimized) entry.app.update?.(entry.win.querySelector('.window-body'), ctx);
+    }
+  }
+
+  // Modal dialog. Resolves with the value of the button pressed.
+  dialog({ title, message, icon = 'info', buttons = [{ label: 'OK', value: true }], html = false }) {
+    return new Promise((resolve) => {
+      const overlay = el('div', 'modal-overlay');
+      const dlg = el('div', 'window dialog active');
+      dlg.setAttribute('role', 'dialog');
+      dlg.innerHTML = `
+        <div class="titlebar"><span class="title-text">${title}</span>
+          <div class="title-buttons"><button class="tb-btn tb-close" aria-label="Close"><span></span></button></div>
+        </div>
+        <div class="window-body dialog-body">
+          <div class="dialog-icon">${ICONS[icon] || ''}</div>
+          <div class="dialog-message"></div>
+        </div>
+        <div class="dialog-buttons"></div>`;
+      const msg = dlg.querySelector('.dialog-message');
+      if (html) msg.innerHTML = message;
+      else msg.textContent = message;
+      const done = (value) => {
+        overlay.remove();
+        document.removeEventListener('keydown', onKey);
+        resolve(value);
+      };
+      const row = dlg.querySelector('.dialog-buttons');
+      buttons.forEach((b, i) => {
+        const button = el('button', 'btn' + (i === 0 ? ' default' : ''), b.label);
+        button.addEventListener('click', () => done(b.value));
+        row.appendChild(button);
+      });
+      const cancelValue = buttons[buttons.length - 1].value;
+      dlg.querySelector('.tb-close').addEventListener('click', () => done(cancelValue));
+      const onKey = (e) => {
+        if (e.key === 'Escape') done(cancelValue);
+        if (e.key === 'Enter') done(buttons[0].value);
+      };
+      document.addEventListener('keydown', onKey);
+      overlay.appendChild(dlg);
+      document.body.appendChild(overlay);
+      row.querySelector('button').focus();
+    });
+  }
+}

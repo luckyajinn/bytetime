@@ -1,0 +1,37 @@
+{
+  "name": "bytetime",
+  "version": "0.1.0",
+  "description": "An incremental game played inside a retro desktop OS.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/browser.test.js && xvfb-run -a node tests/electron.test.js",
+    "test:browser": "node tests/browser.test.js",
+    "test:electron": "xvfb-run -a node tests/electron.test.js",
+    "dist": "electron-builder --win"
+  },
+  "author": "luckyajinn",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/noto-sans": "^5.3.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "productName": "ByteTime",
+  "private": true,
+  "build": {
+    "appId": "com.luckyajinn.bytetime",
+    "productName": "ByteTime",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "dir"
+    }
+  }
+}

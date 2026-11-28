@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+  <title>ByteTime</title>
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/apps.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Boot -->
+  <section id="boot" class="screen">
+    <div class="boot-center">
+      <div id="boot-logo" class="boot-logo"></div>
+      <div class="boot-word">ByteTime <span>OS</span></div>
+      <div class="boot-version">Version <span id="boot-version"></span></div>
+      <div class="boot-bar"><div id="boot-bar-fill" class="boot-bar-fill"></div></div>
+    </div>
+    <div class="boot-foot">Starting up</div>
+  </section>
+
+  <!-- Login -->
+  <section id="login" class="screen" hidden>
+    <div class="login-glow"></div>
+    <div class="login-card">
+      <div id="login-logo" class="login-logo"></div>
+      <div class="login-word">ByteTime <span>OS</span></div>
+      <div id="login-version" class="login-version"></div>
+      <button id="login-user" class="login-user">
+        <span id="login-user-icon" class="login-user-icon"></span>
+        <span class="login-user-text">
+          <span class="login-user-name" data-username>User</span>
+          <span class="login-hint">Click to sign in</span>
+        </span>
+      </button>
+    </div>
+    <div class="login-bottom">
+      <span class="login-note">Progress saves automatically.</span>
+      <button id="login-shutdown" class="login-shutdown"><span id="login-shutdown-icon"></span>Shut down</button>
+    </div>
+  </section>
+
+  <!-- Desktop -->
+  <section id="desktop" class="screen" hidden>
+    <div id="desktop-wallpaper" class="wallpaper"></div>
+    <div id="desktop-icons" class="desktop-icons"></div>
+    <div id="windows" class="windows"></div>
+
+    <div id="start-menu" class="start-menu" hidden>
+      <div class="start-head">
+        <span id="start-user-icon" class="start-user-icon"></span>
+        <span class="start-user-name" data-username>User</span>
+      </div>
+      <div class="start-body">
+        <div id="start-apps" class="start-apps"></div>
+        <div class="start-side">
+          <div class="start-side-brand"><span id="start-logo"></span>ByteTime OS</div>
+          <div id="start-stats"></div>
+        </div>
+      </div>
+      <div class="start-foot">
+        <button id="start-logoff" class="start-foot-btn"><span id="logoff-icon"></span>Log Off</button>
+        <button id="start-shutdown" class="start-foot-btn"><span id="shutdown-icon"></span>Shut Down</button>
+      </div>
+    </div>
+
+    <div id="taskbar" class="taskbar">
+      <button id="start-button" class="start-button"><span class="start-orb"></span>start</button>
+      <div id="task-list" class="task-list"></div>
+      <div class="tray">
+        <button id="tray-mail" class="tray-btn tray-mail" hidden><span id="tray-mail-icon"></span><span id="tray-mail-count" class="tray-count"></span></button>
+        <button id="tray-save" class="tray-btn tray-save" title="Save now"></button>
+        <span id="tray-clock" class="tray-clock"></span>
+      </div>
+      <div id="balloon" class="balloon" hidden>
+        <div class="balloon-title"></div>
+        <div class="balloon-text"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shut down -->
+  <section id="shutdown" class="screen" hidden>
+    <div class="boot-center">
+      <div id="shutdown-logo" class="boot-logo"></div>
+      <div id="shutdown-text" class="shutdown-text"></div>
+    </div>
+  </section>
+</body>
+</html>

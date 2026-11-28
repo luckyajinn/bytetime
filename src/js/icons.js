@@ -1,0 +1,132 @@
+// All icons are original SVG drawn for ByteTime.
+const svg = (body, view = '0 0 32 32') =>
+  `<svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+
+// Gradients are collected into one shared <defs> block that stays in the document.
+// Chromium drops gradients whose defining element sits inside a hidden window,
+// so icons only reference them by id.
+const GRADIENTS = [];
+const grad = (id, a, b) => {
+  GRADIENTS.push(`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`);
+  return '';
+};
+
+export const ICONS = {
+  // ByteTime OS logo: an apricot with a clock hand, the Apricot release mark.
+  logo: svg(
+    `<circle cx="16" cy="17" r="12" fill="url(#lg)" stroke="#8a420e" stroke-width="1"/>
+     <path d="M16 5 q4 -4 8 -2 q-3 4 -8 2z" fill="#5fae3c" stroke="#2f6d1c" stroke-width="0.8"/>
+     <path d="M16 17 V10 M16 17 L21 20" stroke="#fff8ee" stroke-width="2.2" stroke-linecap="round"/>
+     <circle cx="16" cy="17" r="1.6" fill="#fff8ee"/>`
+  ),
+  processor: svg(
+    `${grad('pg', '#9fd0ff', '#2f6fd6')}
+     <rect x="7" y="7" width="18" height="18" rx="2" fill="url(#pg)" stroke="#1c3f86"/>
+     <rect x="11" y="11" width="10" height="10" rx="1" fill="#e8f3ff" stroke="#1c3f86"/>
+     <text x="16" y="19" font-size="7" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#1c3f86">01</text>
+     <g stroke="#7d8796" stroke-width="1.6">
+       <path d="M11 7V3M16 7V3M21 7V3M11 29v-4M16 29v-4M21 29v-4M7 11H3M7 16H3M7 21H3M29 11h-4M29 16h-4M29 21h-4"/>
+     </g>`
+  ),
+  store: svg(
+    `${grad('sg', '#ffe6a8', '#f0a630')}
+     <path d="M6 11h20l-2 16H8z" fill="url(#sg)" stroke="#9a5d10"/>
+     <path d="M11 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#9a5d10" stroke-width="2"/>
+     <rect x="12" y="15" width="8" height="8" rx="1" fill="#3d6fd1" stroke="#1c3f86"/>
+     <rect x="14" y="15" width="4" height="3" fill="#dfe8f6"/>`
+  ),
+  control: svg(
+    `${grad('cg', '#e9eef5', '#aab6c8')}
+     <rect x="4" y="5" width="24" height="22" rx="3" fill="url(#cg)" stroke="#5a6678"/>
+     <g stroke="#5a6678" stroke-width="2"><path d="M10 9v14M16 9v14M22 9v14"/></g>
+     <rect x="7" y="17" width="6" height="4" rx="1" fill="#2f9e44" stroke="#1b6a2c"/>
+     <rect x="13" y="11" width="6" height="4" rx="1" fill="#e8590c" stroke="#9c3a06"/>
+     <rect x="19" y="14" width="6" height="4" rx="1" fill="#3d6fd1" stroke="#1c3f86"/>`
+  ),
+  mail: svg(
+    `${grad('mg', '#ffffff', '#d7dfeb')}
+     <rect x="4" y="8" width="24" height="17" rx="2" fill="url(#mg)" stroke="#55627a"/>
+     <path d="M4.5 9l11.5 9 11.5-9" fill="none" stroke="#55627a" stroke-width="1.5"/>
+     <circle cx="25" cy="9" r="4" fill="#f59b3a" stroke="#a3540f"/>`
+  ),
+  taskmgr: svg(
+    `${grad('tg', '#3a4252', '#1c212b')}
+     <rect x="4" y="5" width="24" height="18" rx="2" fill="url(#tg)" stroke="#11151c"/>
+     <path d="M7 19l4-5 3 3 4-7 3 4 4-5" fill="none" stroke="#5be36b" stroke-width="1.8"/>
+     <rect x="12" y="24" width="8" height="2" fill="#7d8796"/><rect x="9" y="26" width="14" height="2" rx="1" fill="#a7b0bd"/>`
+  ),
+  settings: svg(
+    `<g transform="translate(16 16)">
+       <g fill="#8b96a8" stroke="#4a5466">
+         ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="-2.5" y="-13" width="5" height="6" rx="1" transform="rotate(${a})"/>`).join('')}
+       </g>
+       <circle r="9" fill="#b9c2d0" stroke="#4a5466"/>
+       <circle r="4" fill="#eef2f7" stroke="#4a5466"/>
+     </g>`
+  ),
+  info: svg(
+    `${grad('ig', '#8fc3ff', '#2463c9')}
+     <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>
+     <circle cx="16" cy="9.5" r="2" fill="#fff"/><rect x="14" y="13" width="4" height="11" rx="1.5" fill="#fff"/>`
+  ),
+  warn: svg(
+    `${grad('wg', '#ffe27a', '#f0b400')}
+     <path d="M16 3l14 25H2z" fill="url(#wg)" stroke="#8a6500" stroke-linejoin="round"/>
+     <rect x="14.5" y="11" width="3" height="10" rx="1.2" fill="#3a2c00"/><circle cx="16" cy="24.5" r="1.7" fill="#3a2c00"/>`
+  ),
+  lock: svg(
+    `<rect x="8" y="14" width="16" height="13" rx="2" fill="#c9a227" stroke="#7a6010"/>
+     <path d="M11 14v-3a5 5 0 0 1 10 0v3" fill="none" stroke="#7a6010" stroke-width="2.4"/>`
+  ),
+  disk: svg(
+    `<rect x="5" y="5" width="22" height="22" rx="2" fill="#3d6fd1" stroke="#1c3f86"/>
+     <rect x="10" y="5" width="12" height="8" fill="#dfe8f6"/><rect x="18" y="6" width="2.5" height="6" fill="#3d6fd1"/>
+     <rect x="9" y="17" width="14" height="10" fill="#fff"/>`
+  ),
+  user: svg(
+    `${grad('ug', '#ffd59a', '#f08c2a')}
+     <rect x="2" y="2" width="28" height="28" rx="5" fill="url(#ug)" stroke="#fff" stroke-width="1.5"/>
+     <circle cx="16" cy="13" r="5" fill="#fff8ee"/><path d="M7 27a9 7 0 0 1 18 0z" fill="#fff8ee"/>`
+  ),
+  power: svg(
+    `${grad('pw', '#ff9a7a', '#d6401a')}
+     <rect x="3" y="3" width="26" height="26" rx="5" fill="url(#pw)" stroke="#8c2408"/>
+     <path d="M11 11a7.5 7.5 0 1 0 10 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+     <path d="M16 8v8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`
+  ),
+  logoff: svg(
+    `${grad('lo', '#ffe08a', '#e8a400')}
+     <rect x="3" y="3" width="26" height="26" rx="5" fill="url(#lo)" stroke="#8a6200"/>
+     <path d="M13 10h-3v12h3M15 16h9M20 12l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`
+  ),
+};
+
+// Small program icons for the Program Store, one color each.
+const PROGRAM_COLORS = ['#3d6fd1', '#8b5cf6', '#e8590c', '#2f9e44', '#d6336c', '#495057'];
+const PROGRAM_GLYPHS = [
+  '<path d="M10 11h12M10 15h12M10 19h8" stroke="#fff" stroke-width="2"/>',
+  '<circle cx="12" cy="13" r="3" fill="#fff"/><rect x="17" y="16" width="5" height="5" fill="#fff"/>',
+  '<path d="M13 10v12l9-6z" fill="#fff"/>',
+  '<circle cx="16" cy="16" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 16h12M16 10c-3 3-3 9 0 12M16 10c3 3 3 9 0 12" stroke="#fff" stroke-width="1.4" fill="none"/>',
+  '<path d="M13 11l-4 5 4 5M19 11l4 5-4 5" stroke="#fff" stroke-width="2.2" fill="none"/>',
+  '<rect x="9" y="9" width="14" height="4" fill="#fff"/><rect x="9" y="14" width="14" height="4" fill="#fff"/><rect x="9" y="19" width="14" height="4" fill="#fff"/>',
+];
+
+export function programIcon(i) {
+  return svg(
+    `<rect x="4" y="4" width="24" height="24" rx="5" fill="${PROGRAM_COLORS[i]}" stroke="rgba(0,0,0,.35)"/>
+     <rect x="5" y="5" width="22" height="9" rx="4" fill="rgba(255,255,255,.22)"/>${PROGRAM_GLYPHS[i]}`
+  );
+}
+
+GRADIENTS.push('<radialGradient id="lg" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffd59a"/><stop offset="0.6" stop-color="#f59b3a"/><stop offset="1" stop-color="#c8641a"/></radialGradient>');
+
+export function installIconDefs() {
+  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  holder.setAttribute('width', '0');
+  holder.setAttribute('height', '0');
+  holder.setAttribute('aria-hidden', 'true');
+  holder.style.position = 'absolute';
+  holder.innerHTML = `<defs>${GRADIENTS.join('')}</defs>`;
+  document.body.prepend(holder);
+}
