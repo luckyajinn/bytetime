@@ -116,7 +116,7 @@ const S = (page, fn) => page.evaluate(fn);
   });
   check(st.fw === 2 && st.n === 1, 'Firmware 2 and 1 reinstall recorded');
   check(st.bytes < 50 && st.progs === 0 && st.ups === 0, 'Bytes, programs and upgrades are reset');
-  check(st.apps === 11 && (await page.locator('.desk-icon').count()) === 11, 'all 11 apps stay unlocked after reinstall');
+  check(st.apps === 12 && (await page.locator('.desk-icon').count()) === 12, 'all 12 apps stay unlocked after reinstall');
   await answerDialogs(page);
   await page.dblclick('.desk-icon[data-app=firmware]');
   await page.click('[data-fw=overclock]');

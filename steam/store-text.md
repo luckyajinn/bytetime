@@ -35,7 +35,7 @@ Your programs keep working while you are away, so there is always something wait
 - Each version has its own theme, wallpaper and logo, all drawn for the game
 - Two layers of progress: Reinstall for Firmware, then OS Upgrade for a permanent x3
 - Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Firmware and Achievements
-- 134 achievements in 8 categories, 12 of them secret. Each one makes your programs 1% faster and arrives with its own email
+- 138 achievements in 8 categories, 12 of them secret. Each one makes your programs 1% faster and arrives with its own email
 - A small cast of email pen pals: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
 - Defrag, a 20 second click game that gives a timed boost
 - Offline progress, so your programs keep working while you are away

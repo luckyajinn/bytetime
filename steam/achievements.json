@@ -928,6 +928,38 @@
     "iconLocked": "achievements/ach_70_locked.jpg"
   },
   {
+    "apiName": "SORTER_FIRST",
+    "displayName": "Sorting Hat",
+    "description": "Play a round of Packet Sorter.",
+    "hidden": false,
+    "icon": "achievements/sorter_first.jpg",
+    "iconLocked": "achievements/sorter_first_locked.jpg"
+  },
+  {
+    "apiName": "SORTER_BEST_20",
+    "displayName": "Quick Hands",
+    "description": "Score 20 points in one Packet Sorter round.",
+    "hidden": false,
+    "icon": "achievements/sorter_best_20.jpg",
+    "iconLocked": "achievements/sorter_best_20_locked.jpg"
+  },
+  {
+    "apiName": "SORTER_BEST_40",
+    "displayName": "Sorting Machine",
+    "description": "Score 40 points in one Packet Sorter round.",
+    "hidden": false,
+    "icon": "achievements/sorter_best_40.jpg",
+    "iconLocked": "achievements/sorter_best_40_locked.jpg"
+  },
+  {
+    "apiName": "SORTER_RUNS_50",
+    "displayName": "Belt Veteran",
+    "description": "Play 50 rounds of Packet Sorter.",
+    "hidden": false,
+    "icon": "achievements/sorter_runs_50.jpg",
+    "iconLocked": "achievements/sorter_runs_50_locked.jpg"
+  },
+  {
     "apiName": "EVENTS_PACKET_1",
     "displayName": "Special Delivery",
     "description": "Catch your first Lucky Packet.",

@@ -44,8 +44,9 @@ export class WindowManager {
     const w = Math.min(app.width || 420, rect.width - 40);
     const h = Math.min(app.height || 360, rect.height - 40);
     const offset = (this.cascade++ % 6) * 28;
-    const left = app.x ?? Math.max(10, Math.min(rect.width - w - 10, 220 + offset));
-    const top = app.y ?? Math.max(10, Math.min(rect.height - h - 10, 40 + offset));
+    // Keep every window on screen, also at high UI scales and small resolutions.
+    const left = Math.max(10, Math.min(rect.width - w - 10, app.x ?? 220 + offset));
+    const top = Math.max(10, Math.min(rect.height - h - 10, app.y ?? 40 + offset));
     Object.assign(win.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
 
     const btn = el('button', 'task-btn', `<span class="task-icon">${ICONS[app.icon || app.id] || ''}</span><span class="task-label">${app.title}</span>`);

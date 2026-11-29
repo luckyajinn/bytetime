@@ -633,6 +633,27 @@ export const ACHIEVEMENTS = [
       'Seventy achievements? That is basically all of them. Leave some for the rest of us.',
       'I have sixty. Fifty-nine if you do not count the one I made up, which I do.',
     ]),
+  // ------------------------------------------------------------ Packet Sorter
+  ach('sorter_first', 'apps', "Sorting Hat", "Play a round of Packet Sorter.", { sorterRuns: 1 },
+    GUS, "Re: Mail room", [
+      "I saw you sorting packets by hand. Red, green, blue. Very tidy.",
+      "That is how we did it in the old days. Gus.",
+    ]),
+  ach('sorter_best_20', 'apps', "Quick Hands", "Score 20 points in one Packet Sorter round.", { bestSorter: 20 },
+    DOT, "you sort fast", [
+      "I could hear little beeps through the wall, very quick, one after another. Biscuit tried to sort her toys after that.",
+      "She put all of them in the red bin.",
+    ]),
+  ach('sorter_best_40', 'apps', "Sorting Machine", "Score 40 points in one Packet Sorter round.", { bestSorter: 40 },
+    REX, "I sort faster", [
+      "Forty points? I got forty-one. It was on a different day, so you would not have seen it.",
+      "Do not tell Dot.",
+    ]),
+  ach('sorter_runs_50', 'apps', "Belt Veteran", "Play 50 rounds of Packet Sorter.", { sorterRuns: 50 },
+    SUP, "Your conveyor belt", [
+      "Our records show your conveyor belt has run 50 full shifts. We have scheduled it a small vacation.",
+      "It will be back tomorrow. It always is.",
+    ]),
   // ------------------------------------------------------------ random events
   ach('events_packet_1', 'apps', "Special Delivery", "Catch your first Lucky Packet.", { packets: 1 },
     DOT, "a shiny thing flew past", [

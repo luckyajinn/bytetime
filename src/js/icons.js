@@ -137,6 +137,14 @@ export const ICONS = {
      <path d="M7.5 10l8.5 7 8.5-7" fill="none" stroke="#8a6200" stroke-width="1.4"/>
      <text x="16" y="21.5" font-size="6" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#5a3d00">01</text>`
   ),
+  sorter: svg(
+    `<rect x="3" y="5" width="26" height="7" rx="2" fill="#5a6678" stroke="#2c3443"/>
+     <circle cx="7" cy="8.5" r="1.4" fill="#2c3443"/><circle cx="25" cy="8.5" r="1.4" fill="#2c3443"/>
+     <rect x="9" y="3" width="5" height="4.5" rx="1" fill="#e03131" stroke="#8a1515"/>
+     <rect x="17" y="3" width="5" height="4.5" rx="1" fill="#2f9e44" stroke="#1b6a2c"/>
+     <path d="M4 16h7l-1 12H5zM12.5 16h7l-1 12h-5zM21 16h7l-1 12h-5z" stroke="#2c3443"/>
+     <path d="M4 16h7l-1 12H5z" fill="#ff8a8a"/><path d="M12.5 16h7l-1 12h-5z" fill="#8ce99a"/><path d="M21 16h7l-1 12h-5z" fill="#91a7ff"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>

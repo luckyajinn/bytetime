@@ -1,7 +1,7 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER,
 } from './data.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
 
@@ -25,6 +25,7 @@ function freshInstall() {
     recycle: [],
     junkTimer: 30,
     defrag: { boost: 1, boostLeft: 0, cooldownLeft: 0 },
+    sorter: { cooldownLeft: 0 },
     buffs: [], // timed boosts from random events: { kind: 'rate' | 'click', mult, left, total }
     installStart: 0, // playTime when this install began
   };
@@ -51,11 +52,13 @@ export function newState() {
     stats: {
       junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0,
       bestRate: 0, fastestReinstall: 0, packets: 0, popups: 0, biggestEvent: 0, eventBytes: 0,
+      sorterRuns: 0, bestSorter: 0, sorterBytes: 0,
     },
     // For the Performance Monitor: one sample per minute of play, and one entry per install.
     history: [], // { t: Date.now(), p: playTime, r: Bytes/s, l: totalLifetime }
     installLog: [], // { kind: 'reinstall' | 'os', os, lifetime, seconds, firmware, at }
     eventTimer: 200,
+    tutorial: { step: 0, done: false }, // the skippable tour for new players
     settings: { autosaveSec: 10, userName: 'User' },
     startedAt: Date.now(),
     lastSaved: Date.now(),
@@ -74,6 +77,9 @@ export function migrate(raw) {
   s.settings = { ...base.settings, ...(raw.settings || {}) };
   s.stats = { ...base.stats, ...(raw.stats || {}) };
   s.defrag = { ...base.defrag, ...(raw.defrag || {}) };
+  s.sorter = { ...base.sorter, ...(raw.sorter || {}) };
+  // Saves from before the tour existed belong to players who already know the game.
+  s.tutorial = raw.tutorial && typeof raw.tutorial === 'object' ? { ...base.tutorial, ...raw.tutorial } : { step: 0, done: !!raw.version };
   s.fw = raw.fw && typeof raw.fw === 'object' ? { ...raw.fw } : {};
   s.cosmetics = normalizeCosmetics(raw.cosmetics);
   for (const key of ['upgrades', 'seenUpgrades', 'apps', 'mail', 'recycle', 'achievements', 'events', 'buffs', 'history', 'installLog']) {
@@ -368,6 +374,8 @@ export function conditionMet(state, cond) {
   if (cond.achievements !== undefined && state.achievements.length < cond.achievements) return false;
   if (cond.event !== undefined && !state.events.includes(cond.event)) return false;
   if (cond.packets !== undefined && state.stats.packets < cond.packets) return false;
+  if (cond.sorterRuns !== undefined && state.stats.sorterRuns < cond.sorterRuns) return false;
+  if (cond.bestSorter !== undefined && state.stats.bestSorter < cond.bestSorter) return false;
   if (cond.popups !== undefined && state.stats.popups < cond.popups) return false;
   if (cond.eventBytes !== undefined && state.stats.eventBytes < cond.eventBytes) return false;
   return true;
@@ -429,6 +437,29 @@ export function finishDefrag(state, fixed) {
   return boost;
 }
 
+// ---------------------------------------------------------------- Packet Sorter
+export function sorterReady(state) {
+  return state.sorter.cooldownLeft <= 0;
+}
+
+// Points = correct sorts minus mistakes. Returns the Bytes earned, or null if cooling down.
+export function sorterReward(state, points) {
+  if (points <= 0) return 0;
+  return Math.max(totalRate(state) * SORTER.rewardSecPerPoint * points, clickPower(state) * SORTER.minClicksPerPoint * points);
+}
+
+export function finishSorter(state, correct, mistakes) {
+  if (!sorterReady(state)) return null;
+  const points = Math.max(0, correct - mistakes * SORTER.mistakePenalty);
+  const gain = sorterReward(state, points);
+  if (gain > 0) earn(state, gain);
+  state.sorter.cooldownLeft = SORTER.cooldownSec;
+  state.stats.sorterRuns++;
+  state.stats.bestSorter = Math.max(state.stats.bestSorter, points);
+  state.stats.sorterBytes += gain;
+  return { points, gain };
+}
+
 // ---------------------------------------------------------------- Recycle Bin
 let junkSeq = 0;
 
@@ -463,6 +494,7 @@ function stepTimers(state, dtSec) {
   const d = state.defrag;
   if (d.boostLeft > 0) d.boostLeft = Math.max(0, d.boostLeft - dtSec);
   if (d.cooldownLeft > 0) d.cooldownLeft = Math.max(0, d.cooldownLeft - dtSec);
+  if (state.sorter.cooldownLeft > 0) state.sorter.cooldownLeft = Math.max(0, state.sorter.cooldownLeft - dtSec);
   if (state.apps.includes('recycle')) {
     state.junkTimer -= dtSec;
     while (state.junkTimer <= 0) {

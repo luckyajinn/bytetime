@@ -1,0 +1,78 @@
+/* Controller support: the drawn cursor, hover stand-ins for it, keyboard focus rings,
+   and the connect prompts. Loaded after the other stylesheets. */
+
+/* ------------------------------------------------------------------ drawn cursor */
+.gp-cursor {
+  position: fixed; left: 0; top: 0; z-index: 2147483000; width: 24px; height: 28px;
+  margin: -2px 0 0 -2px; /* the tip of the arrow sits on the point */
+  pointer-events: none; display: none; will-change: transform;
+}
+.gp-cursor.on { display: block; }
+.gp-cursor svg { display: block; width: 24px; height: 28px; overflow: visible; filter: drop-shadow(1px 2px 1.5px rgba(0, 0, 0, .45)); }
+.gp-cur-body { fill: #fff; stroke: #10203f; stroke-width: 1.6; stroke-linejoin: round; }
+.gp-cur-shine { fill: color-mix(in srgb, var(--title-a, #4d8df0) 55%, white); }
+.gp-cursor.down svg { transform: translate(1px, 1px) scale(.92); transform-origin: 2px 2px; }
+.gp-cursor.down .gp-cur-body { fill: color-mix(in srgb, var(--title-a, #4d8df0) 22%, white); }
+body.q-low .gp-cursor svg { filter: none; }
+#screensaver:not([hidden]) ~ .gp-cursor { display: none; }
+
+/* The real pointer hides while the controller drives the drawn one. */
+body.gp-mode, body.gp-mode * { cursor: none !important; }
+
+/* ------------------------------------------------------------------ hover under the drawn cursor */
+.start-item.gp-hover:not(.locked), .quick-link.gp-hover, .context-item.gp-hover { background: var(--select); color: #fff; }
+.start-item.gp-hover:not(.locked) .start-item-sub { color: #e8eefa; }
+.btn.gp-hover:not(:disabled) { box-shadow: inset 0 0 0 1px #fff0cf, inset 0 0 0 2px #f8b636, inset 0 -3px 0 -1px #e59700; }
+.tb-btn.gp-hover, .start-button.gp-hover, .task-btn.gp-hover { filter: brightness(1.15); }
+.set-tab.gp-hover:not(.active) { box-shadow: inset 0 2px 0 #f8b636; }
+.cz-item.gp-hover:not(:disabled) { border-color: #f8b636; }
+.ach-badge.gp-hover { background: #fff; border-color: var(--face-dark); }
+.mail-item.gp-hover:not(.selected) { background: #eef4fd; }
+.mail-folder.gp-hover { border-color: var(--face-dark); }
+.login-user.gp-hover { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent); }
+.login-user.gp-hover .login-user-icon { box-shadow: 0 0 0 2px var(--login-c), 1px 2px 3px rgba(0, 0, 0, .35); }
+.login-shutdown.gp-hover { background: rgba(255, 255, 255, .12); }
+.desk-icon.gp-hover:not(.selected) .desk-icon-label { background: rgba(255, 255, 255, .14); }
+
+/* ------------------------------------------------------------------ keyboard focus rings */
+/* Dotted rings in the same style as .btn:focus-visible. */
+.desk-icon:focus-visible .desk-icon-label { outline: 1px dotted #fff; outline-offset: -1px; }
+.start-item:focus-visible:not(.locked), .quick-link:focus-visible { background: var(--select); color: #fff; outline: 1px dotted #fff; outline-offset: -2px; }
+.start-item:focus-visible .start-item-sub { color: #e8eefa; }
+.start-foot-btn:focus-visible, .start-button:focus-visible, .task-btn:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+.tray-btn:focus-visible { outline: 1px dotted #fff; outline-offset: 1px; }
+.tb-btn:focus-visible { outline: 1px dotted #fff; outline-offset: -4px; }
+.set-tab:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
+.cz-item:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
+.ach-badge:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
+.mail-item:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
+.mail-item.selected:focus-visible { outline-color: #fff; }
+.mail-folder:focus-visible, .seg-btn:focus-visible, .context-item:focus-visible { outline: 1px dotted currentColor; outline-offset: -3px; }
+.login-shutdown:focus-visible { outline: 1px dotted #fff; outline-offset: 1px; }
+
+/* ------------------------------------------------------------------ connect prompts */
+.gp-stack {
+  position: fixed; right: 8px; bottom: 38px; z-index: 9600;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none;
+}
+.gp-toast, .gp-hints {
+  display: flex; align-items: center; color: var(--text, #1b1b1b); font-size: 11.5px; line-height: 1;
+  background: var(--face, #ece9df); border: 1px solid #716f64; border-radius: 3px;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, .35), inset 1px 1px 0 #fff;
+  animation: gp-in .18s ease-out;
+}
+.gp-toast { gap: 8px; padding: 6px 10px 6px 8px; font-weight: 700; }
+.gp-hints { gap: 14px; padding: 5px 10px 5px 7px; }
+.gp-toast[hidden], .gp-hints[hidden] { display: none; }
+.gp-hint { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gp-glyph { width: 20px; height: 20px; flex: 0 0 20px; }
+.gp-glyph-wide { width: 30px; flex-basis: 30px; }
+.gp-glyph circle, .gp-glyph rect { fill: #3b3f47; stroke: #1d1f24; stroke-width: 1; }
+.gp-glyph text { fill: #fff; font: 700 11px var(--font, sans-serif); }
+.gp-glyph path { stroke: #fff; stroke-width: 1.4; stroke-linecap: round; fill: none; }
+.gp-pad-icon { width: 26px; height: 18px; flex: 0 0 26px; }
+.gp-pad-shell { fill: #3b3f47; stroke: #1d1f24; stroke-width: 1; }
+.gp-pad-mark { stroke: #fff; stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.gp-pad-mark-dot { fill: #fff; }
+@keyframes gp-in { from { opacity: 0; transform: translateY(6px); } }
+body.no-anim .gp-toast, body.no-anim .gp-hints { animation: none; }

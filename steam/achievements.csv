@@ -115,6 +115,10 @@ MAIL_80,Pen Pal,Read 80 emails.,false,achievements/mail_80.jpg,achievements/mail
 ACH_20,Gold Star Sticker,Unlock 20 other achievements.,false,achievements/ach_20.jpg,achievements/ach_20_locked.jpg
 ACH_40,Trophy Shelf,Unlock 40 other achievements.,false,achievements/ach_40.jpg,achievements/ach_40_locked.jpg
 ACH_70,Overachiever,Unlock 70 other achievements.,false,achievements/ach_70.jpg,achievements/ach_70_locked.jpg
+SORTER_FIRST,Sorting Hat,Play a round of Packet Sorter.,false,achievements/sorter_first.jpg,achievements/sorter_first_locked.jpg
+SORTER_BEST_20,Quick Hands,Score 20 points in one Packet Sorter round.,false,achievements/sorter_best_20.jpg,achievements/sorter_best_20_locked.jpg
+SORTER_BEST_40,Sorting Machine,Score 40 points in one Packet Sorter round.,false,achievements/sorter_best_40.jpg,achievements/sorter_best_40_locked.jpg
+SORTER_RUNS_50,Belt Veteran,Play 50 rounds of Packet Sorter.,false,achievements/sorter_runs_50.jpg,achievements/sorter_runs_50_locked.jpg
 EVENTS_PACKET_1,Special Delivery,Catch your first Lucky Packet.,false,achievements/events_packet_1.jpg,achievements/events_packet_1_locked.jpg
 EVENTS_PACKET_25,Packet Collector,Catch 25 Lucky Packets.,false,achievements/events_packet_25.jpg,achievements/events_packet_25_locked.jpg
 EVENTS_PACKET_100,Postmaster General,Catch 100 Lucky Packets.,false,achievements/events_packet_100.jpg,achievements/events_packet_100_locked.jpg

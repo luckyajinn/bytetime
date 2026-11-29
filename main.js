@@ -134,7 +134,7 @@ ipcMain.handle('window:apply-display', (e, display) => {
 });
 
 function createWindow() {
-  const display = (readPrefs() || {}).display || {};
+  const display = (readPrefs() || {}).display || (process.env.SteamDeck === '1' ? { uiScale: 125 } : {});
   const { width, height } = parseResolution(display.resolution);
   const win = new BrowserWindow({
     width,
@@ -161,6 +161,8 @@ function createWindow() {
   win.on('enter-full-screen', () => win.webContents.send('window:fullscreen', true));
   win.on('leave-full-screen', () => win.webContents.send('window:fullscreen', false));
   const query = process.env.BYTETIME_DEBUG ? { debug: '1' } : {};
+  // Steam sets SteamDeck=1 on the Deck. The page then defaults to a 125% UI scale.
+  if (process.env.SteamDeck === '1') query.deck = '1';
   win.loadFile(path.join(__dirname, 'src', 'index.html'), { query });
   // Keep the game inside its own window: no new windows, no navigation away.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

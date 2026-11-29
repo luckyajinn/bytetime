@@ -144,6 +144,16 @@ export const EVENTS = {
   burstMinClicks: 30, // but never less than 30 clicks worth
 };
 
+// Packet Sorter mini-game: sort packets into the right bins before time runs out.
+export const SORTER = {
+  roundSec: 30,
+  cooldownSec: 240,
+  rewardSecPerPoint: 6, // each correct sort is worth 6 seconds of output
+  minClicksPerPoint: 3, // and never less than 3 clicks worth per point
+  mistakePenalty: 1, // points lost per wrong bin
+  bins: ['red', 'green', 'blue'], // three packet types, one bin each
+};
+
 // Recycle Bin junk
 export const JUNK = {
   minGapSec: 45,
@@ -168,6 +178,7 @@ export const APPS = [
   { id: 'recycle', name: 'Recycle Bin', unlock: { lifetime: 8 * KB }, hint: 'Process 8 KB' },
   { id: 'taskmgr', name: 'Task Manager', unlock: { lifetime: 50 * KB }, hint: 'Process 50 KB' },
   { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
+  { id: 'sorter', name: 'Packet Sorter', unlock: { lifetime: 4 * MB }, hint: 'Process 4 MB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
   { id: 'achievements', name: 'Achievements', unlock: { achievements: 1 }, hint: 'Earn your first achievement' },
   { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: MB }, hint: 'Process 1 MB' },

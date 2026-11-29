@@ -1,0 +1,153 @@
+/* Packet Sorter: a conveyor belt that carries packets to a sort point, and three bins. */
+
+.app-sorter {
+  --pk-red: #e03131; --pk-red-dark: #8a1515; --pk-red-soft: #ffe3e3;
+  --pk-green: #2f9e44; --pk-green-dark: #1b6a2c; --pk-green-soft: #e3f7e6;
+  --pk-blue: #3b6fd8; --pk-blue-dark: #1c3f94; --pk-blue-soft: #e3ebfc;
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 0; background: var(--face); overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- header and readouts */
+.sorter-head { display: flex; align-items: center; gap: 10px; }
+.sorter-head-text { flex: 1; min-width: 0; }
+.sorter-status { font-weight: 700; color: var(--title-c); }
+.sorter-sub { font-size: 11px; }
+
+.sorter-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sorter-stats div {
+  display: flex; flex-direction: column; padding: 3px 8px 4px; background: #fff;
+  border: 1px solid #7f9db9; box-shadow: inset 1px 1px 0 #dcdcd4;
+}
+.sorter-stats span { font-size: 10.5px; color: var(--muted); }
+.sorter-stats b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sorter-bar { height: 12px; flex: 0 0 12px; border: 1px solid #686868; border-radius: 3px; background: #fff; padding: 2px; overflow: hidden; }
+.sorter-bar-fill {
+  width: 0; height: 100%; border-radius: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(90deg, #3bc13b 0 8px, transparent 8px 10px);
+}
+
+/* ---------------------------------------------------------------- stage */
+.sorter-stage {
+  flex: 1; min-height: 0; position: relative; isolation: isolate;
+  display: flex; flex-direction: column; padding: 8px 10px 10px;
+  border: 1px solid #7f9db9; box-shadow: inset 1px 1px 0 #fff;
+  background: linear-gradient(180deg, #e9eef5, #d7dee9);
+}
+
+.sorter-belt-frame {
+  position: relative; padding: 4px 6px 0; border-radius: 4px;
+  background: linear-gradient(180deg, #a9b2bf, #7d8796); border: 1px solid #4f5866;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.sorter-belt {
+  position: relative; height: 44px; border-radius: 2px;
+  border: 1px solid #23272e;
+  background-color: #3b414b;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .12), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)),
+    repeating-linear-gradient(90deg, #3b414b 0 12px, #474e59 12px 24px);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .5);
+}
+.sorter-rollers {
+  height: 10px; margin: 0 4px;
+  background: radial-gradient(circle at 50% 30%, #d7dce4 0 2px, #6c7583 2.5px 4px, transparent 4.5px) 0 0 / 24px 10px repeat-x;
+}
+
+/* The intake hatch at the left end: packets come out from under it. */
+.sorter-belt::before {
+  content: ''; position: absolute; z-index: 2; left: -1px; top: -5px; bottom: -1px; width: 40px; border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, #5a6371, #8d96a4 70%, #6b7482); border: 1px solid #2c3443;
+  box-shadow: inset -2px 0 0 rgba(0, 0, 0, .25);
+}
+.sorter-belt::after {
+  content: ''; position: absolute; z-index: 2; left: 8px; top: 7px; width: 22px; height: 26px; border-radius: 2px;
+  background: repeating-linear-gradient(180deg, #2c3443 0 3px, #586170 3px 6px);
+}
+
+/* The sort point: a bracket over the middle of the belt. */
+.sorter-gate {
+  position: absolute; z-index: 0; left: 50%; top: -4px; bottom: -4px; width: 42px; transform: translateX(-50%);
+  border: 2px solid #f0b429; border-top: 0; border-bottom: 0;
+  background: linear-gradient(180deg, rgba(255, 210, 90, .18), rgba(255, 210, 90, .06));
+}
+.sorter-gate span {
+  position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
+  font-size: 9px; font-weight: 700; letter-spacing: 1px; color: #5a3f00;
+  background: #f0b429; padding: 0 4px; border-radius: 2px; line-height: 12px;
+}
+.sorter-packets { position: absolute; inset: 0; }
+.sorter-idle {
+  position: absolute; z-index: 3; inset: 0 0 0 46px; display: flex; align-items: center; justify-content: center; padding: 0 8px;
+  pointer-events: none;
+}
+.sorter-idle span {
+  padding: 3px 10px; border-radius: 10px; font-size: 11px; color: #fff; text-align: center;
+  background: rgba(20, 24, 32, .82); border: 1px solid rgba(255, 255, 255, .25);
+}
+.sorter-idle[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- packets */
+.sorter-packet {
+  position: absolute; z-index: 1; left: 0; top: 6px; width: 30px; height: 30px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; will-change: transform;
+  border: 1px solid var(--pk-dark);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%), var(--pk);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 -2px 0 rgba(0, 0, 0, .15);
+}
+.pk-red, .bin-red { --pk: var(--pk-red); --pk-dark: var(--pk-red-dark); --pk-soft: var(--pk-red-soft); }
+.pk-green, .bin-green { --pk: var(--pk-green); --pk-dark: var(--pk-green-dark); --pk-soft: var(--pk-green-soft); }
+.pk-blue, .bin-blue { --pk: var(--pk-blue); --pk-dark: var(--pk-blue-dark); --pk-soft: var(--pk-blue-soft); }
+.sorter-glyph { width: 18px; height: 18px; fill: #fff; stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
+.sorter-packet.at-gate { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #f0b429, 0 2px 6px rgba(0, 0, 0, .5); }
+.sorter-packet.dropping { z-index: 5; transition: transform .24s ease-in, opacity .24s ease-in; opacity: .85; }
+
+/* ---------------------------------------------------------------- bins */
+.sorter-chute { height: 14px; flex: 0 0 14px; }
+.sorter-bins { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.sorter-bin {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0;
+  border: 0; background: none; cursor: pointer; color: var(--text); font: inherit;
+}
+.sorter-bin-mouth {
+  height: 10px; flex: 0 0 10px; margin: 0 6px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #2c3443, #4a5363); border: 1px solid #2c3443; border-bottom: 0;
+}
+.sorter-bin-box {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid var(--pk-dark); border-radius: 0 0 5px 5px;
+  background: linear-gradient(180deg, #fff, var(--pk-soft) 60%, color-mix(in srgb, var(--pk-soft) 80%, var(--pk)));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), inset 0 -3px 0 color-mix(in srgb, var(--pk) 30%, transparent);
+  transition: background-color .1s;
+}
+.sorter-bin-icon {
+  width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--pk-dark); background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%), var(--pk);
+}
+.sorter-bin-icon .sorter-glyph { width: 22px; height: 22px; }
+.sorter-bin-name { font-weight: 700; color: var(--pk-dark); }
+.sorter-bin-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sorter-bin-key { text-align: center; font-size: 10.5px; color: var(--muted); padding-top: 3px; }
+.sorter-bin-key kbd {
+  display: inline-block; min-width: 14px; padding: 0 3px; font: inherit; font-size: 10px; line-height: 13px; color: var(--text);
+  background: linear-gradient(180deg, #fff, #e6e4dc); border: 1px solid #a19e93; border-radius: 2px; box-shadow: 0 1px 0 #a19e93;
+}
+.sorter-bin:hover .sorter-bin-box { box-shadow: inset 0 0 0 1px #fff0cf, inset 0 0 0 2px #f8b636; }
+.sorter-bin:focus-visible { outline: none; }
+.sorter-bin:focus-visible .sorter-bin-box { outline: 1px dotted #000; outline-offset: -4px; }
+.sorter-bin:active .sorter-bin-box { transform: translateY(1px); }
+
+.sorter-bin-box { position: relative; }
+.sorter-bin-box::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; opacity: 0; pointer-events: none; }
+.sorter-bin.ok .sorter-bin-box::after { background: #51cf66; box-shadow: 0 0 0 2px #2f9e44, 0 0 12px #51cf66; animation: sorter-flash .42s ease-out; }
+.sorter-bin.bad .sorter-bin-box::after { background: #ff6b6b; box-shadow: 0 0 0 2px #c92a2a, 0 0 12px #ff6b6b; animation: sorter-flash .42s ease-out; }
+.sorter-bin.bad { animation: sorter-shake .3s ease-in-out; }
+@keyframes sorter-flash { from { opacity: .75; } to { opacity: 0; } }
+@keyframes sorter-shake {
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.app-sorter > .statusbar { margin: 0 -10px; }

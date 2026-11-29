@@ -84,6 +84,10 @@ function accountTab(ctx) {
       <textarea data-k="text" rows="3" spellcheck="false" placeholder="Export a save here, or paste one to import."></textarea>
       <div class="field-row"><button class="btn" data-k="export">Export</button><button class="btn" data-k="import">Import</button></div>
     </fieldset>
+    <fieldset><legend>Tour</legend>
+      <div class="field-row"><button class="btn" data-k="tour">Show the tour again</button>
+        <span class="muted small">Pip walks you through the basics.</span></div>
+    </fieldset>
     <fieldset><legend>Steam</legend>
       <div class="muted" data-k="steam">Checking...</div>
     </fieldset>
@@ -181,6 +185,7 @@ const settings = {
       ctx.shell.notify('Settings restored', 'Display, graphics, sound and gameplay options are back to their defaults.');
     });
     $(page, '[data-k=reset]').addEventListener('click', () => ctx.shell.hardReset());
+    $(page, '[data-k=tour]').addEventListener('click', () => ctx.shell.replayTour());
     const steamLine = $(page, '[data-k=steam]');
     const host = window.bytetimeHost;
     if (!host?.steamStatus) steamLine.textContent = 'Steam features need the desktop app.';

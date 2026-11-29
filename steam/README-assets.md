@@ -69,7 +69,7 @@ readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 in
 
 ## Achievements
 
-- `achievements.json` and `achievements.csv` list all 134 achievements with the columns
+- `achievements.json` and `achievements.csv` list all 138 achievements with the columns
   apiName, displayName, description, hidden, icon and iconLocked.
 - apiName is the achievement id in upper case (for example `BYTES_1KB`). The game calls
   Steam with exactly these names, so enter them in Steamworks as they are.

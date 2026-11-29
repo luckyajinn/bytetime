@@ -11,9 +11,12 @@ export const UI_FPS = [5, 10, 20, 30];
 
 export const isDesktopApp = !!host;
 
+// On a Steam Deck the text is small at 100%, so the default there is 125%.
+const ON_DECK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('deck');
+
 export function defaultPrefs() {
   return {
-    display: { resolution: '1280x800', mode: 'windowed', uiScale: 100 },
+    display: { resolution: '1280x800', mode: ON_DECK ? 'fullscreen' : 'windowed', uiScale: ON_DECK ? 125 : 100 },
     graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
     sound: { master: 70, effects: 80, muted: false },
     gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true, randomEvents: true },

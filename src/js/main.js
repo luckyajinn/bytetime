@@ -6,6 +6,7 @@ import { wallpaperFor, schemeFor, orbFor, avatarFor, soundPackFor, toggleOn } fr
 import { runSetup } from './setup.js';
 import { installTooltips, openContextMenu, closeContextMenu } from './ui-extras.js';
 import { createEvents } from './events.js';
+import { createTutorial } from './tutorial.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
 import { WindowManager } from './wm.js';
@@ -24,6 +25,7 @@ const $ = (sel) => document.querySelector(sel);
 let state = G.newState();
 let wm = null;
 let events = null;
+let tutorial = null;
 let lastSaveAt = Date.now();
 let loggedIn = false;
 let shuttingDown = false;
@@ -69,6 +71,12 @@ const ctx = {
     event: (name) => G.recordEvent(state, name),
     osUpgrade,
     applyLook,
+    replayTour: () => {
+      tutorial.restart();
+      wm.closeAll();
+      openApp('processor');
+      openApp('store');
+    },
     refreshUser,
     toggleFullscreen,
     hardReset,
@@ -428,6 +436,7 @@ async function reinstall() {
   }
   closeStartMenu();
   events?.clear();
+  tutorial?.hide();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -455,6 +464,7 @@ async function osUpgrade() {
   if (!ok) return;
   closeStartMenu();
   events?.clear();
+  tutorial?.hide();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -528,6 +538,7 @@ onPrefsChange((group, key, value) => {
 async function logOff() {
   closeStartMenu();
   events?.clear();
+  tutorial?.hide();
   await save();
   wm.closeAll();
   showLogin();
@@ -571,6 +582,7 @@ function loop() {
     refresh();
     updateRecycleIcon();
     checkScreensaver();
+    tutorial.update(!$('#desktop').hidden);
     if (state.eventTimer <= 0) {
       state.eventTimer = G.nextEventGap();
       if (prefs.gameplay.randomEvents && !saver && !document.hidden && !document.querySelector('.modal-overlay')) events.spawn();
@@ -727,6 +739,12 @@ function wire() {
   });
 
   wm = new WindowManager($('#windows'), $('#task-list'));
+  tutorial = createTutorial({
+    getState: () => state,
+    onFinish: (skipped) => {
+      if (!skipped) notify('Tour complete', 'You can replay it any time from Settings, Account.', null);
+    },
+  });
   events = createEvents({
     getState: () => state,
     wm,
@@ -762,6 +780,8 @@ async function start() {
     checkUnlocksQuietly();
   }
   lastSaveAt = Date.now();
+  // Automated tests run without the tour unless they ask for it with ?tour=1.
+  if (DEBUG && !params.has('tour')) state.tutorial.done = true;
   // Steam gets every achievement the save already has (unlocks made offline, imports).
   if (host?.steamSync) host.steamSync(state.achievements.map((a) => a.id)).catch(() => {});
   if (DEBUG) {

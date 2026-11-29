@@ -48,6 +48,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
   themes and cosmetic art to screenshots for review.
 - `tests/batch5.test.js` covers random events, boosts and the Random events setting.
 - `tests/stats.test.js` covers the Performance Monitor, with full and empty saves.
+- `tests/sorter.test.js`, `tests/tutorial.test.js`, `tests/gamepad.test.js` (a fake gamepad)
+  and `tests/deck.test.js` cover batch 6.
 - `tests/steam.test.js` checks the Steam module with a fake Steam library.
 - `tests/sim.mjs` plays the real game rules with a greedy player and prints timings.
   `node tests/sim.mjs 3 40` runs 40 hours including OS Upgrades.
@@ -86,6 +88,24 @@ the game save.
    turned off in Settings, Gameplay.
 6. Performance Monitor (unlocks at 1 MB): output over time, a chart per install, records
    and totals, and each program's share of output.
+7. Packet Sorter (unlocks at 4 MB): a 30 second mini-game. Sort packets from a conveyor belt
+   into the red, green or blue bin with the mouse, 1 2 3, or the arrow keys. Each point is
+   worth about 6 seconds of output. 4 minute cooldown.
+
+## New players
+
+A skippable tour (Pip from the OS team) points at the first things to try: Process, a first
+program, Control Center, the tray and the start menu. It only shows on a new save and can be
+replayed from Settings, Account.
+
+## Controllers and Steam Deck
+
+- Left stick moves a drawn cursor, A clicks (hold to drag, double press to open), B goes back
+  (dialog, start menu, popup, then the active window), Start opens the start menu, Back opens
+  Settings, LB and RB switch windows, Y presses Process, X opens the right-click menu, the right
+  stick scrolls, and the D-pad sends arrow keys (and moves through the start menu and dialogs).
+- Keyboard: dotted focus rings everywhere, Enter or Space opens a focused icon.
+- On a Steam Deck (Steam sets SteamDeck=1), the defaults are full screen at 125% UI scale.
 
 ## Setup and cosmetics
 
@@ -135,6 +155,9 @@ src/js/cosmetics-art.js User pictures and extra wallpapers
 src/js/setup.js         The Setup screen after a reinstall, and the cosmetics grid
 src/js/ui-extras.js     Tooltips, the right-click menu
 src/js/events.js        Random events: Lucky Packet and pop-up offers
+src/js/apps-sorter.js   Packet Sorter mini-game
+src/js/tutorial.js      The skippable tour
+src/js/gamepad.js       Controller support (loaded as its own module)
 src/js/apps-stats.js    Performance Monitor
 src/css/stats.css       Performance Monitor styles
 src/css/components.css  Login, start menu columns, tray volume, balloons, tooltips, Setup window
