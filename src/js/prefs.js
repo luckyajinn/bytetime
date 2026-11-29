@@ -21,7 +21,7 @@ export function defaultPrefs() {
     graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
     sound: { master: 70, effects: 80, muted: false },
     gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true, randomEvents: true },
-    access: { colorVision: 'standard', textSize: 100, highContrast: false, reduceFlashing: false },
+    access: { colorVision: 'standard', textSize: 100, reduceFlashing: false },
     session: { lastSlot: 1 }, // which account signed in last
   };
 }

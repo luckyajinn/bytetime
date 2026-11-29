@@ -637,7 +637,6 @@ function applyPrefs() {
   b.classList.remove('cv-redgreen', 'cv-blueyellow', 'text-115', 'text-130');
   if (prefs.access.colorVision !== 'standard') b.classList.add('cv-' + prefs.access.colorVision);
   if (prefs.access.textSize > 100) b.classList.add('text-' + prefs.access.textSize);
-  b.classList.toggle('high-contrast', !!prefs.access.highContrast);
   b.classList.toggle('no-flash', !!prefs.access.reduceFlashing);
   setNumberFormat(prefs.gameplay.numberFormat);
   applyDisplay();

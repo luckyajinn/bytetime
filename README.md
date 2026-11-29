@@ -108,7 +108,6 @@ Settings, Accessibility (also linked from the start menu):
   meaning (Defrag blocks get stripes, Packet Sorter bins name their shapes, chart and badge
   colors change).
 - Text size: 115% or 130%, without making windows bigger (UI scale in Display does that).
-- High contrast: black, white and yellow with strong borders, the same under every theme.
 - Reduce flashing: stops blinking and pulsing effects. Animations can be turned off in Graphics.
 
 ## Controllers and Steam Deck

@@ -1,5 +1,5 @@
-// Accessibility options in headless Chromium: color vision palettes, text size, high
-// contrast and reduce flashing. Each option is set through the Settings Accessibility
+// Accessibility options in headless Chromium: color vision palettes, text size and
+// reduce flashing. Each option is set through the Settings Accessibility
 // tab, checked through computed styles, and turned off again to confirm the default look
 // comes back. Screenshots of each mode go to tests/screens/a11y-*.png.
 // Run: node tests/a11y.test.js
@@ -71,7 +71,7 @@ async function setOpt(page, key, value) {
   else await page.selectOption(sel, String(value));
   await page.waitForTimeout(150);
 }
-const classes = (page) => S(page, () => [...document.body.classList].filter((c) => /^(cv-|text-|high-contrast|no-flash)/.test(c)).sort().join(' '));
+const classes = (page) => S(page, () => [...document.body.classList].filter((c) => /^(cv-|text-|no-flash)/.test(c)).sort().join(' '));
 
 // Style values that the options change, read from the open apps.
 const PROBES = [
@@ -289,52 +289,9 @@ const overflowX = (page) => S(page, () => {
   check((await classes(page)) === '', 'normal text size removes the class');
   check((await probe(page)).join() === def.join(), 'normal text size restores the default look');
 
-  // ---------------------------------------------------------------- high contrast
-  await setOpt(page, 'highContrast', true);
-  check((await classes(page)) === 'high-contrast', 'high contrast adds high-contrast');
-  p = await probe(page);
-  check(p[10] === 'rgb(0, 0, 0)' && p[11] === 'rgb(255, 255, 255)', 'high contrast: black window body, white text');
-  check(p[12] === 'none' && (await css(page, '.window.active .titlebar', 'background-color')) === 'rgb(0, 0, 122)', 'high contrast: solid dark title bar');
-  check(p[13] === '2px', 'high contrast: 2px button borders');
-  check(p[14] === 'none' && (await css(page, '.wallpaper', 'background-color')) === 'rgb(0, 0, 0)', 'high contrast: plain black wallpaper');
-  check((await css(page, '.window.active', 'outline-color')) === 'rgb(255, 212, 0)', 'high contrast: the active window has a yellow edge');
-  check((await css(page, `${win('settings')} .set-tab.active`, 'border-top-color')) === 'rgb(255, 212, 0)', 'high contrast: the chosen tab is yellow');
-  const gradients = await S(page, () => [...document.querySelectorAll('.window-body *:not(select)')]
-    .filter((e) => e.offsetParent && /gradient|url\(/.test(getComputedStyle(e).backgroundImage) && !e.matches('.cell, .cz-swatch'))
-    .map((e) => e.className));
-  check(gradients.length === 0, 'high contrast: no gradients in window bodies' + (gradients.length ? ': ' + gradients.slice(0, 5).join(', ') : ''));
-  // Disabled controls stay visible: a dimmer gray, still readable on black.
-  await S(page, () => { window.__bytetime.state.bytes = 0; });
-  await layout(page, SCENE_A);
-  await page.waitForTimeout(300);
-  const dim = await css(page, `${win('store')} .btn:disabled`, 'color');
-  check(dim === 'rgb(154, 154, 154)', `high contrast: disabled buttons are gray (${dim})`);
-  await S(page, () => window.__bytetime.give(20 * 1048576));
-  await answerDialogs(page);
-  await sceneA(page, 'contrast');
-  await sceneB(page, 'contrast');
-  await page.click('#start-button');
-  await page.hover('.start-item[data-app=defrag]');
-  await page.waitForTimeout(200);
-  check((await css(page, '.start-item[data-app=defrag]', 'background-color')) === 'rgb(255, 212, 0)', 'high contrast: the start menu item under the pointer is yellow');
-  await shot(page, 'a11y-contrast-start.png');
-  await page.click('#start-button');
-  // Other version themes: the same black, white and yellow.
-  for (const [v, id] of [[4, 'fudge'], [8, 'jalebi']]) {
-    await S(page, (v) => window.__bytetime.applyTheme(v), v);
-    await page.waitForTimeout(200);
-    const t = await probe(page);
-    check(t[10] === 'rgb(0, 0, 0)' && t[11] === 'rgb(255, 255, 255)' && (await css(page, '.window.active .titlebar', 'background-color')) === 'rgb(0, 0, 122)', `high contrast works with the ${id} theme`);
-    await shot(page, `a11y-contrast-${id}.png`);
-  }
-  await S(page, () => window.__bytetime.applyTheme(window.__bytetime.state.osVersion));
-  // High contrast and a color vision option together: high contrast wins for Defrag.
-  await setOpt(page, 'colorVision', 'redgreen');
-  check((await css(page, '.defrag-legend .cell.bad', 'background-color')) === 'rgb(255, 212, 0)', 'high contrast Defrag colors win over the color vision palette');
-  await setOpt(page, 'colorVision', 'standard');
-  await setOpt(page, 'highContrast', false);
-  check((await classes(page)) === '', 'turning high contrast off removes the class');
-  check((await probe(page)).join() === def.join(), 'turning high contrast off restores the default look');
+  // ---------------------------------------------------------------- no dark mode
+  // The owner wants the original light look only, so there is no high contrast option.
+  check(!(await page.locator('#set-access-highContrast').count()), 'there is no dark high contrast option');
 
   // ---------------------------------------------------------------- reduce flashing
   // Only one random event can be up at a time: the pop-up first, then the packet.
@@ -386,6 +343,7 @@ const overflowX = (page) => S(page, () => {
   await ctx2.addInitScript(() => {
     if (!sessionStorage.getItem('a11y-seeded')) {
       localStorage.setItem('bytetime.prefs', JSON.stringify({ access: { textSize: 130, highContrast: true, colorVision: 'redgreen', reduceFlashing: true } }));
+      // highContrast is an old pref with no effect now.
       sessionStorage.setItem('a11y-seeded', '1');
     }
   });
@@ -394,8 +352,8 @@ const overflowX = (page) => S(page, () => {
   page2.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page2.goto(base + '&tour=1');
   await page2.waitForSelector('#login:not([hidden])');
-  check((await classes(page2)) === 'cv-redgreen high-contrast no-flash text-130', 'saved options apply at start');
-  check((await css(page2, '#login', 'background-color')) === 'rgb(0, 0, 0)', 'high contrast: black login screen');
+  check((await classes(page2)) === 'cv-redgreen no-flash text-130', 'saved options apply at start, and an old high contrast pref does nothing');
+  check((await css(page2, '#login', 'background-color')) !== 'rgb(0, 0, 0)', 'the login screen keeps its normal light colors');
   await shot(page2, 'a11y-all-login.png');
   await page2.click('#login-user');
   await page2.waitForSelector('.tour');

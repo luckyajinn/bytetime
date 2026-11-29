@@ -47,7 +47,6 @@ export const SETTINGS_TABS = [
       hint: 'Changes game colors that carry meaning, such as Defrag blocks, Packet Sorter bins and charts.' },
     { group: 'access', key: 'textSize', label: 'Text size', type: 'select', options: opts(TEXT_SIZES, (n) => n === 100 ? 'Normal' : n + '%'), num: true,
       hint: 'Makes text bigger without changing the size of windows. UI scale in Display makes everything bigger.' },
-    { group: 'access', key: 'highContrast', label: 'High contrast', type: 'check', hint: 'Black, white and yellow, with strong borders.' },
     { group: 'access', key: 'reduceFlashing', label: 'Reduce flashing', type: 'check', hint: 'Stops blinking and pulsing effects. Animations can be turned off in Graphics.' },
   ] },
   { id: 'personalize', label: 'Personalize', icon: 'user', fields: [] },
