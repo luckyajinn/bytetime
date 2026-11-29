@@ -1,6 +1,6 @@
 // Game state and rules. No DOM code in this file.
 import {
-  PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
+  PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
   FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK,
 } from './data.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -208,6 +208,16 @@ function costDiscount(state) {
   return 1 - 0.05 * fwLevel(state, 'cheap_licenses');
 }
 
+// Newer programs only show up once the machine runs a recent enough OS version.
+export function programAvailable(state, id) {
+  const p = PROGRAMS.find((x) => x.id === id);
+  return !!p && (p.os || 0) <= state.osVersion;
+}
+
+export function availablePrograms(state) {
+  return PROGRAMS.filter((p) => (p.os || 0) <= state.osVersion);
+}
+
 export function programCost(state, id, count = 1) {
   const p = PROGRAMS.find((x) => x.id === id);
   const owned = state.programs[id] || 0;
@@ -282,6 +292,7 @@ export function click(state) {
 }
 
 export function buyProgram(state, id, count = 1) {
+  if (!programAvailable(state, id)) return false;
   if (count === 'max') count = maxAffordable(state, id);
   if (!count) return false;
   const cost = programCost(state, id, count);
@@ -316,7 +327,7 @@ export function conditionMet(state, cond) {
   if (cond.totalLifetime !== undefined && state.totalLifetime < cond.totalLifetime) return false;
   if (cond.rate !== undefined && totalRate(state) < cond.rate) return false;
   if (cond.clickBytes !== undefined && state.stats.clickBytes < cond.clickBytes) return false;
-  if (cond.ownedAll !== undefined && PROGRAMS.some((p) => (state.programs[p.id] || 0) < cond.ownedAll)) return false;
+  if (cond.ownedAll !== undefined && BASE_PROGRAMS.some((p) => (state.programs[p.id] || 0) < cond.ownedAll)) return false;
   if (cond.ownedTotal !== undefined && Object.values(state.programs).reduce((a, b) => a + b, 0) < cond.ownedTotal) return false;
   if (cond.upgrades !== undefined && state.upgrades.length < cond.upgrades) return false;
   if (cond.firmwareTotal !== undefined && state.firmwareTotal < cond.firmwareTotal) return false;

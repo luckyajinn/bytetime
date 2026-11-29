@@ -1,0 +1,129 @@
+/* Shell pieces with their own markup: login layout, start menu columns, tray volume,
+   balloons, tooltips, the right-click menu, and the Setup window. Loaded after
+   shell.css and apps.css. Colors follow the theme variables. */
+
+/* ------------------------------------------------------------------ login */
+#login { display: flex; flex-direction: column; background: var(--login-a); color: #fff; overflow: hidden; }
+.login-band { flex: 0 0 auto; background: var(--login-a); }
+.login-band-top { height: 72px; position: relative; }
+.login-band-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 50%, transparent); }
+.login-middle {
+  flex: 1; display: flex; align-items: center; justify-content: center; position: relative;
+  background: radial-gradient(ellipse at 25% 20%, color-mix(in srgb, var(--login-b) 70%, white) 0%, var(--login-b) 50%, color-mix(in srgb, var(--login-b) 80%, var(--login-a)) 100%);
+}
+.login-middle::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--login-c) 50%, transparent); }
+.login-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.login-logo { width: 96px; height: 96px; margin: 0 0 6px; filter: drop-shadow(1px 2px 3px rgba(0, 0, 0, .3)); }
+.login-word { font-size: 28px; font-weight: 700; text-shadow: 1px 1px 2px rgba(0, 0, 0, .3); }
+.login-version { font-size: 13px; color: color-mix(in srgb, #fff 85%, var(--login-b)); margin-bottom: 0; }
+.login-rule { width: 320px; height: 1px; margin: 18px 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); }
+.login-user {
+  display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 8px; min-width: 240px; cursor: pointer;
+  border: 0; border-radius: 6px; background: transparent; color: #fff; text-align: left;
+}
+.login-user:hover, .login-user:focus-visible { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent); outline: none; }
+.login-user-icon { width: 48px; height: 48px; border-radius: 4px; box-shadow: 0 0 0 2px #fff, 1px 2px 3px rgba(0, 0, 0, .35); overflow: hidden; }
+.login-user:hover .login-user-icon { box-shadow: 0 0 0 2px var(--login-c), 1px 2px 3px rgba(0, 0, 0, .35); }
+.login-user-icon svg { width: 100%; height: 100%; display: block; }
+.login-user-text { display: flex; flex-direction: column; }
+.login-user-name { font-size: 18px; font-weight: 400; }
+.login-hint { font-size: 11px; color: color-mix(in srgb, #fff 80%, var(--login-b)); }
+.login-choose { margin-top: 14px; font-size: 12px; color: color-mix(in srgb, #fff 85%, var(--login-b)); }
+.login-band-bottom { height: 96px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+.login-shutdown { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 0; border-radius: 3px; background: none; color: #fff; font-size: 13px; cursor: pointer; }
+.login-shutdown:hover { background: rgba(255, 255, 255, .12); }
+.login-shutdown span { width: 24px; height: 24px; display: inline-block; }
+.login-shutdown svg { width: 100%; height: 100%; }
+.login-note { font-size: 11px; color: color-mix(in srgb, #fff 75%, var(--login-a)); }
+
+/* ------------------------------------------------------------------ start menu columns */
+.start-menu { width: 400px; border: 1px solid var(--frame); border-bottom: 0; box-shadow: 2px -2px 6px rgba(0, 0, 0, .45); }
+.start-head { height: 58px; padding: 6px 8px; font-size: 14px;
+  background: linear-gradient(180deg, var(--title-hi) 0, var(--menu-head-a) 6%, var(--menu-head-b) 88%, var(--title-c) 100%); }
+.start-user-icon { width: 44px; height: 44px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px #fff, 1px 2px 3px rgba(0, 0, 0, .4); }
+.start-body { border-left: 2px solid var(--menu-head-b); border-right: 2px solid var(--menu-head-b); }
+.start-apps { width: 200px; flex: 0 0 200px; padding: 4px 3px; gap: 0; }
+.start-item { gap: 6px; padding: 3px 6px; font-weight: 400; }
+.start-item .start-item-icon { width: 24px; height: 24px; flex: 0 0 24px; }
+.start-item .start-item-name { font-weight: 400; }
+.start-item.pinned { padding: 4px 6px; }
+.start-item.pinned .start-item-icon { width: 32px; height: 32px; flex: 0 0 32px; }
+.start-item.pinned .start-item-name { font-weight: 700; }
+.start-item-sub { font-size: 11px; color: var(--muted); }
+.start-item:hover:not(.locked) .start-item-sub { color: #e8eefa; }
+.start-item.locked { padding: 2px 6px; }
+.start-item.locked .start-item-icon { width: 20px; height: 20px; flex: 0 0 20px; }
+.start-sep { height: 1px; margin: 4px 8px; background: linear-gradient(90deg, transparent, #c9c4b4 50%, transparent); }
+.start-side { width: 196px; padding: 6px 4px; }
+.start-side-brand { padding: 0 4px; margin-bottom: 4px; }
+.start-stat { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 3px 6px; border: 0; font-size: 12px; }
+.start-stat b { font-weight: 700; color: var(--side-text); }
+.start-stat span { font-size: 12px; color: var(--side-text); }
+.start-side-sep { height: 1px; margin: 5px 4px; background: var(--side-border); box-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+.start-quick { margin: 0; padding: 0; border: 0; }
+.start-quick > .start-side-sep:first-child { margin-top: 0; }
+.quick-links { margin: 0; }
+.quick-link { padding: 3px 6px; font-size: 12px; gap: 6px; }
+.quick-link .quick-icon, .quick-row .quick-icon { width: 22px; height: 22px; flex: 0 0 22px; }
+.quick-row { padding: 2px 6px; font-size: 12px; color: var(--side-text); }
+.quick-select select { margin-left: auto; font-size: 11.5px; }
+.start-foot { height: 36px; padding: 0 8px; align-items: center; }
+.start-foot-btn span { border-radius: 3px; box-shadow: 0 0 0 1px #fff; }
+.start-foot-btn:hover { background: none; }
+.start-foot-btn:hover span { filter: brightness(1.15); }
+#start-menu .start-head + .start-body { border-top: 2px solid var(--menu-accent); }
+
+/* ------------------------------------------------------------------ tray volume */
+.tray-volume svg { filter: brightness(1.6); }
+.volume-pop {
+  position: absolute; right: 60px; bottom: calc(100% + 4px); width: 90px; padding: 8px 8px 10px; z-index: 8600;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: var(--face); border: 1px solid #716f64; box-shadow: 2px 2px 4px rgba(0, 0, 0, .35); color: var(--text); font-size: 11.5px;
+}
+.volume-title { font-weight: 700; }
+.volume-pop input[type=range] { writing-mode: vertical-lr; direction: rtl; height: 100px; width: 22px; }
+.volume-mute { display: flex; align-items: center; gap: 4px; }
+
+/* ------------------------------------------------------------------ balloon */
+.balloon-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.balloon-icon { width: 16px; height: 16px; flex: 0 0 16px; }
+.balloon-icon svg { width: 100%; height: 100%; }
+.balloon-head .balloon-title { flex: 1; margin: 0; }
+.balloon-close { width: 14px; height: 14px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: none; font-size: 11px; line-height: 11px; color: #333; cursor: pointer; }
+.balloon-close:hover { border-color: #000; }
+.balloon::after { right: var(--tail-right, 40px); }
+
+/* ------------------------------------------------------------------ tooltip and context menu */
+.tooltip { position: fixed; z-index: 9900; max-width: 300px; padding: 2px 5px; background: #ffffe1; color: #000; border: 1px solid #000; font-size: 11px; line-height: 1.3; box-shadow: 2px 2px 2px rgba(0, 0, 0, .35); pointer-events: none; }
+.context-menu { position: fixed; z-index: 9800; min-width: 160px; padding: 2px; background: #fff; border: 1px solid #aca899; box-shadow: 2px 2px 3px rgba(0, 0, 0, .4); display: flex; flex-direction: column; }
+.context-item { height: 20px; padding: 0 18px; border: 0; background: none; text-align: left; font-size: 11.5px; cursor: default; color: var(--text); }
+.context-item.bold { font-weight: 700; }
+.context-item:hover { background: var(--select); color: #fff; }
+.context-sep { height: 1px; margin: 3px 1px; background: #aca899; }
+
+/* ------------------------------------------------------------------ Setup window */
+#setup { background: var(--login-b); }
+.setup-window.window {
+  position: relative; resize: none; border-radius: 8px 8px 0 0; overflow: hidden;
+  width: min(900px, calc(100vw - 40px)); height: min(620px, calc(100vh - 40px));
+  display: flex; flex-direction: column; background: var(--frame);
+}
+.setup-window .title-icon svg { width: 100%; height: 100%; }
+.setup-window .tb-close:disabled { opacity: .55; cursor: default; }
+.setup-body { display: flex; flex-direction: column; background: var(--face); }
+.setup-top { height: 58px; flex: 0 0 58px; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 18px; background: #fff; color: var(--text);
+  border-bottom: 1px solid #aca899; box-shadow: 0 1px 0 #fff; }
+.setup-top-text { flex: 1; }
+.setup-title { font-size: 13px; font-weight: 700; text-shadow: none; color: var(--text); }
+.setup-sub { font-size: 11px; color: var(--muted); opacity: 1; }
+.setup-fwcount { color: var(--text); background: none; padding: 0; margin: 0; font-size: 11px; }
+.setup-logo { width: 44px; height: 44px; }
+.setup-steps { width: 164px; padding: 14px 10px 14px 30px; background: linear-gradient(180deg, var(--title-a), var(--title-c)); color: #fff; border: 0; }
+.setup-steps li { color: color-mix(in srgb, #fff 75%, var(--title-c)); list-style: square; }
+.setup-steps li.current { color: #fff; font-weight: 700; }
+.setup-steps li.current::marker { color: #f8b636; }
+.setup-steps li.done { color: color-mix(in srgb, #fff 85%, var(--title-c)); }
+.setup-foot { height: 44px; flex: 0 0 44px; align-items: center; padding: 0 12px; border-top: 1px solid #aca899; box-shadow: inset 0 1px 0 #fff; gap: 6px; }
+.setup-window.window { box-shadow: 3px 3px 8px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--title-c) 70%, black); }
+/* The vertical volume slider gets a sideways thumb. */
+.volume-pop input[type=range]::-webkit-slider-thumb { transform: rotate(90deg); }

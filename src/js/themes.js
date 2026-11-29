@@ -553,8 +553,8 @@ const LOGOS = {
 const VARS = {
   apricot: {
     '--title-a': '#4d8df0', '--title-b': '#1f5fd0', '--title-c': '#1849a8',
-    '--title-inactive-a': '#a8bde3', '--title-inactive-b': '#7f9bd0',
-    '--frame': '#1c4fb5', '--frame-inactive': '#8aa2d3',
+    '--title-inactive-a': '#7b97dc', '--title-inactive-b': '#8aa4e3',
+    '--frame': '#1c4fb5', '--frame-inactive': '#98a9df',
     '--body': '#f3f1ea', '--face': '#ece9df', '--face-dark': '#c9c4b4', '--text': '#1b1b1b', '--muted': '#6b6759',
     '--accent': '#f08c2a', '--accent-dark': '#b8600f', '--link': '#1f5fd0',
     '--taskbar-a': '#3f7fe8', '--taskbar-b': '#2458c8', '--taskbar-c': '#1b47a6',

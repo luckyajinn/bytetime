@@ -109,6 +109,31 @@ export class WindowManager {
     });
   }
 
+  // Dialogs start centered; the first drag pins them to absolute coordinates.
+  makeDialogDraggable(dlg, handle) {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('.tb-btn')) return;
+      const r = dlg.getBoundingClientRect();
+      const zoom = r.width / dlg.offsetWidth || 1;
+      Object.assign(dlg.style, { position: 'absolute', left: r.left / zoom + 'px', top: r.top / zoom + 'px', margin: '0' });
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const sl = r.left / zoom;
+      const st = r.top / zoom;
+      handle.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        dlg.style.left = Math.max(-dlg.offsetWidth + 60, Math.min(window.innerWidth / zoom - 60, sl + (ev.clientX - sx) / zoom)) + 'px';
+        dlg.style.top = Math.max(0, Math.min(window.innerHeight / zoom - 30, st + (ev.clientY - sy) / zoom)) + 'px';
+      };
+      const up = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+    });
+  }
+
   focus(id) {
     for (const [key, entry] of this.windows) {
       const active = key === id;
@@ -182,9 +207,13 @@ export class WindowManager {
       const msg = dlg.querySelector('.dialog-message');
       if (html) msg.innerHTML = message;
       else msg.textContent = message;
+      // The window behind a dialog shows as inactive until the dialog closes.
+      const prev = [...this.windows.values()].find((e) => e.win.classList.contains('active'));
+      if (prev) prev.win.classList.remove('active');
       const done = (value) => {
         overlay.remove();
         document.removeEventListener('keydown', onKey);
+        if (prev && this.windows.get(prev.app.id) === prev && !prev.minimized && !document.querySelector('.modal-overlay')) this.focus(prev.app.id);
         resolve(value);
       };
       const row = dlg.querySelector('.dialog-buttons');
@@ -202,6 +231,7 @@ export class WindowManager {
       document.addEventListener('keydown', onKey);
       overlay.appendChild(dlg);
       document.body.appendChild(overlay);
+      this.makeDialogDraggable(dlg, dlg.querySelector('.titlebar'));
       row.querySelector('button').focus();
     });
   }

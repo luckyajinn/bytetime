@@ -331,6 +331,97 @@ export const ACHIEVEMENTS = [
       'Strange thing. Some mornings your house looks like it is there, and some mornings it looks like it is also next to mine.',
       'Biscuit walked through the wall yesterday and came back with your fan noise stuck in her fur. I am not asking. Just reporting.',
     ]),
+  // ------------------------------------------------------------ programs that arrive with later OS versions
+  ach('cloudsync_1', 'programs', "Silver Lining", 'Own 1 Cloud Sync.', { owned: ['cloudsync', 1] },
+    DOT, "it is raining bytes", [
+      "A small cloud has been hovering over your roof all morning. It is the only cloud in the sky.",
+      "Biscuit keeps trying to catch the drops. They are made of zeros and ones.",
+    ]),
+  ach('neuralnet_1', 'programs', "It Thinks, Therefore", 'Own 1 Neural Net.', { owned: ['neuralnet', 1] },
+    PIP, "your computer guessed my order", [
+      "Your new Neural Net sent the office a lunch order before we were hungry. It was correct. Even the extra pickles.",
+      "Please tell it we said thank you. It already knows, but still.",
+    ]),
+  ach('datalake_1', 'programs', "Gone Fishing for Bits", 'Own 1 Data Lake.', { owned: ['datalake', 1] },
+    GUS, "Re: Flood warning", [
+      "Your Data Lake has a shoreline now. It shows on the network map in blue.",
+      "No swimming in the packets. Gus.",
+    ]),
+  ach('fractalengine_1', 'programs', "Zoom and Enhance", 'Own 1 Fractal Engine.', { owned: ['fractalengine', 1] },
+    REX, "mine zooms further", [
+      "I also have a Fractal Engine. Mine zooms in one more level than yours. Probably.",
+      "Do not tell Dot.",
+    ]),
+  ach('hologramserver_1', 'programs', "Present, Mostly", 'Own 1 Hologram Server.', { owned: ['hologramserver', 1] },
+    SUP, "About your Hologram Server", [
+      "Our records show you own a Hologram Server. Our records also show you do not. We have filed both.",
+      "Please let us know which one is correct when you have a moment.",
+    ]),
+  ach('satelliteuplink_1', 'programs', "Hello From Orbit", 'Own 1 Satellite Uplink.', { owned: ['satelliteuplink', 1] },
+    DOT, "something waved at me", [
+      "A light in the sky blinked at me last night in a very friendly way. I think it was your satellite.",
+      "I blinked my porch light back. We are friends now.",
+    ]),
+  ach('fusioncore_1', 'programs', "Small Sun, Big Data", 'Own 1 Fusion Core.', { owned: ['fusioncore', 1] },
+    GUS, "Re: Power draw", [
+      "Your Fusion Core makes more power than the whole block uses. The grid sent me a thank you card.",
+      "Keep the lid on. Gus.",
+    ]),
+  ach('swarmbots_1', 'programs', "Busy Little Helpers", 'Own 1 Swarm Bots.', { owned: ['swarmbots', 1] },
+    PIP, "the bots built a cake", [
+      "Your Swarm Bots got bored between packets and built us a seven layer cake. Each layer was one bot wide.",
+      "It was delicious and also a little crunchy.",
+    ]),
+  ach('dysonarray_1', 'programs', "Starlight Spreadsheet", 'Own 1 Dyson Array.', { owned: ['dysonarray', 1] },
+    REX, "I have two stars", [
+      "You wrapped one star in panels? I wrapped two. They are smaller stars, but there are two.",
+      "Do not tell Dot.",
+    ]),
+  ach('wormholerouter_1', 'programs', "Shortcut Through Space", 'Own 1 Wormhole Router.', { owned: ['wormholerouter', 1] },
+    SUP, "Your mail arrived early", [
+      "This email reached you before we wrote it, thanks to your new Wormhole Router. We are still writing it now.",
+      "Please ignore any spelling mistakes we have not made yet.",
+    ]),
+  ach('starforge_1', 'programs', "Hot Off the Anvil", 'Own 1 Star Forge.', { owned: ['starforge', 1] },
+    DOT, "sparkly snow", [
+      "It snowed glitter this morning, but only on your side of the fence.",
+      "Biscuit rolled in it and now she sparkles when she walks. She is very proud.",
+    ]),
+  ach('dreamcompiler_1', 'programs', "Sleep Mode, Upgraded", 'Own 1 Dream Compiler.', { owned: ['dreamcompiler', 1] },
+    PIP, "I dreamed in source code", [
+      "I took a nap near the server room and your Dream Compiler turned my dream into a working app. It is a calendar for cats.",
+      "We are shipping it next month.",
+    ]),
+  ach('galaxycluster_1', 'programs', "A Rack the Size of Space", 'Own 1 Galaxy Cluster.', { owned: ['galaxycluster', 1] },
+    GUS, "Re: Rack space", [
+      "I ran out of rack labels. Your Galaxy Cluster has more servers than the labels have numbers.",
+      "Using letters now. Gus.",
+    ]),
+  ach('entropyreverser_1', 'programs', "Unbroken Eggs", 'Own 1 Entropy Reverser.', { owned: ['entropyreverser', 1] },
+    REX, "my room is cleaner", [
+      "My Entropy Reverser cleaned my whole garage. It put the dust back into the furniture.",
+      "Yours probably cannot do that. Do not tell Dot.",
+    ]),
+  ach('multiversemirror_1', 'programs', "Hello, Other Me", 'Own 1 Multiverse Mirror.', { owned: ['multiversemirror', 1] },
+    SUP, "Many of you wrote in", [
+      "We received the same support ticket from you 4,096 times, each from a slightly different version of you. One of you has a mustache.",
+      "All tickets have been answered. Please share the answers with each other.",
+    ]),
+  ach('realitykernel_1', 'programs', "Root Access to Everything", 'Own 1 Reality Kernel.', { owned: ['realitykernel', 1] },
+    PIP, "please do not reboot it", [
+      "You now own a Reality Kernel. It runs everything, including the office coffee machine and, we think, Tuesdays.",
+      "If you ever need to restart it, please give us a warning first. We would like to finish our snacks.",
+    ]),
+  ach('infiniteloop_1', 'programs', "Round and Round", 'Own 1 Infinite Loop.', { owned: ['infiniteloop', 1] },
+    DOT, "is it still going", [
+      "I heard your new program start up this morning. It is still starting up. It sounds very happy about it.",
+      "Biscuit is chasing her tail in time with it.",
+    ]),
+  ach('bigbyte_1', 'programs', "Where It All Began", 'Own 1 The Big Byte.', { owned: ['bigbyte', 1] },
+    PIP, "you found the first byte", [
+      "Every byte that ever existed came from the Big Byte, and now one lives on your machine. That makes you, technically, the start of everything.",
+      "Thank you for running ByteTime OS all the way to the end. Kulfi was always my favorite. Have a sweet day.",
+    ]),
   ach('all_1', 'programs', 'Full Install', 'Own at least 1 of every program.', { ownedAll: 1 },
     SUP, 'Every program present and accounted for', [
       'You own at least one of every program in the store. The Program Store team gave you a round of applause. It was quiet, but sincere.',

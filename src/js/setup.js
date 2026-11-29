@@ -101,17 +101,21 @@ export function runSetup(root, state, { gained, onChange }) {
           <p class="muted">Programs start ${G.permanentMultiplier(state).toFixed(2)}x faster than on a fresh machine.</p>`;
       }
       root.innerHTML = `
-        <div class="setup-window">
-          <div class="setup-top"><span class="setup-logo" data-logo></span><div><div class="setup-title">ByteTime OS Setup</div>
-            <div class="setup-sub">${gained ? `This reinstall earned you ${gained} Firmware.` : 'Spend your Firmware before you sign in.'}</div></div>
-            <div class="setup-fwcount">Firmware: <b>${state.firmware}</b></div></div>
-          <div class="setup-main">
-            <ol class="setup-steps">${STEPS.map((x, i) => `<li class="${i === step ? 'current' : i < step ? 'done' : ''}">${x.label}</li>`).join('')}</ol>
-            <div class="setup-page">${body}</div>
-          </div>
-          <div class="setup-foot">
-            <button class="btn" data-setup="back" ${step === 0 ? 'disabled' : ''}>&lt; Back</button>
-            ${step < STEPS.length - 1 ? '<button class="btn default" data-setup="next">Next &gt;</button>' : '<button class="btn default" data-setup="finish">Finish</button>'}
+        <div class="window active setup-window">
+          <div class="titlebar"><span class="title-icon" data-logo></span><span class="title-text">ByteTime OS Setup</span>
+            <div class="title-buttons"><button class="tb-btn tb-close" disabled aria-label="Close"><span></span></button></div></div>
+          <div class="window-body setup-body">
+            <div class="setup-top"><div class="setup-top-text"><div class="setup-title">${esc(s.label)}</div>
+              <div class="setup-sub">${gained ? `This reinstall earned you ${gained} Firmware.` : 'Spend your Firmware before you sign in.'} Firmware left: <b class="setup-fwcount">${state.firmware}</b></div></div>
+              <span class="setup-logo" data-logo></span></div>
+            <div class="setup-main">
+              <ol class="setup-steps">${STEPS.map((x, i) => `<li class="${i === step ? 'current' : i < step ? 'done' : ''}">${x.label}</li>`).join('')}</ol>
+              <div class="setup-page">${body}</div>
+            </div>
+            <div class="setup-foot">
+              <button class="btn" data-setup="back" ${step === 0 ? 'disabled' : ''}>&lt; Back</button>
+              ${step < STEPS.length - 1 ? '<button class="btn default" data-setup="next">Next &gt;</button>' : '<button class="btn default" data-setup="finish">Finish</button>'}
+            </div>
           </div>
         </div>`;
       onChange?.();

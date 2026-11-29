@@ -76,6 +76,9 @@ const processor = {
 // ---------------------------------------------------------------- Program Store
 function programVisible(state, i) {
   const p = PROGRAMS[i];
+  if (!G.programAvailable(state, p.id)) return false;
+  // A new version's programs show as soon as that version is reached.
+  if (p.os && p.os === state.osVersion) return true;
   return i === 0 || state.programs[p.id] > 0 || state.lifetime >= p.baseCost * 0.4 || state.programs[PROGRAMS[i - 1].id] > 0;
 }
 

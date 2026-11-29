@@ -62,7 +62,8 @@ the game save.
 2. Reinstall (Firmware app) to trade this install for Firmware, which boosts everything
    for good and buys permanent upgrades.
 3. OS Upgrade (Firmware app) to trade all Firmware for the next ByteTime OS version.
-   Each version multiplies programs and clicks by 3 and has its own theme, wallpaper
+   Each version multiplies programs and clicks by 3, adds two new programs to the
+   Program Store (26 programs in total by Kulfi), and has its own theme, wallpaper
    and logo: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi.
 4. Achievements unlock along the way. Each one sends an email and makes programs 1% faster.
 
@@ -111,6 +112,8 @@ src/js/theme.js         Applies a theme to the shell
 src/js/cosmetics.js     Cosmetics catalog and rules
 src/js/cosmetics-art.js User pictures and extra wallpapers
 src/js/setup.js         The Setup screen after a reinstall, and the cosmetics grid
+src/js/ui-extras.js     Tooltips, the right-click menu
+src/css/components.css  Login, start menu columns, tray volume, balloons, tooltips, Setup window
 src/js/main.js          Boot, login, desktop, start menu, prefs, loop
 ```
 

@@ -7,6 +7,7 @@
   <title>ByteTime</title>
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="css/apps.css">
+  <link rel="stylesheet" href="css/components.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -23,22 +24,26 @@
 
   <!-- Login -->
   <section id="login" class="screen" hidden>
-    <div class="login-glow"></div>
-    <div class="login-card">
-      <div id="login-logo" class="login-logo" data-logo></div>
-      <div class="login-word">ByteTime <span>OS</span></div>
-      <div id="login-version" class="login-version"></div>
-      <button id="login-user" class="login-user">
-        <span id="login-user-icon" class="login-user-icon"></span>
-        <span class="login-user-text">
-          <span class="login-user-name" data-username>User</span>
-          <span class="login-hint">Click to sign in</span>
-        </span>
-      </button>
+    <div class="login-band login-band-top"></div>
+    <div class="login-middle">
+      <div class="login-center">
+        <div id="login-logo" class="login-logo" data-logo></div>
+        <div class="login-word">ByteTime <span>OS</span></div>
+        <div id="login-version" class="login-version"></div>
+        <div class="login-rule"></div>
+        <button id="login-user" class="login-user">
+          <span id="login-user-icon" class="login-user-icon"></span>
+          <span class="login-user-text">
+            <span class="login-user-name" data-username>User</span>
+            <span class="login-hint">Click to sign in</span>
+          </span>
+        </button>
+        <div class="login-choose">Choose your account to sign in.</div>
+      </div>
     </div>
-    <div class="login-bottom">
-      <span class="login-note">Progress saves automatically.</span>
+    <div class="login-band login-band-bottom">
       <button id="login-shutdown" class="login-shutdown"><span id="login-shutdown-icon"></span>Shut down</button>
+      <span class="login-note">Progress saves automatically.</span>
     </div>
   </section>
 
@@ -72,11 +77,17 @@
       <div id="task-list" class="task-list"></div>
       <div class="tray">
         <button id="tray-mail" class="tray-btn tray-mail" hidden><span id="tray-mail-icon"></span><span id="tray-mail-count" class="tray-count"></span></button>
+        <button id="tray-volume" class="tray-btn tray-volume" title="Volume"></button>
         <button id="tray-save" class="tray-btn tray-save" title="Save now"></button>
         <span id="tray-clock" class="tray-clock"></span>
       </div>
+      <div id="volume-pop" class="volume-pop" hidden>
+        <div class="volume-title">Volume</div>
+        <input type="range" id="volume-slider" min="0" max="100" step="5" aria-label="Master volume">
+        <label class="volume-mute"><input type="checkbox" id="volume-mute"> Mute</label>
+      </div>
       <div id="balloon" class="balloon" hidden>
-        <div class="balloon-title"></div>
+        <div class="balloon-head"><span class="balloon-icon"></span><span class="balloon-title"></span><button class="balloon-close" aria-label="Close">x</button></div>
         <div class="balloon-text"></div>
       </div>
     </div>

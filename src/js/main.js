@@ -4,6 +4,7 @@ import { ACHIEVEMENTS, mailDef, isAchievementMail, ACH_MAIL_PREFIX } from './ach
 import { applyTheme, allThemeDefs } from './theme.js';
 import { wallpaperFor, schemeFor, orbFor, avatarFor, soundPackFor, toggleOn } from './cosmetics.js';
 import { runSetup } from './setup.js';
+import { installTooltips, openContextMenu, closeContextMenu } from './ui-extras.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
 import { WindowManager } from './wm.js';
@@ -194,46 +195,68 @@ function openApp(id) {
 }
 
 // ---------------------------------------------------------------- start menu
+// The left column lists apps: the two pinned ones first, then the rest, then locked ones.
+// The right column shows stats and links into Settings.
+const PINNED = { processor: 'Click to make Bytes', store: 'Buy programs' };
+
+function startItem(a, { pinned = false } = {}) {
+  return `<button class="start-item${pinned ? ' pinned' : ''}" data-app="${a.id}">
+    <span class="start-item-icon">${ICONS[a.id]}</span>
+    <span class="start-item-text"><span class="start-item-name">${a.name}</span>
+    ${pinned ? `<span class="start-item-sub">${PINNED[a.id]}</span>` : ''}</span></button>`;
+}
+
 function buildStartMenu() {
-  const list = $('#start-apps');
-  list.innerHTML = APPS.map((a) => {
-    const unlocked = state.apps.includes(a.id);
-    return `<button class="start-item${unlocked ? '' : ' locked'}" data-app="${a.id}" ${unlocked ? '' : 'disabled'}>
-      <span class="start-item-icon">${unlocked ? ICONS[a.id] : ICONS.lock}</span>
-      <span class="start-item-text"><span class="start-item-name">${unlocked ? a.name : 'Locked'}</span>
-      ${unlocked ? '' : `<span class="start-item-hint">${a.hint}</span>`}</span></button>`;
-  }).join('');
+  const unlocked = APPS.filter((a) => state.apps.includes(a.id));
+  const locked = APPS.filter((a) => !state.apps.includes(a.id));
+  const pinned = unlocked.filter((a) => PINNED[a.id]);
+  const rest = unlocked.filter((a) => !PINNED[a.id]);
+  $('#start-apps').innerHTML =
+    pinned.map((a) => startItem(a, { pinned: true })).join('') +
+    '<div class="start-sep"></div>' +
+    rest.map((a) => startItem(a)).join('') +
+    (locked.length
+      ? '<div class="start-sep"></div>' + locked.map((a) => `<button class="start-item locked" data-app="${a.id}" disabled>
+        <span class="start-item-icon">${ICONS.lock}</span><span class="start-item-text"><span class="start-item-name">Locked</span>
+        <span class="start-item-hint">${a.hint}</span></span></button>`).join('')
+      : '');
   $('#start-stats').innerHTML = `
-    <div class="start-stat"><span>Bytes</span><b>${formatBytes(state.bytes)}</b></div>
-    <div class="start-stat"><span>Output</span><b>${formatRate(G.totalRate(state))}</b></div>
-    <div class="start-stat"><span>Firmware</span><b>${state.firmware}</b></div>`;
+    <div class="start-stat"><b>Bytes</b><span>${formatBytes(state.bytes)}</span></div>
+    <div class="start-stat"><b>Output</b><span>${formatRate(G.totalRate(state))}</span></div>
+    <div class="start-stat"><b>Firmware</b><span>${state.firmware}</span></div>`;
   buildQuickSettings();
 }
 
-// Quick settings in the start menu. Changes apply at once and are saved as prefs.
+// Settings links and two quick toggles in the start menu. Volume lives in the tray.
 function buildQuickSettings() {
   const q = $('#start-quick');
   q.innerHTML = `
-    <div class="quick-title">Quick settings</div>
-    <label class="quick-row" title="Master volume"><span class="quick-icon">${ICONS.sound}</span>
-      <input type="range" min="0" max="100" step="5" value="${prefs.sound.master}" data-q="master" aria-label="Master volume"></label>
-    <label class="quick-row"><input type="checkbox" data-q="muted" ${prefs.sound.muted ? 'checked' : ''}> Mute</label>
-    <label class="quick-row"><input type="checkbox" data-q="fullscreen" ${prefs.display.mode === 'fullscreen' ? 'checked' : ''}> Full screen</label>
-    <label class="quick-row quick-select">Quality
+    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account').map(
+      (t) => `<button class="quick-link" data-tab="${t.id}"><span class="quick-icon">${ICONS[t.icon]}</span>${t.label}</button>`
+    ).join('')}</div>
+    <div class="start-side-sep"></div>
+    <label class="quick-row quick-select"><span class="quick-icon">${ICONS.graphics}</span>Quality
       <select data-q="quality">${Object.entries(QUALITIES).map(([k, v]) => `<option value="${k}"${prefs.graphics.quality === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account' && t.id !== 'personalize').map(
-      (t) => `<button class="quick-link" data-tab="${t.id}"><span class="quick-icon">${ICONS[t.icon]}</span>${t.label} settings</button>`
-    ).join('')}</div>`;
+    <label class="quick-row"><input type="checkbox" data-q="fullscreen" ${prefs.display.mode === 'fullscreen' ? 'checked' : ''}> Full screen</label>`;
 }
 
 function onQuickInput(e) {
   const el = e.target.closest('[data-q]');
   if (!el) return;
   const k = el.dataset.q;
-  if (k === 'master') setPref('sound', 'master', Number(el.value));
-  if (k === 'muted') setPref('sound', 'muted', el.checked);
   if (k === 'fullscreen') setPref('display', 'mode', el.checked ? 'fullscreen' : 'windowed');
   if (k === 'quality') setPref('graphics', 'quality', el.value);
+}
+
+// ---------------------------------------------------------------- tray volume popup
+function toggleVolumePop(force) {
+  const pop = $('#volume-pop');
+  const show = force ?? pop.hidden;
+  pop.hidden = !show;
+  if (show) {
+    $('#volume-slider').value = prefs.sound.master;
+    $('#volume-mute').checked = prefs.sound.muted;
+  }
 }
 
 function toggleStartMenu() {
@@ -281,6 +304,14 @@ function nextBalloon() {
     return;
   }
   b.querySelector('.balloon-title').textContent = item.title;
+  const isAch = item.title.toLowerCase().includes('achievement');
+  b.querySelector('.balloon-icon').innerHTML = isAch ? ICONS.achievements : ICONS.info;
+  // Point the tail at the tray icon the news belongs to.
+  const anchor = item.appId === 'mail' || item.appId === 'achievements' ? $('#tray-mail') : $('#tray-save');
+  const bar = $('#taskbar').getBoundingClientRect();
+  const ar = anchor && !anchor.hidden ? anchor.getBoundingClientRect() : null;
+  const right = ar ? bar.right - (ar.left + ar.width / 2) - 12 - 8 : 40;
+  b.style.setProperty('--tail-right', Math.max(8, right) + 'px');
   b.querySelector('.balloon-text').textContent = item.text;
   b.dataset.app = item.appId || '';
   b.dataset.mail = item.mailId || '';
@@ -601,6 +632,30 @@ function wire() {
   $('#shutdown-icon').innerHTML = ICONS.power;
   $('#tray-save').innerHTML = ICONS.disk;
   $('#tray-mail-icon').innerHTML = ICONS.mail;
+  $('#tray-volume').innerHTML = ICONS.sound;
+  $('#tray-volume').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleVolumePop();
+  });
+  $('#volume-pop').addEventListener('click', (e) => e.stopPropagation());
+  $('#volume-slider').addEventListener('input', (e) => setPref('sound', 'master', Number(e.target.value)));
+  $('#volume-mute').addEventListener('change', (e) => setPref('sound', 'muted', e.target.checked));
+  installTooltips();
+  // Right-click menu on the desktop and its icons.
+  $('#desktop').addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.window, .taskbar, .start-menu')) return;
+    e.preventDefault();
+    const icon = e.target.closest('.desk-icon');
+    const items = [];
+    if (icon) items.push({ label: 'Open', bold: true, action: () => openApp(icon.dataset.app) }, 'sep');
+    items.push(
+      { label: 'Refresh', action: () => { $('#desktop-icons').innerHTML = ''; buildDesktopIcons(); updateRecycleIcon(); } },
+      'sep',
+      { label: 'Personalize...', action: () => openSettings('personalize') },
+      { label: 'Display settings...', action: () => openSettings('display') },
+    );
+    openContextMenu(e.clientX, e.clientY, items);
+  });
 
   $('#login-user').addEventListener('click', logIn);
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) document.addEventListener(ev, noteInput, true);
@@ -627,11 +682,17 @@ function wire() {
   $('#start-shutdown').addEventListener('click', shutDown);
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#start-menu')) closeStartMenu();
+    if (!e.target.closest('#volume-pop, #tray-volume')) toggleVolumePop(false);
     if (!e.target.closest('.desk-icon')) document.querySelectorAll('.desk-icon.selected').forEach((n) => n.classList.remove('selected'));
   });
   $('#tray-mail').addEventListener('click', () => openApp('mail'));
   $('#tray-save').addEventListener('click', () => save(true));
-  $('#balloon').addEventListener('click', () => {
+  $('#balloon').addEventListener('click', (e) => {
+    if (e.target.closest('.balloon-close')) {
+      clearTimeout(balloonTimer);
+      nextBalloon();
+      return;
+    }
     const id = $('#balloon').dataset.app;
     const mailId = $('#balloon').dataset.mail;
     clearTimeout(balloonTimer);

@@ -22,7 +22,32 @@ export const PROGRAMS = [
   { id: 'serverrack', name: 'Server Rack', desc: 'Loud, hot, and extremely productive.', baseCost: 3000000, rate: 5500 },
   { id: 'renderfarm', name: 'Render Farm', desc: 'Renders one teapot in very high detail, forever.', baseCost: 45000000, rate: 48000 },
   { id: 'quantumdrive', name: 'Quantum Drive', desc: 'Stores every bit as both 0 and 1. Twice the data.', baseCost: 700000000, rate: 420000 },
+  // Two new programs arrive with each OS version from Baklava on. They continue the
+  // price ladder (x15 cost, x9 output per step) so later versions keep growing.
+  ...[
+    ['cloudsync', 'Cloud Sync', 'Keeps a copy of everything in the sky. The sky is getting full.', 1],
+    ['neuralnet', 'Neural Net', 'Guesses what data you want and makes it early.', 1],
+    ['datalake', 'Data Lake', 'So much data it has tides. Do not swim after eating.', 2],
+    ['fractalengine', 'Fractal Engine', 'Zooms into a byte and finds more bytes inside.', 2],
+    ['hologramserver', 'Hologram Server', 'Serves pages that are not quite there.', 3],
+    ['satelliteuplink', 'Satellite Uplink', 'Beams data in from orbit, with a short delay.', 3],
+    ['fusioncore', 'Fusion Core', 'Smashes small bytes together into big ones.', 4],
+    ['swarmbots', 'Swarm Bots', 'Tiny robots that each carry one bit, very fast.', 4],
+    ['dysonarray', 'Dyson Array', 'Wraps a star in solar panels to run one spreadsheet.', 5],
+    ['wormholerouter', 'Wormhole Router', 'Sends packets before you click send.', 5],
+    ['starforge', 'Star Forge', 'Hammers raw stardust into fresh data.', 6],
+    ['dreamcompiler', 'Dream Compiler', 'Turns your naps into usable files.', 6],
+    ['galaxycluster', 'Galaxy Cluster', 'A server farm where every server is a galaxy.', 7],
+    ['entropyreverser', 'Entropy Reverser', 'Unshuffles the universe, one byte at a time.', 7],
+    ['multiversemirror', 'Multiverse Mirror', 'Borrows bytes from every version of you.', 8],
+    ['realitykernel', 'Reality Kernel', 'The low-level driver that runs everything.', 8],
+    ['infiniteloop', 'Infinite Loop', 'Never ends. Never stops. Never asks why.', 9],
+    ['bigbyte', 'The Big Byte', 'Where all data began, and where it all ends up.', 9],
+  ].map(([id, name, desc, os], k) => ({ id, name, desc, os, baseCost: 700000000 * Math.pow(15, k + 1), rate: 420000 * Math.pow(9, k + 1) })),
 ];
+
+// Programs that exist from the start (used for "own n of every program").
+export const BASE_PROGRAMS = PROGRAMS.filter((p) => !p.os);
 
 // Upgrade effects:
 //   click: multiplies click power
@@ -166,6 +191,13 @@ export const MAILS = [
     'Firmware never goes away. Every point makes your programs faster, and you can spend it on permanent upgrades.',
     'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 16 MB.',
   ] },
+  ...OS_VERSIONS.slice(1).map((v, i) => {
+    const news = PROGRAMS.filter((p) => p.os === i + 1).map((p) => p.name);
+    return { id: `os_programs_${i + 1}`, from: 'Pip (OS Team)', subject: `New in ${v}: ${news.join(' and ')}`, trigger: { osVersion: i + 1 }, body: [
+      `Welcome to ByteTime OS ${v}! This version ships with two new programs in the Program Store: ${news.join(' and ')}.`,
+      'They are expensive, but they are built for the bigger numbers this version can handle. Save up and give them a try.',
+    ] };
+  }),
   { id: 'reinstalled', from: 'Dot (next door)', subject: 'did you just reset everything?', trigger: { reinstalls: 1 }, body: [
     'The fan went quiet for a second, then got louder than ever.',
     'I am starting to think you know what you are doing.',

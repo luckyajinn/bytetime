@@ -25,7 +25,7 @@ function buyStuff() {
   // Programs: best payback first
   for (let guard = 0; guard < 200; guard++) {
     let best = null;
-    for (const p of PROGRAMS) {
+    for (const p of G.availablePrograms(s)) {
       const cost = G.programCost(s, p.id);
       const gain = p.rate * G.programMultiplier(s, p.id);
       const score = cost / gain;

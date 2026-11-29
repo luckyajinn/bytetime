@@ -171,10 +171,22 @@ const PROGRAM_GLYPHS = [
   '<rect x="9" y="9" width="14" height="4" fill="#fff"/><rect x="9" y="14" width="14" height="4" fill="#fff"/><rect x="9" y="19" width="14" height="4" fill="#fff"/>',
 ];
 
+// Glyphs for the later programs (Render Farm onward), reused with new colors.
+const EXTRA_GLYPHS = [
+  '<path d="M16 9l7 4v6l-7 4-7-4v-6z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="2" fill="#fff"/>',
+  '<circle cx="16" cy="16" r="3" fill="#fff"/><ellipse cx="16" cy="16" rx="8" ry="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><ellipse cx="16" cy="16" rx="3.5" ry="8" fill="none" stroke="#fff" stroke-width="1.6"/>',
+  '<path d="M9 20c3-8 11-8 14 0" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 12a4 4 0 0 1 8 0" fill="none" stroke="#fff" stroke-width="2"/>',
+  '<circle cx="11" cy="12" r="2.2" fill="#fff"/><circle cx="21" cy="12" r="2.2" fill="#fff"/><circle cx="16" cy="21" r="2.2" fill="#fff"/><path d="M11 12l10 0-5 9z" fill="none" stroke="#fff" stroke-width="1.4"/>',
+  '<path d="M16 8l2.2 5.5 5.8.4-4.5 3.7 1.5 5.6-5-3.1-5 3.1 1.5-5.6-4.5-3.7 5.8-.4z" fill="#fff"/>',
+  '<path d="M10 16a6 6 0 1 1 6 6" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M16 22l-3-2.5 3-2.5" fill="none" stroke="#fff" stroke-width="2"/>',
+];
+
 export function programIcon(i) {
+  const color = i < PROGRAM_COLORS.length ? PROGRAM_COLORS[i] : `hsl(${(i * 47) % 360} 58% 46%)`;
+  const glyph = i < PROGRAM_GLYPHS.length ? PROGRAM_GLYPHS[i] : EXTRA_GLYPHS[(i - PROGRAM_GLYPHS.length) % EXTRA_GLYPHS.length];
   return svg(
-    `<rect x="4" y="4" width="24" height="24" rx="5" fill="${PROGRAM_COLORS[i]}" stroke="rgba(0,0,0,.35)"/>
-     <rect x="5" y="5" width="22" height="9" rx="4" fill="rgba(255,255,255,.22)"/>${PROGRAM_GLYPHS[i]}`
+    `<rect x="4" y="4" width="24" height="24" rx="5" fill="${color}" stroke="rgba(0,0,0,.35)"/>
+     <rect x="5" y="5" width="22" height="9" rx="4" fill="rgba(255,255,255,.22)"/>${glyph}`
   );
 }
 
