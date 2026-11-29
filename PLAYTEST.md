@@ -17,6 +17,15 @@
    ```
    npm run dist
    ```
+   If `npm run dist` fails with "Cannot create symbolic link : A required privilege is
+   not held by the client", turn on Developer Mode (Settings, System, For developers)
+   or run PowerShell as administrator once, then run `npm run dist` again. The build
+   unpacks a small signing and icon tool kit that contains symbolic links, which Windows
+   only allows in those two cases. After one good run the kit stays cached. To clear a
+   half-unpacked copy first:
+   ```
+   Remove-Item -Recurse -Force "$env:LOCALAPPDATA\electron-builder\Cache\winCodeSign"
+   ```
    The full test suite (`npm test`) runs before every push in the Linux cloud setup; it
    needs Playwright and a Linux display tool, so it is not meant for Windows.
    For a later build, `git pull` in the same folder, then `npm ci` and `npm run dist`.
