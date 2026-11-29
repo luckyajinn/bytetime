@@ -145,16 +145,20 @@ const settings = {
     this.show(body, ctx, this.tab);
   },
   show(body, ctx, tabId) {
+    const page = $(body, '[data-k=page]');
+    // Redrawing the same tab (after equipping an item) keeps the scroll position.
+    const keep = this.tab === tabId && page.innerHTML ? page.scrollTop : 0;
     this.tab = tabId;
     body.querySelectorAll('.set-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tabId));
     const tab = SETTINGS_TABS.find((t) => t.id === tabId);
-    const page = $(body, '[data-k=page]');
     if (tab.id === 'personalize') {
       page.innerHTML = `<p class="muted small">Use anything you own. New cosmetics are bought with Firmware in Setup, which runs every time you reinstall.</p>${cosmeticsGridHtml(ctx.state, 'equip')}`;
+      page.scrollTop = keep;
       return;
     }
     page.innerHTML = tab.id === 'account' ? accountTab(ctx) : `<fieldset><legend>${tab.label}</legend>${tab.fields.map((f) => renderField(ctx, f)).join('')}</fieldset>`;
     if (tab.id === 'account') this.wireAccount(page, ctx);
+    page.scrollTop = keep;
   },
   // One set of listeners for the page, whichever tab is showing.
   wireFields(page, ctx) {

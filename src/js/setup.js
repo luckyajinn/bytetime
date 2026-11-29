@@ -73,7 +73,7 @@ function firmwareListHtml(state) {
     const cost = G.fwNextCost(state, u.id);
     return `<div class="setup-fw"><div class="setup-fw-main"><b>${esc(u.name)}</b> <span class="setup-level">${lvl}/${u.cost.length}</span>
       <div class="muted small">${esc(u.desc)}</div></div>
-      ${cost === null ? '<span class="setup-maxed">Maxed</span>' : `<button class="btn" data-setup-fw="${u.id}" ${state.firmware < cost ? 'disabled' : ''}>${cost} FW</button>`}</div>`;
+      ${cost === null ? '<span class="setup-maxed">Maxed</span>' : `<button class="btn" data-setup-fw="${u.id}" ${state.firmware < cost ? 'disabled' : ''}>Buy (${cost} FW)</button>`}</div>`;
   }).join('');
 }
 
@@ -87,9 +87,13 @@ const STEPS = [
 // onChange is called after any purchase so the desktop look can update.
 export function runSetup(root, state, { gained, onChange }) {
   let step = 0;
+  let shownStep = -1;
   return new Promise((resolve) => {
     const render = () => {
       const s = STEPS[step];
+      // A purchase rebuilds the page: keep the scroll position when the step is the same.
+      const scrollers = ['.setup-page', '.setup-main', '.setup-body'];
+      const kept = shownStep === step ? scrollers.map((sel) => root.querySelector(sel)?.scrollTop || 0) : null;
       let body = '';
       if (s.id === 'fw') {
         body = `<h2>Firmware upgrades</h2><p class="muted">These last until your next OS Upgrade and make every install stronger.</p>
@@ -119,6 +123,8 @@ export function runSetup(root, state, { gained, onChange }) {
             </div>
           </div>
         </div>`;
+      if (kept) scrollers.forEach((sel, i) => { const n = root.querySelector(sel); if (n) n.scrollTop = kept[i]; });
+      shownStep = step;
       onChange?.();
     };
     root.onclick = (e) => {

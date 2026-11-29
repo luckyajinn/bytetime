@@ -148,6 +148,42 @@ async function closeDialogs(page) {
   check((await page.textContent('.modal-overlay .dialog-message')).includes('missed click'), 'the result names the missed clicks');
   await closeDialogs(page);
 
+  // ---------------------------------------------------------------- Setup keeps its scroll position
+  await S(page, () => {
+    const s = window.__bytetime.state;
+    if (!s.apps.includes('firmware')) s.apps.push('firmware');
+    s.firmware = 60;
+    s.firmwareTotal = 60;
+    s.lifetime = 40 * 1024 * 1024;
+  });
+  await closeDialogs(page);
+  await page.click('#start-button');
+  await page.click('.start-item[data-app=firmware]');
+  await page.waitForSelector('.window[data-app=firmware] [data-k=reinstall]:not([disabled])');
+  await page.click('.window[data-app=firmware] [data-k=reinstall]');
+  await page.click('.modal-overlay .btn[data-i="0"]');
+  await page.waitForSelector('#setup:not([hidden]) [data-setup=next]', { timeout: 15000 });
+  await page.click('[data-setup=next]');
+  await page.waitForSelector('.setup-page [data-cz]');
+  const kept = await S(page, async () => {
+    const pageEl = document.querySelector('.setup-page');
+    pageEl.scrollTop = Math.min(320, pageEl.scrollHeight - pageEl.clientHeight);
+    const before = pageEl.scrollTop;
+    const top = pageEl.getBoundingClientRect().top;
+    const btn = [...pageEl.querySelectorAll('[data-cz]:not([disabled])')].find((b) => b.getBoundingClientRect().top > top + 20 && !b.classList.contains('on'));
+    btn.click();
+    await new Promise((r) => setTimeout(r, 100));
+    return { before, after: document.querySelector('.setup-page').scrollTop };
+  });
+  check(kept.before > 0 && Math.abs(kept.after - kept.before) <= 2, `buying in Setup keeps the scroll position (${kept.before} then ${kept.after})`);
+  await page.click('[data-setup=back]');
+  await page.waitForSelector('.setup-page [data-setup-fw]');
+  check((await page.textContent('.setup-page [data-setup-fw]')).startsWith('Buy ('), 'Setup Firmware buttons read Buy (N FW) too');
+  await page.click('[data-setup=next]');
+  await page.click('[data-setup=next]');
+  await page.click('[data-setup=finish]');
+  await page.waitForSelector('#login:not([hidden])');
+
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();
   server.close();

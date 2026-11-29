@@ -259,6 +259,9 @@ async function tab(page, id) {
     s.history.push({ t: Date.now(), p: Math.round(s.playTime), r: 0.2, l: 1 });
     s.playTime += 30;
   });
+  // Owning a program unlocks Control Center; its dialog must not sit over the window.
+  await fresh.waitForTimeout(400);
+  await answerDialogs(fresh);
   await tab(fresh, 'output');
   await fresh.waitForTimeout(1100);
   check(await fresh.isVisible(`${WIN} [data-k=outChart] .pm-line`), 'one sample plus now draws a line');
