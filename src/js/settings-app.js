@@ -83,6 +83,9 @@ function accountTab(ctx) {
       <textarea data-k="text" rows="3" spellcheck="false" placeholder="Export a save here, or paste one to import."></textarea>
       <div class="field-row"><button class="btn" data-k="export">Export</button><button class="btn" data-k="import">Import</button></div>
     </fieldset>
+    <fieldset><legend>Steam</legend>
+      <div class="muted" data-k="steam">Checking...</div>
+    </fieldset>
     <fieldset class="danger"><legend>Reset</legend>
       <div class="field-row"><button class="btn" data-k="resetprefs">Restore default settings</button>
         <button class="btn" data-k="reset">Erase all progress...</button></div>
@@ -177,6 +180,14 @@ const settings = {
       ctx.shell.notify('Settings restored', 'Display, graphics, sound and gameplay options are back to their defaults.');
     });
     $(page, '[data-k=reset]').addEventListener('click', () => ctx.shell.hardReset());
+    const steamLine = $(page, '[data-k=steam]');
+    const host = window.bytetimeHost;
+    if (!host?.steamStatus) steamLine.textContent = 'Steam features need the desktop app.';
+    else host.steamStatus().then((st) => {
+      steamLine.textContent = st.enabled
+        ? `Connected${st.name ? ' as ' + st.name : ''}. Achievements unlock on Steam too, and saves sync with Steam Cloud.`
+        : `Not connected (${st.reason}). The game works the same; Steam achievements catch up next time Steam is running.`;
+    }).catch(() => (steamLine.textContent = 'Not connected.'));
   },
   // Called when a setting changes somewhere else, such as the start menu.
   refresh(body, ctx) {

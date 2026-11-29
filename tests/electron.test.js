@@ -20,7 +20,7 @@ async function launch() {
   const app = await electron.launch({
     executablePath: require(path.join(APP, 'node_modules', 'electron')),
     args: [APP, '--no-sandbox'],
-    env: { ...process.env, BYTETIME_DEBUG: '1', BYTETIME_USER_DATA: userData },
+    env: { ...process.env, BYTETIME_DEBUG: '1', BYTETIME_USER_DATA: userData, BYTETIME_STEAM_APPID: '480' },
   });
   const page = await app.firstWindow();
   const errors = [];
@@ -39,6 +39,8 @@ async function launch() {
   check((await page.evaluate(() => window.__bytetime.storageKind)) === 'file', 'Electron build saves to a file');
   check((await page.evaluate(() => typeof window.require)) === 'undefined', 'renderer has no Node access');
   check((await page.evaluate(() => window.__bytetime.loadSource)) === 'none', 'first run starts with no save');
+  const steamSt = await page.evaluate(() => window.bytetimeHost.steamStatus());
+  check(steamSt.enabled === false && steamSt.reason === 'Steam is not running', `the real Steam library loads and the game carries on without a Steam client (${steamSt.reason})`);
   await page.click('#login-user');
   await page.waitForSelector('.window[data-app=processor]');
   for (let i = 0; i < 12; i++) await page.click('[data-k=process]');

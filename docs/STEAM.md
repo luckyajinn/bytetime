@@ -1,0 +1,94 @@
+# Putting ByteTime on Steam
+
+This is the checklist for the parts that happen in Steamworks. The code side is done:
+the game unlocks Steam achievements, works with the Steam overlay, and keeps its save
+in a folder that Steam Cloud can sync. Without Steam, the game runs the same.
+
+## 1. Steamworks account and App ID (owner)
+
+1. Sign up as a Steamworks partner at partner.steamgames.com and pay the app fee.
+2. Create the app. Steam gives it an App ID (a number).
+3. Fill in the tax, bank and identity steps. Steam will not let you release until they are done.
+
+## 2. Test on your own PC
+
+1. Install Steam and sign in.
+2. In the project folder, create a file named `steam_appid.txt` that holds only your App ID.
+   Before you have one, you can use `480` (Valve's public test app) to check that the
+   overlay and the connection work. This file is git ignored and is never shipped.
+3. Run `npm install`, then `npm start`.
+4. In the game: Settings, Account, Steam should say "Connected as <your Steam name>".
+   Press Shift+Tab to see the Steam overlay.
+
+Achievements only show up on Steam once they exist in Steamworks (step 3) and you use
+your real App ID.
+
+## 3. Achievements
+
+All files are in `steam/`:
+
+- `steam/achievements.csv` and `steam/achievements.json`: API name, display name,
+  description, hidden flag and icon file names for every achievement.
+- `steam/achievements/`: a 256x256 JPG icon per achievement, plus a gray `_locked` one.
+
+In Steamworks: App Admin, Stats and Achievements, Achievements. Add each row with the
+same API name (for example `BYTES_1KB`). The game sends exactly these names. Mark the
+hidden ones as hidden. Upload both icons. Then publish the changes (App Admin, Publish).
+
+The game also catches up: when Steam is connected, it sends every achievement the save
+already holds, so progress made offline or before Steam was set up is not lost.
+
+## 4. Steam Cloud
+
+The save is a single JSON file (plus up to 3 backups) in the user data folder. Device
+settings such as resolution live in a separate `prefs.json` outside that folder on
+purpose, so they are not synced between PCs.
+
+In Steamworks: App Admin, Steam Cloud.
+
+1. Turn Steam Cloud on. Byte quota per user: 10 MB. Number of files per user: 20.
+2. Add an Auto-Cloud root path:
+   - Root: `WinAppDataRoaming`
+   - Subdirectory: `ByteTime/saves`
+   - Pattern: `*.json`
+   - OS: Windows
+   - Recursive: no
+3. Publish.
+
+## 5. Build and upload
+
+On a Windows PC:
+
+1. `npm ci`
+2. `npm run dist`. This makes `dist/win-unpacked/` with `ByteTime.exe`, the app icon
+   and the Steam library (`steam_api64.dll`) in place.
+3. Run `dist/win-unpacked/ByteTime.exe` once to check it starts.
+
+Upload with SteamPipe (SteamCMD, from the Steamworks SDK):
+
+1. Copy `docs/steampipe/app_build.vdf` and `docs/steampipe/depot_build.vdf` next to
+   SteamCMD and replace `YOUR_APP_ID` and `YOUR_DEPOT_ID` (Steamworks shows the depot ID
+   under SteamPipe, Depots; it is usually the App ID plus 1).
+2. Set `ContentRoot` to the full path of `dist/win-unpacked`.
+3. Run `steamcmd +login <your build account> +run_app_build app_build.vdf +quit`.
+4. In Steamworks: SteamPipe, Builds. Set the new build live on a branch (start with a
+   private beta branch).
+5. App Admin, Installation, General: add a launch option with Executable `ByteTime.exe`,
+   OS Windows. Publish.
+
+## 6. Store page
+
+- Capsule images and the library art: `steam/store/`
+- Screenshots: `steam/screenshots/`
+- Draft text (short description, about this game, features, tags): `steam/store-text.md`
+- Sizes used and where they came from: `steam/README-assets.md`
+
+Regenerate all of them with `node tests/steam-assets.js` after visual changes.
+
+## 7. Only the owner can do these
+
+- A trademark check on the name "ByteTime" before the store page goes public.
+- Price, release date, and regional pricing.
+- The content rating questionnaire.
+- Steam's review of the store page and the build (allow a few days for each).
+- Deciding which branch is live.

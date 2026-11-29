@@ -4,6 +4,7 @@
 const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { initSteam, registerSteamIpc } = require('./steam-main');
 
 app.setName('ByteTime');
 // Tests point this at a temp folder so they never touch real saves.
@@ -167,5 +168,13 @@ function createWindow() {
 }
 
 Menu.setApplicationMenu(null);
-app.whenReady().then(createWindow);
+registerSteamIpc(ipcMain);
+app.whenReady().then(() => {
+  const steam = initSteam({ packaged: app.isPackaged });
+  if (steam.restart) {
+    app.quit();
+    return;
+  }
+  createWindow();
+});
 app.on('window-all-closed', () => app.quit());

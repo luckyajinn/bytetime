@@ -1,0 +1,928 @@
+// Steam store and Steamworks assets for ByteTime.
+// Regenerates everything under steam/:
+//   steam/store/          store capsules and library art (PNG, exact sizes)
+//   steam/screenshots/    1920x1080 gameplay screenshots (PNG)
+//   steam/achievements/   256x256 achievement icons, unlocked and locked (JPG)
+//   steam/achievements.json and steam/achievements.csv
+//   steam/store-text.md and steam/README-assets.md
+// Run: node tests/steam-assets.js            (everything)
+//      node tests/steam-assets.js icons store (only some parts: data, icons, store, screens, text)
+// Screenshots use the game's own 150% UI scale on a 1920x1080 screen by default.
+// Pass --ui-scale=100 (or 125) to change it. The PNG is always 1920x1080.
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { chromium } = require('playwright');
+const { serve } = require('./helpers');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = path.join(ROOT, 'src');
+const OUT = path.join(ROOT, 'steam');
+const DIRS = {
+  store: path.join(OUT, 'store'),
+  screens: path.join(OUT, 'screenshots'),
+  icons: path.join(OUT, 'achievements'),
+};
+
+const args = process.argv.slice(2);
+const flag = (name, def) => {
+  const a = args.find((x) => x.startsWith(`--${name}=`));
+  return a ? a.split('=')[1] : def;
+};
+const PARTS = args.filter((a) => !a.startsWith('--'));
+const want = (p) => PARTS.length === 0 || PARTS.includes(p);
+const UI_SCALE = Number(flag('ui-scale', 150)) / 100;
+
+// A fixed clock so screenshots show the same time and dates every run.
+const FIXED = new Date(2026, 2, 14, 15, 25, 0).getTime();
+const DAY = 86400000;
+
+// Store and library asset sizes. Valve's docs could not be fetched when this was made
+// (see steam/README-assets.md), so these are the sizes given in the asset brief.
+const CAPSULES = {
+  header_capsule: [920, 430],
+  small_capsule: [462, 174],
+  main_capsule: [1232, 706],
+  vertical_capsule: [748, 896],
+  page_background: [1438, 810],
+  library_capsule: [600, 900],
+  library_header: [920, 430],
+  library_hero: [3840, 1240],
+  library_logo: [1280, 720],
+};
+
+const imp = (rel) => import(pathToFileURL(path.join(SRC, 'js', rel)).href);
+
+// ---------------------------------------------------------------- achievements.json and .csv
+function apiName(id) {
+  return id.toUpperCase();
+}
+
+function writeAchievementData(ACHIEVEMENTS) {
+  const rows = ACHIEVEMENTS.map((a) => ({
+    apiName: apiName(a.id),
+    displayName: a.name,
+    description: a.desc,
+    hidden: !!a.hidden,
+    icon: `achievements/${a.id}.jpg`,
+    iconLocked: `achievements/${a.id}_locked.jpg`,
+  }));
+  const names = new Set(rows.map((r) => r.apiName));
+  if (names.size !== rows.length) throw new Error('duplicate achievement API names');
+  for (const r of rows) {
+    if (!/^[A-Z0-9_]+$/.test(r.apiName)) throw new Error(`bad API name ${r.apiName}`);
+    if (/[\u2013\u2014]/.test(r.displayName + r.description)) throw new Error(`dash in ${r.apiName}`);
+  }
+  fs.writeFileSync(path.join(OUT, 'achievements.json'), JSON.stringify(rows, null, 2) + '\n');
+  const cols = ['apiName', 'displayName', 'description', 'hidden', 'icon', 'iconLocked'];
+  const cell = (v) => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n') + '\n';
+  fs.writeFileSync(path.join(OUT, 'achievements.csv'), csv);
+  console.log(`wrote steam/achievements.json and steam/achievements.csv (${rows.length} achievements)`);
+}
+
+// ---------------------------------------------------------------- a server for src/ plus generated pages
+// Generated pages are served from /__steam/ so they can load the game's own CSS, fonts and modules.
+const PAGES = new Map();
+
+async function newContext(browser, opts) {
+  const ctx = await browser.newContext(opts);
+  await ctx.route('**/__steam/**', (route) => {
+    const name = new URL(route.request().url()).pathname.replace('/__steam/', '');
+    if (!PAGES.has(name)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: 'text/html', body: PAGES.get(name) });
+  });
+  return ctx;
+}
+
+const HEAD = `<meta charset="utf-8">
+<link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/apps.css">
+<link rel="stylesheet" href="/css/components.css">`;
+
+// ---------------------------------------------------------------- achievement icons
+const CAT_TINT = {
+  bytes: ['#8fc0ff', '#2f6fd6', '#123a86'],
+  rate: ['#9be6a6', '#2c9a42', '#0f4f1e'],
+  clicks: ['#ffcf98', '#e07a1c', '#7a3a06'],
+  programs: ['#cdb6ff', '#7a4ee6', '#341684'],
+  upgrades: ['#ffaccb', '#cc2f68', '#6a0c30'],
+  prestige: ['#ffe39a', '#d39a12', '#6a4600'],
+  apps: ['#9fe8f2', '#1597ad', '#064450'],
+  secret: ['#b9c0ca', '#4c5561', '#16191e'],
+};
+
+// Short label for the ribbon under the medal, from the achievement's condition.
+function unitLabel(n) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+  return `${Math.round(n)} ${units[i]}`;
+}
+function countLabel(n) {
+  if (n >= 1000) return (n / 1000).toString().replace(/\.0$/, '') + 'K';
+  return String(n);
+}
+function tierLabel(a) {
+  const c = a.cond;
+  if (c.totalLifetime !== undefined) return unitLabel(c.totalLifetime);
+  if (c.lifetime !== undefined) return unitLabel(c.lifetime);
+  if (c.clickBytes !== undefined) return unitLabel(c.clickBytes);
+  if (c.rate !== undefined) return unitLabel(c.rate) + '/s';
+  if (c.clicks !== undefined) return countLabel(c.clicks);
+  if (c.owned) return c.owned[1] > 1 ? 'x' + c.owned[1] : '';
+  if (c.ownedAll !== undefined) return c.ownedAll > 1 ? `ALL x${c.ownedAll}` : 'ALL';
+  if (c.ownedTotal !== undefined) return String(c.ownedTotal);
+  if (c.upgrades !== undefined) return String(c.upgrades);
+  if (c.reinstalls !== undefined) return 'x' + c.reinstalls;
+  if (c.firmwareTotal !== undefined) return countLabel(c.firmwareTotal) + ' FW';
+  if (c.playTime !== undefined) return c.playTime / 3600 + 'h';
+  for (const k of ['junkDeleted', 'defragRuns', 'bestDefrag', 'mailRead', 'achievements']) if (c[k] !== undefined) return countLabel(c[k]);
+  return '';
+}
+
+// Small original glyphs for things the game has no icon for.
+const GLYPHS = {
+  cursor: '<svg viewBox="0 0 32 32"><path d="M9 4v21l5.5-5 3.8 8.5 3.6-1.6-3.8-8.4 7.4-.5z" fill="#fff" stroke="#1b1b1b" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  clock: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#fff" stroke="#2c4f8f" stroke-width="2"/><path d="M16 16V9M16 16l5 3" stroke="#2c4f8f" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="1.6" fill="#2c4f8f"/></svg>',
+  moon: '<svg viewBox="0 0 32 32"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z" fill="#ffe08a" stroke="#8a6200" stroke-width="1.4"/><circle cx="8" cy="8" r="1.4" fill="#9fb7e6"/><circle cx="26" cy="6" r="1" fill="#9fb7e6"/></svg>',
+  refresh: '<svg viewBox="0 0 32 32"><path d="M25 12a10 10 0 0 0-18-2M7 20a10 10 0 0 0 18 2" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round"/><path d="M5 5v6h6M27 27v-6h-6" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  windows: '<svg viewBox="0 0 32 32"><rect x="3" y="4" width="16" height="12" rx="1.5" fill="#9fb7e6" stroke="#1c3f86"/><rect x="3" y="4" width="16" height="3" fill="#2f6fd6"/><rect x="8" y="10" width="16" height="12" rx="1.5" fill="#c9dcf2" stroke="#1c3f86"/><rect x="8" y="10" width="16" height="3" fill="#2f6fd6"/><rect x="13" y="16" width="16" height="12" rx="1.5" fill="#fff" stroke="#1c3f86"/><rect x="13" y="16" width="16" height="3" fill="#2f6fd6"/></svg>',
+  zero: '<svg viewBox="0 0 32 32"><text x="16" y="23" font-size="20" text-anchor="middle" font-family="Noto Sans, sans-serif" font-weight="700" fill="#e03131">0 B</text></svg>',
+  stopwatch: '<svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="11" fill="#fff" stroke="#9c3a06" stroke-width="2"/><rect x="13" y="2" width="6" height="4" rx="1" fill="#e8590c"/><path d="M16 18l5-6" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round"/></svg>',
+};
+
+// Which small picture sits in the corner chip of each icon.
+function chipFor(a, PROGRAMS, THEMES) {
+  const c = a.cond;
+  if (a.cat === 'secret') {
+    return {
+      rename: 'icon:account', mute: 'icon:sound', lowQuality: 'icon:graphics', fullBin: 'icon:recycleFull', nightOwl: 'glyph:moon',
+      speedReinstall: 'glyph:stopwatch', noClickInstall: 'glyph:cursor', shutdown: 'icon:power', manyWindows: 'glyph:windows',
+      readAllMail: 'icon:mail', clickLogo: 'logo:0', zeroBytes: 'glyph:zero',
+    }[c.event] || 'icon:lock';
+  }
+  if (c.owned) return 'program:' + PROGRAMS.findIndex((p) => p.id === c.owned[0]);
+  if (c.osVersion !== undefined) return 'logo:' + c.osVersion;
+  if (c.ownedAll !== undefined || c.ownedTotal !== undefined) return 'icon:store';
+  if (c.clicks !== undefined || c.clickBytes !== undefined) return 'glyph:cursor';
+  if (c.totalLifetime !== undefined || c.lifetime !== undefined) return 'icon:disk';
+  if (c.rate !== undefined) return 'icon:taskmgr';
+  if (c.upgrades !== undefined) return 'icon:control';
+  if (c.reinstalls !== undefined) return 'glyph:refresh';
+  if (c.firmwareTotal !== undefined) return 'icon:firmware';
+  if (c.junkDeleted !== undefined) return 'icon:recycleFull';
+  if (c.defragRuns !== undefined || c.bestDefrag !== undefined) return 'icon:defrag';
+  if (c.playTime !== undefined) return 'glyph:clock';
+  if (c.mailRead !== undefined) return 'icon:mail';
+  if (c.achievements !== undefined) return 'icon:achievements';
+  return 'icon:info';
+}
+
+function iconPage() {
+  return `<!doctype html><html><head>${HEAD}
+<style>
+  html, body { margin: 0; background: #000; }
+  .ic { width: 256px; height: 256px; position: relative; overflow: hidden; }
+  .ic-bg { position: absolute; inset: 0; }
+  .ic-rays { position: absolute; inset: -40px; opacity: .16;
+    background: repeating-conic-gradient(from 0deg at 50% 46%, #fff 0deg 7deg, transparent 7deg 22.5deg); }
+  .ic-gloss { position: absolute; left: -30px; right: -30px; top: -150px; height: 260px; border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.04)); }
+  .ic-frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 4px rgba(255,255,255,.28), inset 0 0 26px rgba(0,0,0,.45); }
+  .ic-medal { position: absolute; left: 7px; top: -2px; width: 242px; height: 242px; filter: drop-shadow(0 7px 7px rgba(0,0,0,.45)); }
+  .ic-medal svg { width: 100%; height: 100%; display: block; }
+  .ic-ribbon { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap;
+    padding: 2px 16px 4px; border-radius: 10px; font: 700 34px/1.15 'Noto Sans', sans-serif; letter-spacing: .5px; color: #fff;
+    background: linear-gradient(180deg, var(--r1), var(--r2)); border: 3px solid #fff;
+    box-shadow: 0 4px 8px rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .ic-chip { position: absolute; right: 8px; top: 8px; width: 88px; height: 88px; border-radius: 20px; padding: 9px; box-sizing: border-box;
+    background: linear-gradient(180deg, #ffffff, #dfe6f0); border: 3px solid rgba(255,255,255,.9);
+    box-shadow: 0 4px 9px rgba(0,0,0,.45), inset 0 -3px 0 rgba(0,0,0,.08); }
+  .ic-chip svg { width: 100%; height: 100%; display: block; }
+  .locked .ic-chip, .locked .ic-ribbon { filter: grayscale(1) brightness(.92); }
+  .locked .ic-rays { opacity: .07; }
+</style></head><body>
+<div id="ic" class="ic"><div class="ic-bg"></div><div class="ic-rays"></div><div class="ic-gloss"></div>
+  <div class="ic-medal"></div><div class="ic-ribbon"></div><div class="ic-chip"></div><div class="ic-frame"></div></div>
+<script type="module">
+  import { ICONS, badgeIcon, programIcon, installIconDefs } from '/js/icons.js';
+  import { THEMES } from '/js/themes.js';
+  import { allThemeDefs } from '/js/theme.js';
+  installIconDefs(allThemeDefs());
+  const GLYPHS = ${JSON.stringify(GLYPHS)};
+  const pic = (key) => {
+    const [kind, v] = key.split(':');
+    if (kind === 'icon') return ICONS[v];
+    if (kind === 'glyph') return GLYPHS[v];
+    if (kind === 'logo') return THEMES[Number(v)].logo;
+    if (kind === 'program') return programIcon(Number(v));
+    return '';
+  };
+  window.draw = ({ cat, unlocked, hidden, chip, ribbon, tint }) => {
+    const ic = document.getElementById('ic');
+    ic.className = 'ic' + (unlocked ? '' : ' locked');
+    const [a, b, c] = unlocked ? tint : ['#c4c8ce', '#7d838c', '#3a3e44'];
+    ic.querySelector('.ic-bg').style.background = 'radial-gradient(circle at 50% 44%, ' + a + ' 0%, ' + b + ' 48%, ' + c + ' 100%)';
+    ic.style.setProperty('--r1', unlocked ? b : '#9aa0a8');
+    ic.style.setProperty('--r2', unlocked ? c : '#5c626a');
+    ic.querySelector('.ic-medal').innerHTML = badgeIcon(cat, unlocked, hidden);
+    const showDetail = unlocked || !hidden;
+    const rb = ic.querySelector('.ic-ribbon');
+    rb.textContent = ribbon;
+    rb.hidden = !showDetail || !ribbon;
+    const ch = ic.querySelector('.ic-chip');
+    ch.innerHTML = showDetail ? pic(chip) : '';
+    ch.hidden = !showDetail;
+  };
+  document.body.dataset.ready = '1';
+</script></body></html>`;
+}
+
+async function makeAchievementIcons(browser, base, ACHIEVEMENTS, PROGRAMS, THEMES) {
+  fs.mkdirSync(DIRS.icons, { recursive: true });
+  PAGES.set('icon.html', iconPage());
+  const ctx = await newContext(browser, { viewport: { width: 256, height: 256 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await page.goto(`${base}/__steam/icon.html`);
+  await page.waitForSelector('body[data-ready="1"]');
+  await page.evaluate(() => document.fonts.ready);
+  const keep = new Set();
+  for (const a of ACHIEVEMENTS) {
+    const spec = { cat: a.cat, hidden: !!a.hidden, chip: chipFor(a, PROGRAMS, THEMES), ribbon: tierLabel(a), tint: CAT_TINT[a.cat] || CAT_TINT.bytes };
+    for (const unlocked of [true, false]) {
+      await page.evaluate((s) => window.draw(s), { ...spec, unlocked });
+      const file = `${a.id}${unlocked ? '' : '_locked'}.jpg`;
+      keep.add(file);
+      await page.locator('#ic').screenshot({ path: path.join(DIRS.icons, file), type: 'jpeg', quality: 92 });
+    }
+  }
+  for (const f of fs.readdirSync(DIRS.icons)) if (!keep.has(f)) fs.unlinkSync(path.join(DIRS.icons, f));
+  await ctx.close();
+  console.log(`wrote ${keep.size} achievement icons to steam/achievements/`);
+}
+
+// ---------------------------------------------------------------- saves for the screenshots and capsules
+// Builds a believable save with the game's own rules: achievements, apps and mail
+// unlock from the numbers, exactly as they would in play.
+function buildSave(K, o) {
+  const { G, ACHIEVEMENTS, UPGRADES } = K;
+  const s = G.newState();
+  s.settings.userName = 'Alex';
+  s.osVersion = o.os || 0;
+  s.osUpgrades = s.osVersion;
+  Object.assign(s.programs, o.programs || {});
+  s.lifetime = o.lifetime;
+  s.bytes = o.bytes ?? o.lifetime * 0.3;
+  s.totalLifetime = o.total ?? o.lifetime * 4;
+  s.clicks = o.clicks ?? 4200;
+  s.clicksInstall = o.clicksInstall ?? 900;
+  s.playTime = o.playTime ?? 5 * 3600;
+  s.installStart = s.playTime - (o.installAge ?? 50 * 60);
+  s.reinstalls = o.reinstalls ?? 0;
+  s.firmware = o.firmware ?? 0;
+  s.firmwareTotal = o.firmwareTotal ?? s.firmware;
+  s.fw = { ...(o.fw || {}) };
+  Object.assign(s.stats, { junkDeleted: 40, defragRuns: 6, bestDefrag: 24, clickBytes: s.lifetime * 0.02, bestLifetime: s.lifetime }, o.stats || {});
+  s.events = [...(o.events || [])];
+  s.recycle = [...(o.recycle || [])];
+  if (o.cosmetics) {
+    s.cosmetics.owned.push(...(o.cosmetics.owned || []));
+    Object.assign(s.cosmetics.equipped, o.cosmetics.equipped || {});
+    Object.assign(s.cosmetics.toggles, o.cosmetics.toggles || {});
+  }
+  // Upgrades a steady player would have bought by now.
+  const share = o.upgradeShare ?? 0.02;
+  for (const u of UPGRADES) if (G.conditionMet(s, u.unlock) && u.cost <= s.lifetime * share) s.upgrades.push(u.id);
+  s.seenUpgrades = [...s.upgrades];
+  // Achievements from earlier OS versions are kept, so add those first.
+  for (const id of o.keepAch || []) s.achievements.push({ id, at: 0 });
+  G.checkAchievements(s, ACHIEVEMENTS);
+  G.checkUnlocks(s);
+  G.checkAchievements(s, ACHIEVEMENTS);
+  G.checkUnlocks(s);
+  // Spread unlock dates over the last few weeks, oldest first.
+  const n = s.achievements.length;
+  s.achievements.forEach((a, i) => (a.at = FIXED - Math.round(((n - i) / n) * 18 * DAY) + i * 60000));
+  const story = s.mail.map((m) => m.id);
+  s.mail = [];
+  const when = new Map(s.achievements.map((a) => [a.id, a.at]));
+  story.forEach((id, i) => s.mail.push({ id, read: true, at: FIXED - (story.length - i) * DAY * 0.7 }));
+  for (const a of s.achievements) s.mail.push({ id: 'ach:' + a.id, read: true, at: when.get(a.id) });
+  s.mail.sort((a, b) => a.at - b.at);
+  for (const m of s.mail.slice(-(o.unread ?? 0))) if (o.unread) m.read = false;
+  s.startedAt = FIXED - 20 * DAY;
+  s.lastSaved = FIXED;
+  return s;
+}
+
+const PREFS = {
+  display: { resolution: '1920x1080', mode: 'windowed', uiScale: 150 },
+  graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
+  sound: { master: 70, effects: 80, muted: false },
+  gameplay: { numberFormat: 'units', notifications: false, confirmReinstall: true, offlineReport: false },
+};
+
+// Opens the real game with a save, logs in and waits for a quiet desktop.
+async function openGame(browser, base, save, { viewport, dsf = 1 }) {
+  const ctx = await newContext(browser, { viewport, deviceScaleFactor: dsf });
+  await ctx.addInitScript(([s, p]) => {
+    if (sessionStorage.getItem('steam-seeded')) return;
+    localStorage.clear();
+    localStorage.setItem('bytetime.save', s);
+    localStorage.setItem('bytetime.prefs', p);
+    sessionStorage.setItem('steam-seeded', '1');
+  }, [JSON.stringify(save), JSON.stringify(PREFS)]);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.setFixedTime(FIXED);
+  await page.goto(`${base}/?debug=1`);
+  await page.waitForSelector('#login:not([hidden])');
+  await page.evaluate(() => document.fonts.ready);
+  await page.click('#login-user');
+  await page.waitForSelector('.window[data-app=store]');
+  await quiet(page);
+  return { ctx, page, errors };
+}
+
+// Closes dialogs and balloons, clears icon selection and parks the mouse.
+async function quiet(page) {
+  for (let i = 0; i < 10; i++) {
+    const n = await page.locator('.modal-overlay .dialog').count();
+    if (!n) break;
+    await page.locator('.modal-overlay .dialog .btn').last().click();
+    await page.waitForTimeout(100);
+  }
+  await page.evaluate(() => {
+    document.querySelectorAll('.desk-icon.selected, .desk-icon.new').forEach((n) => n.classList.remove('selected', 'new'));
+    const b = document.getElementById('balloon');
+    if (b) b.hidden = true;
+  });
+}
+
+async function openApp(page, id) {
+  await page.dblclick(`.desk-icon[data-app=${id}]`);
+  await page.waitForSelector(`.window[data-app=${id}]`);
+}
+
+async function place(page, id, x, y, w, h) {
+  await page.evaluate(([id, x, y, w, h]) => {
+    const win = document.querySelector(`.window[data-app=${id}]`);
+    Object.assign(win.style, { left: x + 'px', top: y + 'px' });
+    if (w) win.style.width = w + 'px';
+    if (h) win.style.height = h + 'px';
+  }, [id, x, y, w, h]);
+}
+
+async function focus(page, id) {
+  await page.click(`.window[data-app=${id}] .title-text`);
+}
+
+async function closeApp(page, id) {
+  await page.click(`.window[data-app=${id}] .tb-close`);
+}
+
+// Where the mouse rests for a shot (somewhere on the wallpaper).
+async function park(page, x, y) {
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(250);
+}
+
+// Program counts for a player part way through an install.
+const APRICOT_PROGRAMS = { textpad: 72, screensaver: 61, mediaplayer: 52, webcrawler: 44, compiler: 33, serverrack: 21, renderfarm: 9, quantumdrive: 3 };
+const LATE_PROGRAMS = (os) => {
+  const out = { textpad: 160, screensaver: 150, mediaplayer: 140, webcrawler: 128, compiler: 115, serverrack: 104, renderfarm: 92, quantumdrive: 80 };
+  const extra = ['cloudsync', 'neuralnet', 'datalake', 'fractalengine', 'hologramserver', 'satelliteuplink', 'fusioncore', 'swarmbots', 'dysonarray',
+    'wormholerouter', 'starforge', 'dreamcompiler', 'galaxycluster', 'entropyreverser', 'multiversemirror', 'realitykernel', 'infiniteloop', 'bigbyte'];
+  extra.slice(0, os * 2).forEach((id, i) => (out[id] = Math.max(2, 70 - i * 6)));
+  return out;
+};
+const OS_ACH = ['os_baklava', 'os_churro', 'os_dango', 'os_fudge', 'os_gelato', 'os_halva', 'os_icedbun', 'os_jalebi', 'os_kulfi'];
+const veteran = (os) => ['reinstall_1', 'reinstall_5', 'reinstall_10', 'firmware_10', 'firmware_100', 'all_1', 'all_25', 'textpad_100', 'screensaver_100',
+  'secret_rename', 'secret_clicklogo', 'secret_nightowl', 'secret_speedreinstall', ...OS_ACH.slice(0, os)];
+
+// Just after the last OS Upgrade: older programs rebuilt, the newest not bought yet.
+const KULFI_PROGRAMS = { textpad: 60, screensaver: 55, mediaplayer: 50, webcrawler: 45, compiler: 40, serverrack: 35, renderfarm: 30, quantumdrive: 25,
+  cloudsync: 30, neuralnet: 28, datalake: 26, fractalengine: 24, hologramserver: 22, satelliteuplink: 20, fusioncore: 18, swarmbots: 16,
+  dysonarray: 14, wormholerouter: 12, starforge: 10, dreamcompiler: 8, galaxycluster: 6, entropyreverser: 4, multiversemirror: 2 };
+const JUNK_FILES = ['old_homework.txt', 'cat_photo (3).bmp', 'screenshot_final_v2.png', 'resume_2003.doc', 'new folder (5).zip']
+  .map((name, i) => ({ id: 'junk' + i, name, size: [12, 418, 96, 33, 702][i] }));
+
+const SHOTS = [
+  {
+    name: '01-desktop-processor-store',
+    save: { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, fw: { overclock: 2, turbo_click: 1, bulk_buy: 1 }, unread: 2,
+      events: ['rename'] },
+    async run(page) {
+      await place(page, 'processor', 236, 40);
+      await place(page, 'store', 640, 56, 540, 570);
+      const b = await page.locator('[data-k=process]').boundingBox();
+      await page.mouse.click(b.x + b.width * 0.72, b.y + b.height * 0.8);
+      await page.waitForTimeout(350);
+      await focus(page, 'store');
+      await page.click('.window[data-app=store] .seg-btn[data-n="10"]');
+      await park(page, 1230, 660);
+    },
+  },
+  {
+    name: '02-achievements',
+    save: { os: 3, lifetime: 2.4e18, total: 9.1e19, programs: LATE_PROGRAMS(3), reinstalls: 14, firmware: 6, firmwareTotal: 120, playTime: 31 * 3600, clicks: 26000,
+      stats: { junkDeleted: 260, defragRuns: 31, bestDefrag: 41 }, keepAch: veteran(3), events: ['rename', 'mute', 'clickLogo', 'nightOwl'] },
+    async run(page) {
+      await closeApp(page, 'processor');
+      await closeApp(page, 'store');
+      await openApp(page, 'achievements');
+      await place(page, 'achievements', 300, 16, 720, 650);
+      await page.click('.ach-badge[data-ach=bytes_1pb]');
+      await park(page, 1230, 660);
+    },
+  },
+  {
+    name: '03-achievement-mail',
+    save: { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, unread: 3 },
+    async run(page) {
+      await closeApp(page, 'store');
+      await closeApp(page, 'processor');
+      await openApp(page, 'mail');
+      await place(page, 'mail', 280, 60, 740, 500);
+      await page.click('.mail-folder[data-folder=achievements]');
+      await page.click('.mail-item[data-id="ach:bytes_1gb"]');
+      await park(page, 1230, 660);
+    },
+  },
+  {
+    name: '04-defrag',
+    save: { os: 1, lifetime: 6.2e12, total: 2.1e14, programs: LATE_PROGRAMS(1), reinstalls: 8, firmware: 3, firmwareTotal: 40, keepAch: veteran(1), stats: { defragRuns: 18, bestDefrag: 37 } },
+    async run(page) {
+      await closeApp(page, 'store');
+      await place(page, 'processor', 190, 90);
+      await openApp(page, 'defrag');
+      await place(page, 'defrag', 610, 70, 560, 480);
+      await page.click('[data-k=start]');
+      // Fix blocks for a moment, the way a player would.
+      const end = Date.now() + 1900;
+      while (Date.now() < end) {
+        const cell = page.locator('.window[data-app=defrag] .cell.bad').first();
+        if (await cell.count()) await cell.dispatchEvent('pointerdown');
+        await page.waitForTimeout(170);
+      }
+      const box = await page.locator('.window[data-app=defrag] .cell.bad').last().boundingBox();
+      if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(120);
+    },
+    async after(page) {
+      await page.waitForSelector('.dialog', { timeout: 8000 }).catch(() => {});
+    },
+  },
+  {
+    name: '05-setup-personalize',
+    save: { os: 2, lifetime: 9e16, bytes: 1e16, total: 9e17, programs: LATE_PROGRAMS(2), reinstalls: 9, firmware: 6, firmwareTotal: 52, fw: { overclock: 2, turbo_click: 1 },
+      keepAch: veteran(2), cosmetics: { owned: ['orb:blue', 'av:cat', 'wpx:night', 'clock24'] } },
+    async run(page) {
+      await openApp(page, 'firmware');
+      await page.click('[data-k=reinstall]');
+      await page.click('.dialog .btn.default');
+      await page.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
+      await page.click('[data-setup=next]');
+      await page.waitForTimeout(200);
+      await park(page, 1240, 700);
+    },
+  },
+  {
+    name: '06-firmware-os-upgrade',
+    save: { lifetime: 2.2e11, bytes: 8e10, total: 6.1e11, programs: { ...APRICOT_PROGRAMS, renderfarm: 30, quantumdrive: 14 }, reinstalls: 11, firmware: 9, firmwareTotal: 58,
+      fw: { overclock: 4, turbo_click: 2, quick_boot: 1, long_sleep: 1, bulk_buy: 1, cheap_licenses: 1 } },
+    async run(page) {
+      await openApp(page, 'firmware');
+      await place(page, 'firmware', 520, 16, 560, 650);
+      await place(page, 'processor', 110, 70);
+      await focus(page, 'firmware');
+      await page.evaluate(() => {
+        const b = document.querySelector('.window[data-app=firmware] .window-body');
+        b.scrollTop = b.scrollHeight;
+      });
+      await park(page, 1230, 680);
+    },
+  },
+  {
+    name: '07-kulfi-start-menu',
+    save: { os: 9, lifetime: 3e26, bytes: 2.2e26, total: 9e26, programs: KULFI_PROGRAMS, reinstalls: 41, firmware: 12, firmwareTotal: 300, playTime: 96 * 3600, clicks: 88000,
+      stats: { junkDeleted: 900, defragRuns: 90, bestDefrag: 58 }, keepAch: veteran(9), events: ['rename', 'mute', 'clickLogo', 'nightOwl', 'shutdown'], recycle: JUNK_FILES, unread: 1 },
+    async run(page) {
+      await closeApp(page, 'store');
+      await place(page, 'processor', 470, 40);
+      await openApp(page, 'recycle');
+      await place(page, 'recycle', 760, 250, 460, 360);
+      await page.click('#start-button');
+      await page.hover('.start-item[data-app=achievements]');
+      await page.waitForTimeout(250);
+    },
+  },
+  {
+    name: '08-gelato-programs',
+    save: { os: 5, lifetime: 7e23, total: 4e25, programs: LATE_PROGRAMS(5), reinstalls: 26, firmware: 4, firmwareTotal: 210, playTime: 58 * 3600,
+      keepAch: veteran(5), unread: 1 },
+    async run(page) {
+      await closeApp(page, 'processor');
+      await openApp(page, 'control');
+      await place(page, 'control', 742, 70, 480, 560);
+      await place(page, 'store', 200, 30, 520, 630);
+      await focus(page, 'store');
+      await page.evaluate(() => {
+        const body = document.querySelector('.window[data-app=store] .window-body');
+        const row = body.querySelector('.program[data-id=wormholerouter]');
+        body.scrollTop += row.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12;
+      });
+      await park(page, 1240, 660);
+    },
+  },
+];
+
+async function makeScreenshots(browser, base, K) {
+  fs.mkdirSync(DIRS.screens, { recursive: true });
+  const css = { width: Math.round(1920 / UI_SCALE), height: Math.round(1080 / UI_SCALE) };
+  const only = PARTS.filter((p) => /^\d\d$/.test(p));
+  const keep = new Set();
+  for (const shot of SHOTS) {
+    const file = `${shot.name}.png`;
+    keep.add(file);
+    if (only.length && !only.includes(shot.name.slice(0, 2))) continue;
+    const { ctx, page, errors } = await openGame(browser, base, buildSave(K, shot.save), { viewport: css, dsf: UI_SCALE });
+    await shot.run(page);
+    await page.screenshot({ path: path.join(DIRS.screens, file) });
+    if (shot.after) await shot.after(page);
+    if (errors.length) console.warn(`  page errors in ${shot.name}: ${errors.join(' | ')}`);
+    await ctx.close();
+    console.log(`wrote steam/screenshots/${file}`);
+  }
+  if (!only.length) for (const f of fs.readdirSync(DIRS.screens)) if (!keep.has(f)) fs.unlinkSync(path.join(DIRS.screens, f));
+}
+
+// ---------------------------------------------------------------- store capsules and library art
+// The wordmark: bold white "Byte" and an apricot "Time", like "ByteTime OS" on the boot
+// screen, with a dark outline so it reads on any background.
+const BRAND_CSS = `
+  .sb { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 99999; }
+  .sb-in { display: flex; align-items: center; }
+  .sb.sb-col .sb-in { flex-direction: column; }
+  .sb-glow { position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(8, 24, 70, var(--glow, .42)), rgba(8, 24, 70, 0)); }
+  .sb-logo { position: relative; flex: 0 0 auto; filter: drop-shadow(0 calc(var(--fs) * .06) calc(var(--fs) * .08) rgba(0, 0, 0, .45)); }
+  .sb-logo svg { width: 100%; height: 100%; display: block; }
+  .sb-word { position: relative; font-family: 'Noto Sans', sans-serif; font-weight: 700; font-size: var(--fs); line-height: 1.05; letter-spacing: -.01em;
+    white-space: nowrap; color: #fff; -webkit-text-stroke: calc(var(--fs) * .1) #0d2560; paint-order: stroke fill;
+    filter: drop-shadow(0 calc(var(--fs) * .05) calc(var(--fs) * .05) rgba(0, 0, 0, .5)); }
+  .sb-word b { color: #ffad4d; font-weight: 700; }`;
+
+function brandHtml(logo, { x, y, w, h, logoPx, fontPx, dir = 'row', gap, glow = 0.42 }) {
+  gap = gap ?? Math.round(fontPx * (dir === 'row' ? 0.22 : 0.08));
+  return `<div class="sb sb-${dir}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--fs:${fontPx}px;--glow:${glow}">
+    ${glow ? '<div class="sb-glow"></div>' : ''}
+    <div class="sb-in" style="gap:${gap}px"><div class="sb-logo" style="width:${logoPx}px;height:${logoPx}px">${logo}</div>
+    <div class="sb-word">Byte<b>Time</b></div></div></div>`;
+}
+
+// Desktop scene capsules: the real game desktop, scaled with CSS, with the wordmark on top.
+// win: [appId, x, y, width, height] in desktop pixels before scaling.
+const SCENES = {
+  header_capsule: {
+    k: 0.66, icons: false,
+    win: [['processor', 840, 40, 380, 400], ['store', 1060, 96, 470, 470]], focus: 'store',
+    brand: { x: 10, y: 20, w: 560, h: 370, logoPx: 150, fontPx: 100, dir: 'col' },
+  },
+  small_capsule: {
+    // A tall desktop anchored at the bottom, so the darker hills sit behind the name.
+    k: 0.5, sh: 900, icons: false,
+    win: [], focus: null,
+    brand: { x: 0, y: 4, w: 462, h: 150, logoPx: 98, fontPx: 66, dir: 'row', glow: 0.3 },
+  },
+  main_capsule: {
+    k: 0.92, icons: false,
+    win: [['processor', 750, 60, 380, 400], ['store', 940, 150, 470, 470]], focus: 'store',
+    brand: { x: 10, y: 70, w: 700, h: 520, logoPx: 230, fontPx: 132, dir: 'col' },
+  },
+  vertical_capsule: {
+    k: 0.86, icons: false,
+    win: [['processor', 60, 500, 380, 400], ['store', 330, 560, 470, 470]], focus: 'store',
+    brand: { x: 0, y: 20, w: 748, h: 400, logoPx: 190, fontPx: 128, dir: 'col' },
+  },
+  library_capsule: {
+    k: 0.72, icons: false,
+    win: [['processor', 50, 560, 380, 400], ['store', 330, 650, 470, 470]], focus: 'store',
+    brand: { x: 0, y: 40, w: 600, h: 400, logoPx: 170, fontPx: 104, dir: 'col' },
+  },
+};
+SCENES.library_header = SCENES.header_capsule;
+
+const CAPSULE_SAVE = { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, fw: { bulk_buy: 1 }, unread: 2 };
+
+async function sceneCapsule(browser, base, K, name) {
+  const [W, H] = CAPSULES[name];
+  const sc = SCENES[name];
+  const { ctx, page, errors } = await openGame(browser, base, buildSave(K, CAPSULE_SAVE), { viewport: { width: W, height: H }, dsf: 1 });
+  const sw = Math.round(W / sc.k);
+  const sh = sc.sh || Math.round(H / sc.k);
+  const dy = Math.round(H - sh * sc.k);
+  await page.evaluate(([sw, sh, k, icons, dy]) => {
+    const st = document.createElement('style');
+    st.textContent = `#desktop { inset: auto; left: 0; top: 0; width: ${sw}px; height: ${sh}px; transform: translateY(${dy}px) scale(${k}); transform-origin: 0 0; }
+      ${icons ? '' : '.desktop-icons { display: none; }'} .windows > .window::after { display: none; }`;
+    document.head.appendChild(st);
+  }, [sw, sh, sc.k, sc.icons, dy]);
+  // Only the windows the scene asks for.
+  const ids = sc.win.map((w) => w[0]);
+  for (const id of ['processor', 'store']) if (!ids.includes(id)) await page.evaluate((id) => document.querySelector(`.window[data-app=${id}] .tb-close`).click(), id);
+  for (const [id, x, y, w, h] of sc.win) await place(page, id, x, y, w, h);
+  if (sc.focus) await page.evaluate((id) => document.querySelector(`.window[data-app=${id}]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), sc.focus);
+  await page.evaluate(([css, html]) => {
+    const st = document.createElement('style');
+    st.textContent = css;
+    document.head.appendChild(st);
+    document.body.insertAdjacentHTML('beforeend', html);
+  }, [BRAND_CSS, brandHtml(K.THEMES[0].logo, sc.brand)]);
+  await page.mouse.move(W - 2, 2);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(DIRS.store, `${name}.png`) });
+  if (errors.length) console.warn(`  page errors in ${name}: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Pages made from the game's art alone: the transparent logo, the hero and the page background.
+function artPage(K, body, css = '') {
+  return `<!doctype html><html><head>${HEAD}<style>html, body { margin: 0; background: transparent; overflow: hidden; } ${BRAND_CSS} ${css}</style></head>
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${K.iconDefs}${K.THEMES.map((t) => t.defs || '').join('')}</defs></svg>${body}</body></html>`;
+}
+
+function libraryLogoPage(K) {
+  return artPage(K, brandHtml(K.THEMES[0].logo, { x: 0, y: 0, w: 1280, h: 720, logoPx: 270, fontPx: 176, dir: 'row', glow: 0 }));
+}
+
+// Wide key art with no text or logo: the Apricot hills with the game's app and program
+// icons drifting up like bubbles on the right.
+function heroPage(K) {
+  const wp = K.THEMES[0].wallpaper();
+  const I = K.ICONS;
+  const items = [
+    [I.processor, 2840, 380, 270], [I.store, 3220, 190, 200], [I.achievements, 3400, 560, 190], [I.mail, 2540, 170, 160],
+    [I.defrag, 3080, 700, 170], [I.firmware, 2420, 600, 150], [K.programIcon(2), 3520, 90, 140], [K.programIcon(3), 2700, 860, 130],
+    [K.programIcon(5), 3330, 930, 120], [K.programIcon(0), 2250, 330, 120], [K.programIcon(1), 3600, 800, 110], [K.programIcon(7), 2160, 860, 100],
+  ];
+  const bubbles = items.map(([svg, x, y, s]) => `<div class="hb" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px">
+    <div class="hbi" style="width:${Math.round(s * 0.66)}px;height:${Math.round(s * 0.66)}px">${svg}</div></div>`).join('');
+  return artPage(K, `<div class="hero"><div class="hwp">${wp}</div>${bubbles}</div>`, `
+    .hero { position: absolute; left: 0; top: 0; width: 3840px; height: 1240px; overflow: hidden; }
+    .hwp, .hwp svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .hb { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.85), rgba(255,255,255,.35) 45%, rgba(255,255,255,.12) 70%);
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), 0 18px 30px rgba(20,50,110,.28); }
+    .hbi { filter: drop-shadow(0 6px 6px rgba(0,0,0,.3)); }
+    .hbi svg { width: 100%; height: 100%; display: block; }`);
+}
+
+// Page background: all ten OS version wallpapers in slanted strips, dimmed so the store
+// text stays readable on top.
+function backgroundPage(K, W, H) {
+  const n = K.THEMES.length;
+  const slant = 160;
+  const strip = (W + slant) / n;
+  const strips = K.THEMES.map((t, i) => {
+    // Strip i runs from i * strip at the top to i * strip - slant at the bottom (page pixels);
+    // the layer is shifted left by slant, so add it back.
+    const x0 = i * strip + slant;
+    const clip = `polygon(${x0}px 0, ${x0 + strip + 1}px 0, ${x0 + strip + 1 - slant}px 100%, ${x0 - slant}px 100%)`;
+    return `<div class="bgs" style="clip-path:${clip}">${t.wallpaper()}</div>`;
+  }).join('');
+  return artPage(K, `<div class="bg" style="width:${W}px;height:${H}px">${strips}<div class="bgdim"></div></div>`, `
+    .bg { position: absolute; left: 0; top: 0; overflow: hidden; background: #10182a; }
+    .bgs { position: absolute; left: -${slant}px; top: 0; width: ${W + slant * 2}px; height: 100%; }
+    .bgs svg { width: 100%; height: 100%; display: block; }
+    .bgdim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 20, 40, .5), rgba(12, 20, 40, .68)); }`);
+}
+
+async function artCapsule(browser, base, name, html, transparent = false) {
+  const [W, H] = CAPSULES[name];
+  PAGES.set(`${name}.html`, html);
+  const ctx = await newContext(browser, { viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  await page.goto(`${base}/__steam/${name}.html`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(DIRS.store, `${name}.png`), omitBackground: transparent });
+  await ctx.close();
+}
+
+async function makeStoreArt(browser, base, K) {
+  fs.mkdirSync(DIRS.store, { recursive: true });
+  const only = PARTS.filter((p) => CAPSULES[p]);
+  const pick = (n) => !only.length || only.includes(n);
+  for (const name of Object.keys(CAPSULES)) {
+    if (!pick(name)) continue;
+    if (SCENES[name]) await sceneCapsule(browser, base, K, name);
+    else if (name === 'library_logo') await artCapsule(browser, base, name, libraryLogoPage(K), true);
+    else if (name === 'library_hero') await artCapsule(browser, base, name, heroPage(K));
+    else if (name === 'page_background') await artCapsule(browser, base, name, backgroundPage(K, ...CAPSULES[name]));
+    console.log(`wrote steam/store/${name}.png (${CAPSULES[name].join('x')})`);
+  }
+}
+
+// ---------------------------------------------------------------- store-text.md and README-assets.md
+// Words the store text must not use: real product names, and dashes other than hyphens.
+const BANNED = [/\bwindows?\b/i, /\bXP\b/, /microsoft/i, /cookie clicker/i, /[\u2013\u2014]/, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u];
+
+function storeText(K) {
+  const ach = K.ACHIEVEMENTS.length;
+  const secret = K.ACHIEVEMENTS.filter((a) => a.hidden).length;
+  const progs = K.PROGRAMS.length;
+  const versions = K.THEMES.map((t) => t.name);
+  const short = `ByteTime is an idle game played inside ByteTime OS, a made-up desktop from the early 2000s. ` +
+    `Click to process data, buy programs that keep working while you are away, unlock new apps, and upgrade your OS through ${versions.length} sweet versions.`;
+  if (short.length > 300) throw new Error(`short description is ${short.length} characters`);
+  const about = [
+    `Welcome to ByteTime OS, version ${versions[0]}. Your new computer has one job: turn data into Bytes. Click the big orange Process button, buy a Text Pad, and watch the numbers climb from bytes to kilobytes, megabytes and far beyond.`,
+    `Everything happens on a cozy retro desktop. Apps arrive on the desktop as you grow. The Program Store sells ${progs} programs, from a humble Text Pad to a Quantum Drive and much stranger things. The Control Center has upgrades. Mail brings notes from your neighbors and from the OS team, the Task Manager shows where your Bytes come from, the Recycle Bin fills with junk files worth a small bonus, and Defrag is a quick click game that speeds everything up for a while.`,
+    `When progress slows, reinstall. You trade this install for Firmware, which makes every install after it stronger. Earn enough Firmware and you can upgrade the whole OS to the next version. Each version, named after a sweet from ${versions[0]} to ${versions[versions.length - 1]}, brings its own colors, wallpaper and logo, two new programs, and x3 to everything you make.`,
+    `Between installs, ByteTime OS Setup lets you spend Firmware on cosmetics: wallpapers, user pictures, start button colors, sound packs and more. They never change your numbers, and you keep them forever.`,
+    `Your programs keep working while you are away, so there is always something waiting when you come back.`,
+  ];
+  const words = about.join(' ').split(/\s+/).length;
+  if (words < 200 || words > 300) throw new Error(`About this game is ${words} words`);
+  const features = [
+    `${progs} programs to buy, each one making Bytes for you, with upgrades for every one of them`,
+    `Data in real units, from bytes up to yottabytes and past them`,
+    `${versions.length} OS versions to reach: ${versions.join(', ')}`,
+    `Each version has its own theme, wallpaper and logo, all drawn for the game`,
+    `Two layers of progress: Reinstall for Firmware, then OS Upgrade for a permanent x3`,
+    `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Firmware and Achievements`,
+    `${ach} achievements in ${Object.keys(K.ACHIEVEMENT_CATEGORIES).length} categories, ${secret} of them secret. Each one makes your programs 1% faster and arrives with its own email`,
+    `A small cast of email pen pals: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street`,
+    `Defrag, a 20 second click game that gives a timed boost`,
+    `Offline progress, so your programs keep working while you are away`,
+    `Cosmetics bought with Firmware during Setup: wallpapers, solid colors, user pictures, start button colors, sound packs, a 24-hour clock, large icons and a screensaver`,
+    `Sound effects made in code, original art drawn in code`,
+    `Display options for UI scale, resolution and full screen, plus texture quality and number format settings`,
+    `Automatic saves with backups, and save export and import`,
+  ];
+  const tags = ['Incremental', 'Idle', 'Clicker', 'Casual', 'Simulation', 'Retro', 'Relaxing', 'Cute', 'Funny', 'Singleplayer', '2D', 'Indie', 'Management', 'Colorful'];
+  const md = `# ByteTime: store page draft
+
+All text below is a draft for the owner to review before pasting into Steamworks.
+Counts come from the game data and are filled in by \`node tests/steam-assets.js text\`.
+
+## Game name
+
+ByteTime
+
+## Short description
+
+(${short.length} of 300 characters)
+
+${short}
+
+## About this game
+
+(${words} words)
+
+${about.join('\n\n')}
+
+## Features
+
+${features.map((f) => `- ${f}`).join('\n')}
+
+## Suggested tags
+
+${tags.join(', ')}
+
+## Notes for the owner
+
+- Steam Achievements and Steam Cloud are being wired up in batch 4. Once they work in a
+  build, consider adding "Steam Achievements" and "Steam Cloud" to the features list and
+  ticking them in the Steamworks store settings.
+- Please run the trademark check on the name ByteTime (see PLAN.md) before the page goes live.
+`;
+  return md;
+}
+
+function readmeAssets(K, docsNote) {
+  const rows = Object.entries(CAPSULES).map(([name, [w, h]]) => `| ${name.replace(/_/g, ' ')} | \`store/${name}.png\` | ${w} x ${h} |`).join('\n');
+  return `# ByteTime: Steam assets
+
+Everything in this folder is made by \`node tests/steam-assets.js\` from the game's own code,
+CSS, fonts and art. There are no real OS logos, wallpapers or trademarks in any image.
+Run it again after changing the art or the achievement list.
+
+\`\`\`
+node tests/steam-assets.js                  # everything
+node tests/steam-assets.js store            # capsules and library art
+node tests/steam-assets.js screens          # all screenshots (or a number: 03)
+node tests/steam-assets.js icons data       # achievement icons, achievements.json and .csv
+node tests/steam-assets.js text             # store-text.md and this file
+node tests/steam-assets.js screens --ui-scale=100   # screenshots at 100% UI scale
+\`\`\`
+
+## Sizes and where they come from
+
+${docsNote}
+
+| Asset | File | Pixels |
+| --- | --- | --- |
+${rows}
+| screenshots | \`screenshots/*.png\` | 1920 x 1080 |
+| achievement icons | \`achievements/<id>.jpg\`, \`achievements/<id>_locked.jpg\` | 256 x 256 |
+
+Before uploading, compare these sizes with the current Steamworks pages "Store Graphical
+Assets" and "Library Assets". If Valve has changed a size, change \`CAPSULES\` at the top
+of the script and run it again.
+
+## Store and library art
+
+- Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
+  with the ByteTime wordmark and the Apricot logo on top. They are rendered at the exact
+  size with device scale factor 1, using \`src/css/*.css\` and the bundled Noto Sans.
+- \`library_hero.png\` has no text and no logo, as Steam asks. It is the Apricot wallpaper
+  with the game's app and program icons floating in bubbles on the right.
+- \`library_logo.png\` is a transparent PNG with only the logo and the wordmark.
+- \`page_background.png\` shows all ${K.THEMES.length} OS version wallpapers in slanted strips, dimmed so
+  store text reads well on top of it.
+- \`library_header.png\` is the same picture as \`header_capsule.png\`.
+
+## Screenshots
+
+${SHOTS.length} gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
+the game's own rules, so every number, unlock and email is one the game would show.
+They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page at device
+scale 1.5), which is how the game looks in full screen at that setting and keeps text
+readable in the store. \`--ui-scale=100\` renders a 1920 x 1080 page at scale 1 instead.
+
+${SHOTS.map((s) => `- \`screenshots/${s.name}.png\``).join('\n')}
+
+## Achievements
+
+- \`achievements.json\` and \`achievements.csv\` list all ${K.ACHIEVEMENTS.length} achievements with the columns
+  apiName, displayName, description, hidden, icon and iconLocked.
+- apiName is the achievement id in upper case (for example \`BYTES_1KB\`). The game calls
+  Steam with exactly these names, so enter them in Steamworks as they are.
+- Icons are 256 x 256 JPG. The unlocked icon is the in-game badge drawn large on a
+  background in its category color, with a corner picture for what it is about and a
+  ribbon for the amount. The locked icon is the same in gray. Secret achievements show a
+  question mark when locked, and their real picture once earned.
+- Mark the ${K.ACHIEVEMENTS.filter((a) => a.hidden).length} achievements with hidden = true as Hidden in Steamworks.
+`;
+}
+
+function writeText(K, docsNote) {
+  const store = storeText(K);
+  const readme = readmeAssets(K, docsNote);
+  for (const [name, text] of [['store-text.md', store], ['README-assets.md', readme]]) {
+    for (const re of BANNED) if (re.test(text)) throw new Error(`${name} contains a banned word or character: ${re}`);
+    fs.writeFileSync(path.join(OUT, name), text);
+    console.log(`wrote steam/${name}`);
+  }
+}
+
+const DOCS_NOTE = `Valve's Steamworks documentation (partner.steamgames.com) could not be reached from the
+machine that made these files, so the sizes below are the ones given in the asset brief,
+which match Valve's published sizes as of 2024 and 2025. Check them against the live
+docs before uploading.`;
+
+// ---------------------------------------------------------------- main
+async function main() {
+  const { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } = await imp('achievements-data.js');
+  const { THEMES } = await imp('themes.js');
+  const { PROGRAMS, UPGRADES } = await imp('data.js');
+  const G = await imp('game.js');
+  const icons = await imp('icons.js');
+  // The shared icon gradients, collected by giving icons.js a tiny stand-in document.
+  let iconDefs = '';
+  global.document = { createElementNS: () => ({ setAttribute() {}, style: {}, set innerHTML(v) { iconDefs = v; } }), body: { prepend() {} } };
+  icons.installIconDefs();
+  delete global.document;
+  iconDefs = iconDefs.replace(/^<defs>|<\/defs>$/g, '');
+  const K = { G, ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES, PROGRAMS, THEMES, ICONS: icons.ICONS, programIcon: icons.programIcon, iconDefs };
+  fs.mkdirSync(OUT, { recursive: true });
+  if (want('data')) writeAchievementData(ACHIEVEMENTS);
+  if (want('text')) writeText(K, DOCS_NOTE);
+  const server = await serve();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  try {
+    if (want('icons')) await makeAchievementIcons(browser, base, ACHIEVEMENTS, PROGRAMS, THEMES);
+    if (want('store') || PARTS.some((p) => CAPSULES[p])) await makeStoreArt(browser, base, K);
+    if (want('screens') || PARTS.some((p) => /^\d\d$/.test(p))) await makeScreenshots(browser, base, K);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

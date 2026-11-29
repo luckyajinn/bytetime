@@ -1,5 +1,6 @@
-node_modules/
-dist/
-tests/screens/
 *.log
 .DS_Store
+dist/
+node_modules/
+steam_appid.txt
+tests/screens/

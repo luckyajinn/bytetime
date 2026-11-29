@@ -11,4 +11,7 @@ contextBridge.exposeInMainWorld('bytetimeHost', {
   writePrefs: (text) => ipcRenderer.invoke('prefs:write', text),
   applyDisplay: (display) => ipcRenderer.invoke('window:apply-display', display),
   onFullscreenChange: (fn) => ipcRenderer.on('window:fullscreen', (_e, on) => fn(on)),
+  steamStatus: () => ipcRenderer.invoke('steam:status'),
+  steamUnlock: (id) => ipcRenderer.invoke('steam:unlock', id),
+  steamSync: (ids) => ipcRenderer.invoke('steam:sync', ids),
 });

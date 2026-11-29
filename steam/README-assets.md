@@ -1,0 +1,80 @@
+# ByteTime: Steam assets
+
+Everything in this folder is made by `node tests/steam-assets.js` from the game's own code,
+CSS, fonts and art. There are no real OS logos, wallpapers or trademarks in any image.
+Run it again after changing the art or the achievement list.
+
+```
+node tests/steam-assets.js                  # everything
+node tests/steam-assets.js store            # capsules and library art
+node tests/steam-assets.js screens          # all screenshots (or a number: 03)
+node tests/steam-assets.js icons data       # achievement icons, achievements.json and .csv
+node tests/steam-assets.js text             # store-text.md and this file
+node tests/steam-assets.js screens --ui-scale=100   # screenshots at 100% UI scale
+```
+
+## Sizes and where they come from
+
+Valve's Steamworks documentation (partner.steamgames.com) could not be reached from the
+machine that made these files, so the sizes below are the ones given in the asset brief,
+which match Valve's published sizes as of 2024 and 2025. Check them against the live
+docs before uploading.
+
+| Asset | File | Pixels |
+| --- | --- | --- |
+| header capsule | `store/header_capsule.png` | 920 x 430 |
+| small capsule | `store/small_capsule.png` | 462 x 174 |
+| main capsule | `store/main_capsule.png` | 1232 x 706 |
+| vertical capsule | `store/vertical_capsule.png` | 748 x 896 |
+| page background | `store/page_background.png` | 1438 x 810 |
+| library capsule | `store/library_capsule.png` | 600 x 900 |
+| library header | `store/library_header.png` | 920 x 430 |
+| library hero | `store/library_hero.png` | 3840 x 1240 |
+| library logo | `store/library_logo.png` | 1280 x 720 |
+| screenshots | `screenshots/*.png` | 1920 x 1080 |
+| achievement icons | `achievements/<id>.jpg`, `achievements/<id>_locked.jpg` | 256 x 256 |
+
+Before uploading, compare these sizes with the current Steamworks pages "Store Graphical
+Assets" and "Library Assets". If Valve has changed a size, change `CAPSULES` at the top
+of the script and run it again.
+
+## Store and library art
+
+- Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
+  with the ByteTime wordmark and the Apricot logo on top. They are rendered at the exact
+  size with device scale factor 1, using `src/css/*.css` and the bundled Noto Sans.
+- `library_hero.png` has no text and no logo, as Steam asks. It is the Apricot wallpaper
+  with the game's app and program icons floating in bubbles on the right.
+- `library_logo.png` is a transparent PNG with only the logo and the wordmark.
+- `page_background.png` shows all 10 OS version wallpapers in slanted strips, dimmed so
+  store text reads well on top of it.
+- `library_header.png` is the same picture as `header_capsule.png`.
+
+## Screenshots
+
+8 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
+the game's own rules, so every number, unlock and email is one the game would show.
+They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page at device
+scale 1.5), which is how the game looks in full screen at that setting and keeps text
+readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 instead.
+
+- `screenshots/01-desktop-processor-store.png`
+- `screenshots/02-achievements.png`
+- `screenshots/03-achievement-mail.png`
+- `screenshots/04-defrag.png`
+- `screenshots/05-setup-personalize.png`
+- `screenshots/06-firmware-os-upgrade.png`
+- `screenshots/07-kulfi-start-menu.png`
+- `screenshots/08-gelato-programs.png`
+
+## Achievements
+
+- `achievements.json` and `achievements.csv` list all 128 achievements with the columns
+  apiName, displayName, description, hidden, icon and iconLocked.
+- apiName is the achievement id in upper case (for example `BYTES_1KB`). The game calls
+  Steam with exactly these names, so enter them in Steamworks as they are.
+- Icons are 256 x 256 JPG. The unlocked icon is the in-game badge drawn large on a
+  background in its category color, with a corner picture for what it is about and a
+  ribbon for the amount. The locked icon is the same in gray. Secret achievements show a
+  question mark when locked, and their real picture once earned.
+- Mark the 12 achievements with hidden = true as Hidden in Steamworks.

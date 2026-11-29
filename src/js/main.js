@@ -323,7 +323,10 @@ function nextBalloon() {
 // Achievements unlock first, so the Achievements app can unlock in the same pass.
 function checkAll() {
   const got = G.checkAchievements(state, ACHIEVEMENTS);
-  for (const a of got) state.mail.push({ id: ACH_MAIL_PREFIX + a.id, read: false, at: Date.now() });
+  for (const a of got) {
+    state.mail.push({ id: ACH_MAIL_PREFIX + a.id, read: false, at: Date.now() });
+    host?.steamUnlock?.(a.id);
+  }
   const events = G.checkUnlocks(state);
   events.achievements = got;
   return events;
@@ -733,6 +736,8 @@ async function start() {
     checkUnlocksQuietly();
   }
   lastSaveAt = Date.now();
+  // Steam gets every achievement the save already has (unlocks made offline, imports).
+  if (host?.steamSync) host.steamSync(state.achievements.map((a) => a.id)).catch(() => {});
   if (DEBUG) {
     window.__bytetime = {
       get state() {

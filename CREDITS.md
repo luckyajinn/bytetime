@@ -6,6 +6,13 @@
   which allows use in commercial games. Full text in `src/fonts/OFL.txt`.
   Source: https://github.com/notofonts/latin-greek-cyrillic
 
+## Libraries
+
+- Electron (MIT) for the desktop app.
+- steamworks.js (MIT, https://github.com/ceifa/steamworks.js) for Steam achievements and
+  the overlay. It includes Valve's Steamworks redistributable (steam_api64.dll), which
+  Valve allows games to ship under the Steamworks SDK terms.
+
 ## Art
 
 All icons, the ByteTime OS logos for all 10 versions, window chrome, all wallpapers, user

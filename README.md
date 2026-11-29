@@ -17,6 +17,17 @@ For development the game also runs in a plain browser. Serve the `src` folder wi
 any static server and open `index.html`. In the browser, saves go to localStorage.
 Add `?debug=1` to the URL for a short boot and a test API on `window.__bytetime`.
 
+## Build
+
+```
+npm run dist        # Windows folder build in dist/win-unpacked (run this on Windows)
+npm run dist:linux  # Linux folder build, used to check the packaged layout
+```
+
+Building for Windows on Linux works without Wine if you add
+`-c.win.signAndEditExecutable=false`, but the exe then has no icon or version info.
+See docs/STEAM.md for Steamworks setup, achievements, Steam Cloud and uploading.
+
 ## Test
 
 ```
@@ -35,6 +46,7 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/achievements-check.mjs` validates the achievement list (ids, conditions, text rules).
 - `tests/theme-preview.js` and `tests/cosmetics-preview.js` (`npm run preview`) render the
   themes and cosmetic art to screenshots for review.
+- `tests/steam.test.js` checks the Steam module with a fake Steam library.
 - `tests/sim.mjs` plays the real game rules with a greedy player and prints timings.
   `node tests/sim.mjs 3 40` runs 40 hours including OS Upgrades.
 
@@ -92,6 +104,7 @@ Players can export and import a save string in Settings.
 
 ```
 main.js          Electron main process, save files
+steam-main.js    Steam: App ID, achievements, overlay (optional at run time)
 preload.js       Small, fixed bridge between the page and main.js
 src/index.html   Shell markup: boot, login, desktop, taskbar, start menu
 src/css/         Shell and app styles

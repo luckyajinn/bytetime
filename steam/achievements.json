@@ -1,0 +1,1026 @@
+[
+  {
+    "apiName": "BYTES_1KB",
+    "displayName": "Short Story",
+    "description": "Process 1 KB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1kb.jpg",
+    "iconLocked": "achievements/bytes_1kb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1MB",
+    "displayName": "Mega Deal",
+    "description": "Process 1 MB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1mb.jpg",
+    "iconLocked": "achievements/bytes_1mb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1GB",
+    "displayName": "Gigabite",
+    "description": "Process 1 GB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1gb.jpg",
+    "iconLocked": "achievements/bytes_1gb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1TB",
+    "displayName": "Tera Misu",
+    "description": "Process 1 TB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1tb.jpg",
+    "iconLocked": "achievements/bytes_1tb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1PB",
+    "displayName": "Peta Bread",
+    "description": "Process 1 PB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1pb.jpg",
+    "iconLocked": "achievements/bytes_1pb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1EB",
+    "displayName": "Extra Sprinkles",
+    "description": "Process 1 EB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1eb.jpg",
+    "iconLocked": "achievements/bytes_1eb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1ZB",
+    "displayName": "Zettabyte Zeppelin",
+    "description": "Process 1 ZB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1zb.jpg",
+    "iconLocked": "achievements/bytes_1zb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1YB",
+    "displayName": "Yotta Yotta Yotta",
+    "description": "Process 1 YB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1yb.jpg",
+    "iconLocked": "achievements/bytes_1yb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_OVERFLOW",
+    "displayName": "Out of Units",
+    "description": "Process 1024 YB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_overflow.jpg",
+    "iconLocked": "achievements/bytes_overflow_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_INSTALL_1TB",
+    "displayName": "One-Install Wonder",
+    "description": "Process 1 TB of data in a single install.",
+    "hidden": false,
+    "icon": "achievements/bytes_install_1tb.jpg",
+    "iconLocked": "achievements/bytes_install_1tb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1B",
+    "displayName": "Drip Feed",
+    "description": "Reach 1 B/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1b.jpg",
+    "iconLocked": "achievements/rate_1b_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1KB",
+    "displayName": "Dial-Up Speed",
+    "description": "Reach 1 KB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1kb.jpg",
+    "iconLocked": "achievements/rate_1kb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1MB",
+    "displayName": "Broadband Baby",
+    "description": "Reach 1 MB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1mb.jpg",
+    "iconLocked": "achievements/rate_1mb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1GB",
+    "displayName": "Fire Hose",
+    "description": "Reach 1 GB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1gb.jpg",
+    "iconLocked": "achievements/rate_1gb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1TB",
+    "displayName": "Sugar Rush",
+    "description": "Reach 1 TB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1tb.jpg",
+    "iconLocked": "achievements/rate_1tb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1PB",
+    "displayName": "Ludicrous Bitrate",
+    "description": "Reach 1 PB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1pb.jpg",
+    "iconLocked": "achievements/rate_1pb_locked.jpg"
+  },
+  {
+    "apiName": "RATE_1EB",
+    "displayName": "Sweet Singularity",
+    "description": "Reach 1 EB/s of output.",
+    "hidden": false,
+    "icon": "achievements/rate_1eb.jpg",
+    "iconLocked": "achievements/rate_1eb_locked.jpg"
+  },
+  {
+    "apiName": "CLICKS_100",
+    "displayName": "Warm-Up Fingers",
+    "description": "Click the Process button 100 times.",
+    "hidden": false,
+    "icon": "achievements/clicks_100.jpg",
+    "iconLocked": "achievements/clicks_100_locked.jpg"
+  },
+  {
+    "apiName": "CLICKS_2500",
+    "displayName": "Tiny Woodpecker",
+    "description": "Click the Process button 2,500 times.",
+    "hidden": false,
+    "icon": "achievements/clicks_2500.jpg",
+    "iconLocked": "achievements/clicks_2500_locked.jpg"
+  },
+  {
+    "apiName": "CLICKS_10000",
+    "displayName": "Mouse Marathon",
+    "description": "Click the Process button 10,000 times.",
+    "hidden": false,
+    "icon": "achievements/clicks_10000.jpg",
+    "iconLocked": "achievements/clicks_10000_locked.jpg"
+  },
+  {
+    "apiName": "CLICKS_50000",
+    "displayName": "Carpal Tunnel Vision",
+    "description": "Click the Process button 50,000 times.",
+    "hidden": false,
+    "icon": "achievements/clicks_50000.jpg",
+    "iconLocked": "achievements/clicks_50000_locked.jpg"
+  },
+  {
+    "apiName": "CLICKS_100000",
+    "displayName": "Six-Figure Finger",
+    "description": "Click the Process button 100,000 times.",
+    "hidden": false,
+    "icon": "achievements/clicks_100000.jpg",
+    "iconLocked": "achievements/clicks_100000_locked.jpg"
+  },
+  {
+    "apiName": "CLICKBYTES_1GB",
+    "displayName": "Artisanal Gigabyte",
+    "description": "Earn 1 GB from clicking the Process button.",
+    "hidden": false,
+    "icon": "achievements/clickbytes_1gb.jpg",
+    "iconLocked": "achievements/clickbytes_1gb_locked.jpg"
+  },
+  {
+    "apiName": "CLICKBYTES_1TB",
+    "displayName": "Hand-Churned Terabyte",
+    "description": "Earn 1 TB from clicking the Process button.",
+    "hidden": false,
+    "icon": "achievements/clickbytes_1tb.jpg",
+    "iconLocked": "achievements/clickbytes_1tb_locked.jpg"
+  },
+  {
+    "apiName": "CLICKBYTES_1PB",
+    "displayName": "Click Heard Round the Block",
+    "description": "Earn 1 PB from clicking the Process button.",
+    "hidden": false,
+    "icon": "achievements/clickbytes_1pb.jpg",
+    "iconLocked": "achievements/clickbytes_1pb_locked.jpg"
+  },
+  {
+    "apiName": "TEXTPAD_1",
+    "displayName": "Dear Diary",
+    "description": "Own 1 Text Pad.",
+    "hidden": false,
+    "icon": "achievements/textpad_1.jpg",
+    "iconLocked": "achievements/textpad_1_locked.jpg"
+  },
+  {
+    "apiName": "TEXTPAD_50",
+    "displayName": "Typing Pool",
+    "description": "Own 50 Text Pads.",
+    "hidden": false,
+    "icon": "achievements/textpad_50.jpg",
+    "iconLocked": "achievements/textpad_50_locked.jpg"
+  },
+  {
+    "apiName": "TEXTPAD_100",
+    "displayName": "Novel by Committee",
+    "description": "Own 100 Text Pads.",
+    "hidden": false,
+    "icon": "achievements/textpad_100.jpg",
+    "iconLocked": "achievements/textpad_100_locked.jpg"
+  },
+  {
+    "apiName": "TEXTPAD_150",
+    "displayName": "Autocorrect Avalanche",
+    "description": "Own 150 Text Pads.",
+    "hidden": false,
+    "icon": "achievements/textpad_150.jpg",
+    "iconLocked": "achievements/textpad_150_locked.jpg"
+  },
+  {
+    "apiName": "SCREENSAVER_1",
+    "displayName": "Bounce House",
+    "description": "Own 1 Screensaver.",
+    "hidden": false,
+    "icon": "achievements/screensaver_1.jpg",
+    "iconLocked": "achievements/screensaver_1_locked.jpg"
+  },
+  {
+    "apiName": "SCREENSAVER_50",
+    "displayName": "It Hit the Corner",
+    "description": "Own 50 Screensavers.",
+    "hidden": false,
+    "icon": "achievements/screensaver_50.jpg",
+    "iconLocked": "achievements/screensaver_50_locked.jpg"
+  },
+  {
+    "apiName": "SCREENSAVER_100",
+    "displayName": "Hypnotic Hundred",
+    "description": "Own 100 Screensavers.",
+    "hidden": false,
+    "icon": "achievements/screensaver_100.jpg",
+    "iconLocked": "achievements/screensaver_100_locked.jpg"
+  },
+  {
+    "apiName": "SCREENSAVER_150",
+    "displayName": "Bouncing Bonbons",
+    "description": "Own 150 Screensavers.",
+    "hidden": false,
+    "icon": "achievements/screensaver_150.jpg",
+    "iconLocked": "achievements/screensaver_150_locked.jpg"
+  },
+  {
+    "apiName": "MEDIAPLAYER_1",
+    "displayName": "Elevator Music",
+    "description": "Own 1 Media Player.",
+    "hidden": false,
+    "icon": "achievements/mediaplayer_1.jpg",
+    "iconLocked": "achievements/mediaplayer_1_locked.jpg"
+  },
+  {
+    "apiName": "MEDIAPLAYER_50",
+    "displayName": "Shuffle Forever",
+    "description": "Own 50 Media Players.",
+    "hidden": false,
+    "icon": "achievements/mediaplayer_50.jpg",
+    "iconLocked": "achievements/mediaplayer_50_locked.jpg"
+  },
+  {
+    "apiName": "MEDIAPLAYER_100",
+    "displayName": "Skin Collector",
+    "description": "Own 100 Media Players.",
+    "hidden": false,
+    "icon": "achievements/mediaplayer_100.jpg",
+    "iconLocked": "achievements/mediaplayer_100_locked.jpg"
+  },
+  {
+    "apiName": "MEDIAPLAYER_150",
+    "displayName": "Wall of Sound",
+    "description": "Own 150 Media Players.",
+    "hidden": false,
+    "icon": "achievements/mediaplayer_150.jpg",
+    "iconLocked": "achievements/mediaplayer_150_locked.jpg"
+  },
+  {
+    "apiName": "WEBCRAWLER_1",
+    "displayName": "Itsy Bitsy Crawler",
+    "description": "Own 1 Web Crawler.",
+    "hidden": false,
+    "icon": "achievements/webcrawler_1.jpg",
+    "iconLocked": "achievements/webcrawler_1_locked.jpg"
+  },
+  {
+    "apiName": "WEBCRAWLER_50",
+    "displayName": "World Wide Wander",
+    "description": "Own 50 Web Crawlers.",
+    "hidden": false,
+    "icon": "achievements/webcrawler_50.jpg",
+    "iconLocked": "achievements/webcrawler_50_locked.jpg"
+  },
+  {
+    "apiName": "WEBCRAWLER_100",
+    "displayName": "Read the Whole Web",
+    "description": "Own 100 Web Crawlers.",
+    "hidden": false,
+    "icon": "achievements/webcrawler_100.jpg",
+    "iconLocked": "achievements/webcrawler_100_locked.jpg"
+  },
+  {
+    "apiName": "WEBCRAWLER_150",
+    "displayName": "Last Page of the Web",
+    "description": "Own 150 Web Crawlers.",
+    "hidden": false,
+    "icon": "achievements/webcrawler_150.jpg",
+    "iconLocked": "achievements/webcrawler_150_locked.jpg"
+  },
+  {
+    "apiName": "COMPILER_1",
+    "displayName": "Hello, World",
+    "description": "Own 1 Compiler.",
+    "hidden": false,
+    "icon": "achievements/compiler_1.jpg",
+    "iconLocked": "achievements/compiler_1_locked.jpg"
+  },
+  {
+    "apiName": "COMPILER_50",
+    "displayName": "Works on My Machine",
+    "description": "Own 50 Compilers.",
+    "hidden": false,
+    "icon": "achievements/compiler_50.jpg",
+    "iconLocked": "achievements/compiler_50_locked.jpg"
+  },
+  {
+    "apiName": "COMPILER_100",
+    "displayName": "Build Succeeded at Last",
+    "description": "Own 100 Compilers.",
+    "hidden": false,
+    "icon": "achievements/compiler_100.jpg",
+    "iconLocked": "achievements/compiler_100_locked.jpg"
+  },
+  {
+    "apiName": "COMPILER_150",
+    "displayName": "Self-Hosting",
+    "description": "Own 150 Compilers.",
+    "hidden": false,
+    "icon": "achievements/compiler_150.jpg",
+    "iconLocked": "achievements/compiler_150_locked.jpg"
+  },
+  {
+    "apiName": "SERVERRACK_1",
+    "displayName": "Rack and Roll",
+    "description": "Own 1 Server Rack.",
+    "hidden": false,
+    "icon": "achievements/serverrack_1.jpg",
+    "iconLocked": "achievements/serverrack_1_locked.jpg"
+  },
+  {
+    "apiName": "SERVERRACK_50",
+    "displayName": "Hot Aisle",
+    "description": "Own 50 Server Racks.",
+    "hidden": false,
+    "icon": "achievements/serverrack_50.jpg",
+    "iconLocked": "achievements/serverrack_50_locked.jpg"
+  },
+  {
+    "apiName": "SERVERRACK_100",
+    "displayName": "Data Center of Attention",
+    "description": "Own 100 Server Racks.",
+    "hidden": false,
+    "icon": "achievements/serverrack_100.jpg",
+    "iconLocked": "achievements/serverrack_100_locked.jpg"
+  },
+  {
+    "apiName": "SERVERRACK_150",
+    "displayName": "Server Farm to Table",
+    "description": "Own 150 Server Racks.",
+    "hidden": false,
+    "icon": "achievements/serverrack_150.jpg",
+    "iconLocked": "achievements/serverrack_150_locked.jpg"
+  },
+  {
+    "apiName": "RENDERFARM_1",
+    "displayName": "One Very Shiny Teapot",
+    "description": "Own 1 Render Farm.",
+    "hidden": false,
+    "icon": "achievements/renderfarm_1.jpg",
+    "iconLocked": "achievements/renderfarm_1_locked.jpg"
+  },
+  {
+    "apiName": "RENDERFARM_40",
+    "displayName": "Teapot Collection",
+    "description": "Own 40 Render Farms.",
+    "hidden": false,
+    "icon": "achievements/renderfarm_40.jpg",
+    "iconLocked": "achievements/renderfarm_40_locked.jpg"
+  },
+  {
+    "apiName": "RENDERFARM_80",
+    "displayName": "Ray-Traced Raisins",
+    "description": "Own 80 Render Farms.",
+    "hidden": false,
+    "icon": "achievements/renderfarm_80.jpg",
+    "iconLocked": "achievements/renderfarm_80_locked.jpg"
+  },
+  {
+    "apiName": "RENDERFARM_120",
+    "displayName": "Photorealistic Teapot",
+    "description": "Own 120 Render Farms.",
+    "hidden": false,
+    "icon": "achievements/renderfarm_120.jpg",
+    "iconLocked": "achievements/renderfarm_120_locked.jpg"
+  },
+  {
+    "apiName": "QUANTUMDRIVE_1",
+    "displayName": "Both and Neither",
+    "description": "Own 1 Quantum Drive.",
+    "hidden": false,
+    "icon": "achievements/quantumdrive_1.jpg",
+    "iconLocked": "achievements/quantumdrive_1_locked.jpg"
+  },
+  {
+    "apiName": "QUANTUMDRIVE_25",
+    "displayName": "Superposition Pudding",
+    "description": "Own 25 Quantum Drives.",
+    "hidden": false,
+    "icon": "achievements/quantumdrive_25.jpg",
+    "iconLocked": "achievements/quantumdrive_25_locked.jpg"
+  },
+  {
+    "apiName": "QUANTUMDRIVE_50",
+    "displayName": "Spooky Bytes at a Distance",
+    "description": "Own 50 Quantum Drives.",
+    "hidden": false,
+    "icon": "achievements/quantumdrive_50.jpg",
+    "iconLocked": "achievements/quantumdrive_50_locked.jpg"
+  },
+  {
+    "apiName": "QUANTUMDRIVE_100",
+    "displayName": "Every Bit Both Ways",
+    "description": "Own 100 Quantum Drives.",
+    "hidden": false,
+    "icon": "achievements/quantumdrive_100.jpg",
+    "iconLocked": "achievements/quantumdrive_100_locked.jpg"
+  },
+  {
+    "apiName": "CLOUDSYNC_1",
+    "displayName": "Silver Lining",
+    "description": "Own 1 Cloud Sync.",
+    "hidden": false,
+    "icon": "achievements/cloudsync_1.jpg",
+    "iconLocked": "achievements/cloudsync_1_locked.jpg"
+  },
+  {
+    "apiName": "NEURALNET_1",
+    "displayName": "It Thinks, Therefore",
+    "description": "Own 1 Neural Net.",
+    "hidden": false,
+    "icon": "achievements/neuralnet_1.jpg",
+    "iconLocked": "achievements/neuralnet_1_locked.jpg"
+  },
+  {
+    "apiName": "DATALAKE_1",
+    "displayName": "Gone Fishing for Bits",
+    "description": "Own 1 Data Lake.",
+    "hidden": false,
+    "icon": "achievements/datalake_1.jpg",
+    "iconLocked": "achievements/datalake_1_locked.jpg"
+  },
+  {
+    "apiName": "FRACTALENGINE_1",
+    "displayName": "Zoom and Enhance",
+    "description": "Own 1 Fractal Engine.",
+    "hidden": false,
+    "icon": "achievements/fractalengine_1.jpg",
+    "iconLocked": "achievements/fractalengine_1_locked.jpg"
+  },
+  {
+    "apiName": "HOLOGRAMSERVER_1",
+    "displayName": "Present, Mostly",
+    "description": "Own 1 Hologram Server.",
+    "hidden": false,
+    "icon": "achievements/hologramserver_1.jpg",
+    "iconLocked": "achievements/hologramserver_1_locked.jpg"
+  },
+  {
+    "apiName": "SATELLITEUPLINK_1",
+    "displayName": "Hello From Orbit",
+    "description": "Own 1 Satellite Uplink.",
+    "hidden": false,
+    "icon": "achievements/satelliteuplink_1.jpg",
+    "iconLocked": "achievements/satelliteuplink_1_locked.jpg"
+  },
+  {
+    "apiName": "FUSIONCORE_1",
+    "displayName": "Small Sun, Big Data",
+    "description": "Own 1 Fusion Core.",
+    "hidden": false,
+    "icon": "achievements/fusioncore_1.jpg",
+    "iconLocked": "achievements/fusioncore_1_locked.jpg"
+  },
+  {
+    "apiName": "SWARMBOTS_1",
+    "displayName": "Busy Little Helpers",
+    "description": "Own 1 Swarm Bots.",
+    "hidden": false,
+    "icon": "achievements/swarmbots_1.jpg",
+    "iconLocked": "achievements/swarmbots_1_locked.jpg"
+  },
+  {
+    "apiName": "DYSONARRAY_1",
+    "displayName": "Starlight Spreadsheet",
+    "description": "Own 1 Dyson Array.",
+    "hidden": false,
+    "icon": "achievements/dysonarray_1.jpg",
+    "iconLocked": "achievements/dysonarray_1_locked.jpg"
+  },
+  {
+    "apiName": "WORMHOLEROUTER_1",
+    "displayName": "Shortcut Through Space",
+    "description": "Own 1 Wormhole Router.",
+    "hidden": false,
+    "icon": "achievements/wormholerouter_1.jpg",
+    "iconLocked": "achievements/wormholerouter_1_locked.jpg"
+  },
+  {
+    "apiName": "STARFORGE_1",
+    "displayName": "Hot Off the Anvil",
+    "description": "Own 1 Star Forge.",
+    "hidden": false,
+    "icon": "achievements/starforge_1.jpg",
+    "iconLocked": "achievements/starforge_1_locked.jpg"
+  },
+  {
+    "apiName": "DREAMCOMPILER_1",
+    "displayName": "Sleep Mode, Upgraded",
+    "description": "Own 1 Dream Compiler.",
+    "hidden": false,
+    "icon": "achievements/dreamcompiler_1.jpg",
+    "iconLocked": "achievements/dreamcompiler_1_locked.jpg"
+  },
+  {
+    "apiName": "GALAXYCLUSTER_1",
+    "displayName": "A Rack the Size of Space",
+    "description": "Own 1 Galaxy Cluster.",
+    "hidden": false,
+    "icon": "achievements/galaxycluster_1.jpg",
+    "iconLocked": "achievements/galaxycluster_1_locked.jpg"
+  },
+  {
+    "apiName": "ENTROPYREVERSER_1",
+    "displayName": "Unbroken Eggs",
+    "description": "Own 1 Entropy Reverser.",
+    "hidden": false,
+    "icon": "achievements/entropyreverser_1.jpg",
+    "iconLocked": "achievements/entropyreverser_1_locked.jpg"
+  },
+  {
+    "apiName": "MULTIVERSEMIRROR_1",
+    "displayName": "Hello, Other Me",
+    "description": "Own 1 Multiverse Mirror.",
+    "hidden": false,
+    "icon": "achievements/multiversemirror_1.jpg",
+    "iconLocked": "achievements/multiversemirror_1_locked.jpg"
+  },
+  {
+    "apiName": "REALITYKERNEL_1",
+    "displayName": "Root Access to Everything",
+    "description": "Own 1 Reality Kernel.",
+    "hidden": false,
+    "icon": "achievements/realitykernel_1.jpg",
+    "iconLocked": "achievements/realitykernel_1_locked.jpg"
+  },
+  {
+    "apiName": "INFINITELOOP_1",
+    "displayName": "Round and Round",
+    "description": "Own 1 Infinite Loop.",
+    "hidden": false,
+    "icon": "achievements/infiniteloop_1.jpg",
+    "iconLocked": "achievements/infiniteloop_1_locked.jpg"
+  },
+  {
+    "apiName": "BIGBYTE_1",
+    "displayName": "Where It All Began",
+    "description": "Own 1 The Big Byte.",
+    "hidden": false,
+    "icon": "achievements/bigbyte_1.jpg",
+    "iconLocked": "achievements/bigbyte_1_locked.jpg"
+  },
+  {
+    "apiName": "ALL_1",
+    "displayName": "Full Install",
+    "description": "Own at least 1 of every program.",
+    "hidden": false,
+    "icon": "achievements/all_1.jpg",
+    "iconLocked": "achievements/all_1_locked.jpg"
+  },
+  {
+    "apiName": "ALL_25",
+    "displayName": "Balanced Breakfast",
+    "description": "Own at least 25 of every program.",
+    "hidden": false,
+    "icon": "achievements/all_25.jpg",
+    "iconLocked": "achievements/all_25_locked.jpg"
+  },
+  {
+    "apiName": "ALL_100",
+    "displayName": "Software Suite Life",
+    "description": "Own at least 100 of every program.",
+    "hidden": false,
+    "icon": "achievements/all_100.jpg",
+    "iconLocked": "achievements/all_100_locked.jpg"
+  },
+  {
+    "apiName": "TOTAL_150",
+    "displayName": "Desktop Clutter",
+    "description": "Own 150 programs in total.",
+    "hidden": false,
+    "icon": "achievements/total_150.jpg",
+    "iconLocked": "achievements/total_150_locked.jpg"
+  },
+  {
+    "apiName": "TOTAL_500",
+    "displayName": "Start Menu Overflow",
+    "description": "Own 500 programs in total.",
+    "hidden": false,
+    "icon": "achievements/total_500.jpg",
+    "iconLocked": "achievements/total_500_locked.jpg"
+  },
+  {
+    "apiName": "UPGRADES_5",
+    "displayName": "Some Assembly Required",
+    "description": "Buy 5 upgrades in one install.",
+    "hidden": false,
+    "icon": "achievements/upgrades_5.jpg",
+    "iconLocked": "achievements/upgrades_5_locked.jpg"
+  },
+  {
+    "apiName": "UPGRADES_15",
+    "displayName": "Tune-Up Time",
+    "description": "Buy 15 upgrades in one install.",
+    "hidden": false,
+    "icon": "achievements/upgrades_15.jpg",
+    "iconLocked": "achievements/upgrades_15_locked.jpg"
+  },
+  {
+    "apiName": "UPGRADES_30",
+    "displayName": "Fully Loaded",
+    "description": "Buy 30 upgrades in one install.",
+    "hidden": false,
+    "icon": "achievements/upgrades_30.jpg",
+    "iconLocked": "achievements/upgrades_30_locked.jpg"
+  },
+  {
+    "apiName": "UPGRADES_45",
+    "displayName": "Nothing Left to Bolt On",
+    "description": "Buy 45 upgrades in one install.",
+    "hidden": false,
+    "icon": "achievements/upgrades_45.jpg",
+    "iconLocked": "achievements/upgrades_45_locked.jpg"
+  },
+  {
+    "apiName": "REINSTALL_1",
+    "displayName": "Clean Slate",
+    "description": "Reinstall ByteTime OS once.",
+    "hidden": false,
+    "icon": "achievements/reinstall_1.jpg",
+    "iconLocked": "achievements/reinstall_1_locked.jpg"
+  },
+  {
+    "apiName": "REINSTALL_5",
+    "displayName": "Format and Repeat",
+    "description": "Reinstall 5 times.",
+    "hidden": false,
+    "icon": "achievements/reinstall_5.jpg",
+    "iconLocked": "achievements/reinstall_5_locked.jpg"
+  },
+  {
+    "apiName": "REINSTALL_10",
+    "displayName": "Install Wizard",
+    "description": "Reinstall 10 times.",
+    "hidden": false,
+    "icon": "achievements/reinstall_10.jpg",
+    "iconLocked": "achievements/reinstall_10_locked.jpg"
+  },
+  {
+    "apiName": "REINSTALL_25",
+    "displayName": "Reinstall Regular",
+    "description": "Reinstall 25 times.",
+    "hidden": false,
+    "icon": "achievements/reinstall_25.jpg",
+    "iconLocked": "achievements/reinstall_25_locked.jpg"
+  },
+  {
+    "apiName": "REINSTALL_50",
+    "displayName": "Boot Loop Legend",
+    "description": "Reinstall 50 times.",
+    "hidden": false,
+    "icon": "achievements/reinstall_50.jpg",
+    "iconLocked": "achievements/reinstall_50_locked.jpg"
+  },
+  {
+    "apiName": "FIRMWARE_10",
+    "displayName": "Firm Handshake",
+    "description": "Earn 10 Firmware in one OS version.",
+    "hidden": false,
+    "icon": "achievements/firmware_10.jpg",
+    "iconLocked": "achievements/firmware_10_locked.jpg"
+  },
+  {
+    "apiName": "FIRMWARE_100",
+    "displayName": "Hard Wired",
+    "description": "Earn 100 Firmware in one OS version.",
+    "hidden": false,
+    "icon": "achievements/firmware_100.jpg",
+    "iconLocked": "achievements/firmware_100_locked.jpg"
+  },
+  {
+    "apiName": "FIRMWARE_1000",
+    "displayName": "Flash Flood",
+    "description": "Earn 1,000 Firmware in one OS version.",
+    "hidden": false,
+    "icon": "achievements/firmware_1000.jpg",
+    "iconLocked": "achievements/firmware_1000_locked.jpg"
+  },
+  {
+    "apiName": "OS_BAKLAVA",
+    "displayName": "Layers of Baklava",
+    "description": "Upgrade ByteTime OS to Baklava.",
+    "hidden": false,
+    "icon": "achievements/os_baklava.jpg",
+    "iconLocked": "achievements/os_baklava_locked.jpg"
+  },
+  {
+    "apiName": "OS_CHURRO",
+    "displayName": "Churros All Around",
+    "description": "Upgrade ByteTime OS to Churro.",
+    "hidden": false,
+    "icon": "achievements/os_churro.jpg",
+    "iconLocked": "achievements/os_churro_locked.jpg"
+  },
+  {
+    "apiName": "OS_DANGO",
+    "displayName": "Dango Tango",
+    "description": "Upgrade ByteTime OS to Dango.",
+    "hidden": false,
+    "icon": "achievements/os_dango.jpg",
+    "iconLocked": "achievements/os_dango_locked.jpg"
+  },
+  {
+    "apiName": "OS_FUDGE",
+    "displayName": "Fudge the Numbers",
+    "description": "Upgrade ByteTime OS to Fudge.",
+    "hidden": false,
+    "icon": "achievements/os_fudge.jpg",
+    "iconLocked": "achievements/os_fudge_locked.jpg"
+  },
+  {
+    "apiName": "OS_GELATO",
+    "displayName": "Brain Freeze",
+    "description": "Upgrade ByteTime OS to Gelato.",
+    "hidden": false,
+    "icon": "achievements/os_gelato.jpg",
+    "iconLocked": "achievements/os_gelato_locked.jpg"
+  },
+  {
+    "apiName": "OS_HALVA",
+    "displayName": "Halva Good Time",
+    "description": "Upgrade ByteTime OS to Halva.",
+    "hidden": false,
+    "icon": "achievements/os_halva.jpg",
+    "iconLocked": "achievements/os_halva_locked.jpg"
+  },
+  {
+    "apiName": "OS_ICEDBUN",
+    "displayName": "Bun Voyage",
+    "description": "Upgrade ByteTime OS to Iced Bun.",
+    "hidden": false,
+    "icon": "achievements/os_icedbun.jpg",
+    "iconLocked": "achievements/os_icedbun_locked.jpg"
+  },
+  {
+    "apiName": "OS_JALEBI",
+    "displayName": "Jalebi Spiral",
+    "description": "Upgrade ByteTime OS to Jalebi.",
+    "hidden": false,
+    "icon": "achievements/os_jalebi.jpg",
+    "iconLocked": "achievements/os_jalebi_locked.jpg"
+  },
+  {
+    "apiName": "OS_KULFI",
+    "displayName": "Cool as Kulfi",
+    "description": "Upgrade ByteTime OS to Kulfi.",
+    "hidden": false,
+    "icon": "achievements/os_kulfi.jpg",
+    "iconLocked": "achievements/os_kulfi_locked.jpg"
+  },
+  {
+    "apiName": "JUNK_50",
+    "displayName": "Taking Out the Trash",
+    "description": "Delete 50 junk files in the Recycle Bin.",
+    "hidden": false,
+    "icon": "achievements/junk_50.jpg",
+    "iconLocked": "achievements/junk_50_locked.jpg"
+  },
+  {
+    "apiName": "JUNK_1000",
+    "displayName": "Digital Janitor",
+    "description": "Delete 1,000 junk files in the Recycle Bin.",
+    "hidden": false,
+    "icon": "achievements/junk_1000.jpg",
+    "iconLocked": "achievements/junk_1000_locked.jpg"
+  },
+  {
+    "apiName": "DEFRAG_10",
+    "displayName": "Block Party",
+    "description": "Run Defrag 10 times.",
+    "hidden": false,
+    "icon": "achievements/defrag_10.jpg",
+    "iconLocked": "achievements/defrag_10_locked.jpg"
+  },
+  {
+    "apiName": "DEFRAG_100",
+    "displayName": "Defrag Devotee",
+    "description": "Run Defrag 100 times.",
+    "hidden": false,
+    "icon": "achievements/defrag_100.jpg",
+    "iconLocked": "achievements/defrag_100_locked.jpg"
+  },
+  {
+    "apiName": "BESTDEFRAG_30",
+    "displayName": "Tidy Sectors",
+    "description": "Fix 30 blocks in a single Defrag run.",
+    "hidden": false,
+    "icon": "achievements/bestdefrag_30.jpg",
+    "iconLocked": "achievements/bestdefrag_30_locked.jpg"
+  },
+  {
+    "apiName": "BESTDEFRAG_50",
+    "displayName": "Speedy Sweeper",
+    "description": "Fix 50 blocks in a single Defrag run.",
+    "hidden": false,
+    "icon": "achievements/bestdefrag_50.jpg",
+    "iconLocked": "achievements/bestdefrag_50_locked.jpg"
+  },
+  {
+    "apiName": "BESTDEFRAG_70",
+    "displayName": "Perfectly Packed",
+    "description": "Fix 70 blocks in a single Defrag run.",
+    "hidden": false,
+    "icon": "achievements/bestdefrag_70.jpg",
+    "iconLocked": "achievements/bestdefrag_70_locked.jpg"
+  },
+  {
+    "apiName": "PLAY_1H",
+    "displayName": "Just One More Byte",
+    "description": "Play for 1 hour.",
+    "hidden": false,
+    "icon": "achievements/play_1h.jpg",
+    "iconLocked": "achievements/play_1h_locked.jpg"
+  },
+  {
+    "apiName": "PLAY_10H",
+    "displayName": "Screen Tan",
+    "description": "Play for 10 hours.",
+    "hidden": false,
+    "icon": "achievements/play_10h.jpg",
+    "iconLocked": "achievements/play_10h_locked.jpg"
+  },
+  {
+    "apiName": "PLAY_100H",
+    "displayName": "Part of the Furniture",
+    "description": "Play for 100 hours.",
+    "hidden": false,
+    "icon": "achievements/play_100h.jpg",
+    "iconLocked": "achievements/play_100h_locked.jpg"
+  },
+  {
+    "apiName": "MAIL_40",
+    "displayName": "Inbox Explorer",
+    "description": "Read 40 emails.",
+    "hidden": false,
+    "icon": "achievements/mail_40.jpg",
+    "iconLocked": "achievements/mail_40_locked.jpg"
+  },
+  {
+    "apiName": "MAIL_80",
+    "displayName": "Pen Pal",
+    "description": "Read 80 emails.",
+    "hidden": false,
+    "icon": "achievements/mail_80.jpg",
+    "iconLocked": "achievements/mail_80_locked.jpg"
+  },
+  {
+    "apiName": "ACH_20",
+    "displayName": "Gold Star Sticker",
+    "description": "Unlock 20 other achievements.",
+    "hidden": false,
+    "icon": "achievements/ach_20.jpg",
+    "iconLocked": "achievements/ach_20_locked.jpg"
+  },
+  {
+    "apiName": "ACH_40",
+    "displayName": "Trophy Shelf",
+    "description": "Unlock 40 other achievements.",
+    "hidden": false,
+    "icon": "achievements/ach_40.jpg",
+    "iconLocked": "achievements/ach_40_locked.jpg"
+  },
+  {
+    "apiName": "ACH_70",
+    "displayName": "Overachiever",
+    "description": "Unlock 70 other achievements.",
+    "hidden": false,
+    "icon": "achievements/ach_70.jpg",
+    "iconLocked": "achievements/ach_70_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_RENAME",
+    "displayName": "Hello, My Name Is",
+    "description": "Change your user name in Settings.",
+    "hidden": true,
+    "icon": "achievements/secret_rename.jpg",
+    "iconLocked": "achievements/secret_rename_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_MUTE",
+    "displayName": "Library Mode",
+    "description": "Mute all sound.",
+    "hidden": true,
+    "icon": "achievements/secret_mute.jpg",
+    "iconLocked": "achievements/secret_mute_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_LOWQUALITY",
+    "displayName": "Potato Mode",
+    "description": "Set texture quality to Low.",
+    "hidden": true,
+    "icon": "achievements/secret_lowquality.jpg",
+    "iconLocked": "achievements/secret_lowquality_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_FULLBIN",
+    "displayName": "Full House Cleaning",
+    "description": "Empty the Recycle Bin while it holds 6 files.",
+    "hidden": true,
+    "icon": "achievements/secret_fullbin.jpg",
+    "iconLocked": "achievements/secret_fullbin_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_NIGHTOWL",
+    "displayName": "Midnight Snacker",
+    "description": "Play between midnight and 4 AM.",
+    "hidden": true,
+    "icon": "achievements/secret_nightowl.jpg",
+    "iconLocked": "achievements/secret_nightowl_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_SPEEDREINSTALL",
+    "displayName": "Microwave Install",
+    "description": "Reinstall less than 15 minutes into an install.",
+    "hidden": true,
+    "icon": "achievements/secret_speedreinstall.jpg",
+    "iconLocked": "achievements/secret_speedreinstall_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_NOCLICK",
+    "displayName": "Look, No Hands",
+    "description": "Reinstall without clicking the Process button once in that install.",
+    "hidden": true,
+    "icon": "achievements/secret_noclick.jpg",
+    "iconLocked": "achievements/secret_noclick_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_SHUTDOWN",
+    "displayName": "Lights Out",
+    "description": "Use Shut Down.",
+    "hidden": true,
+    "icon": "achievements/secret_shutdown.jpg",
+    "iconLocked": "achievements/secret_shutdown_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_MANYWINDOWS",
+    "displayName": "Desktop Lasagna",
+    "description": "Keep 8 or more apps open at the same time.",
+    "hidden": true,
+    "icon": "achievements/secret_manywindows.jpg",
+    "iconLocked": "achievements/secret_manywindows_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_READALLMAIL",
+    "displayName": "Inbox Zero",
+    "description": "Read every email while you have at least 20.",
+    "hidden": true,
+    "icon": "achievements/secret_readallmail.jpg",
+    "iconLocked": "achievements/secret_readallmail_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_CLICKLOGO",
+    "displayName": "Poke the Logo",
+    "description": "Click the ByteTime logo on the boot screen.",
+    "hidden": true,
+    "icon": "achievements/secret_clicklogo.jpg",
+    "iconLocked": "achievements/secret_clicklogo_locked.jpg"
+  },
+  {
+    "apiName": "SECRET_ZEROBYTES",
+    "displayName": "Flat Broke",
+    "description": "Spend down to less than 1 byte with a purchase.",
+    "hidden": true,
+    "icon": "achievements/secret_zerobytes.jpg",
+    "iconLocked": "achievements/secret_zerobytes_locked.jpg"
+  }
+]
