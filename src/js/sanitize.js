@@ -117,7 +117,7 @@ export function sanitizeState(s) {
 
   // ---------------------------------------------------------------- plain numbers
   fix(s, 'osVersion', 0, LIMITS.maxOs, true);
-  for (const k of ['bytes', 'lifetime', 'totalLifetime']) fix(s, k, 0, LIMITS.amount);
+  for (const k of ['bytes', 'lifetime', 'totalLifetime', 'clickRate', 'clickAcc']) fix(s, k, 0, LIMITS.amount);
   for (const k of ['firmware', 'firmwareTotal']) fix(s, k, 0, LIMITS.firmware);
   for (const k of ['clicks', 'clicksInstall', 'reinstalls', 'osUpgrades']) fix(s, k, 0, LIMITS.count, true);
   for (const k of ['playTime', 'installStart']) fix(s, k, 0, LIMITS.count);
@@ -231,7 +231,12 @@ export function sanitizeState(s) {
         if (typeof h[k] !== 'number' || Number.isNaN(h[k]) || h[k] === -Infinity) return false;
         fix(h, k, 0, max[k]);
       }
-      onlyKeys(h, keys);
+      // c: Bytes/s from manual clicks (added after the first save format). Optional.
+      if ('c' in h) {
+        if (typeof h.c === 'number' && !Number.isNaN(h.c)) fix(h, 'c', 0, LIMITS.amount);
+        else delete h.c;
+      }
+      onlyKeys(h, new Set([...keys, 'c']));
       return true;
     });
     s.history = capTail(list, LIMITS.history);

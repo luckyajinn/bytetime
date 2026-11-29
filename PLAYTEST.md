@@ -5,14 +5,46 @@
 1. Raise the version in `package.json` and in `src/js/version.js` (the two must match;
    `npm test` checks this). Testers see it on the login screen and in Settings, Account,
    About, so every report names its build.
-2. On a Windows PC: `npm ci`, then `npm test` (or at least `npm run test:browser`), then
-   `npm run dist`.
-3. Start `dist/win-unpacked/ByteTime.exe` once and play for a minute.
+2. On a Windows PC (needs Node.js 20 or 22 LTS and Git), in PowerShell:
+   ```
+   cd $HOME\Desktop
+   git clone https://github.com/luckyajinn/bytetime.git
+   cd bytetime
+   npm ci
+   npm start
+   ```
+   `npm start` runs the game straight from the source, to try it. Close it, then build:
+   ```
+   npm run dist
+   ```
+   The full test suite (`npm test`) runs before every push in the Linux cloud setup; it
+   needs Playwright and a Linux display tool, so it is not meant for Windows.
+   For a later build, `git pull` in the same folder, then `npm ci` and `npm run dist`.
+3. Start `dist\win-unpacked\ByteTime.exe` once and play for a minute. While you are
+   there, try 125% and 150% Windows display scaling, ten minutes minimized, letting the
+   laptop sleep, and (with Steam running) Shift+Tab for the Steam overlay.
 4. Hand out the build:
    - Through Steam (best): upload it with SteamPipe to a Steam Playtest app or a
      password-protected beta branch (docs/STEAM.md).
-   - Outside Steam: send `dist/ByteTime-<version>-win-x64.zip`. The exe is not signed,
+   - Outside Steam: send `dist\ByteTime-<version>-win-x64.zip`. The exe is not signed,
      so Windows SmartScreen shows a warning. Testers click "More info", then "Run anyway".
+
+## Questions to ask testers
+
+From the review council. The game cannot answer these by itself.
+
+1. When did you first reinstall, and did you know why and when to do it?
+2. Did your second, third and fourth installs feel faster than the first?
+3. Did you leave the game minimized, muted or closed? Did the numbers feel right when
+   you came back?
+4. Are Defrag and Packet Sorter still fun the tenth time, or a chore?
+5. Did the new app dialogs and balloons help or get in the way? Where did you not know
+   what to do next?
+6. Did the upgrade to Baklava feel like a reward? What did you expect to keep?
+7. Where did you stop, and would you open it again tomorrow?
+
+Also worth asking now: did Lucky Packets feel worth clicking, and did the Gaming Mouse
+show up at a sensible time? Both were retuned just before the playtest.
 
 ## For testers
 

@@ -90,17 +90,33 @@ const defrag = {
       <div class="defrag-legend">
         <span><i class="cell bad"></i> Fragmented: click it</span>
         <span><i class="cell fixed"></i> Fixed</span>
+        <span><i class="cell miss"></i> Missed: undoes ${DEFRAG.missPenalty}</span>
         <span class="toolbar-spacer"></span>
         <span data-k="score"></span>
       </div>`;
     $(body, '[data-k=start]').addEventListener('click', () => this.start(body, ctx));
     $(body, '[data-k=grid]').addEventListener('pointerdown', (e) => {
-      const cell = e.target.closest('.cell.bad');
+      const cell = e.target.closest('.cell');
       if (!cell || !this.round) return;
-      cell.classList.remove('bad');
-      cell.classList.add('fixed');
-      this.round.fixed++;
-      play('fix');
+      if (cell.classList.contains('bad')) {
+        cell.classList.remove('bad');
+        cell.classList.add('fixed');
+        this.round.fixed++;
+        play('fix');
+        return;
+      }
+      // Clicking anything else is a miss: the last fixed blocks fragment again, so
+      // clicking all over the grid costs more than it pays.
+      this.round.misses++;
+      const fixed = [...$(body, '[data-k=grid]').querySelectorAll('.cell.fixed')].filter((c) => c !== cell);
+      const undo = Math.min(DEFRAG.missPenalty, this.round.fixed, fixed.length);
+      for (let k = 0; k < undo; k++) fixed.splice(Math.floor(Math.random() * fixed.length), 1)[0].classList.replace('fixed', 'bad');
+      this.round.fixed -= undo;
+      cell.classList.remove('miss');
+      void cell.offsetWidth; // restart the flash
+      cell.classList.add('miss');
+      setTimeout(() => cell.classList.remove('miss'), 400);
+      play('error');
     });
   },
   start(body, ctx) {
@@ -109,10 +125,10 @@ const defrag = {
     const cells = [...grid.children];
     cells.forEach((c) => (c.className = 'cell'));
     const roundSec = DEBUG ? 4 : DEFRAG.roundSec;
-    this.round = { fixed: 0, endsAt: performance.now() + roundSec * 1000, roundSec };
+    this.round = { fixed: 0, misses: 0, endsAt: performance.now() + roundSec * 1000, roundSec };
     body.classList.add('running');
     const spawn = () => {
-      const free = cells.filter((c) => !c.classList.contains('bad') && !c.classList.contains('fixed'));
+      const free = cells.filter((c) => !c.classList.contains('bad') && !c.classList.contains('fixed') && !c.classList.contains('miss'));
       for (let k = 0; k < 2 && free.length; k++) free.splice(Math.floor(Math.random() * free.length), 1)[0].classList.add('bad');
     };
     for (let k = 0; k < 6; k++) spawn();
@@ -134,9 +150,10 @@ const defrag = {
       title: 'Defrag complete',
       icon: 'info',
       html: true,
-      message: r.fixed > 0
+      message: (r.fixed > 0
         ? `Fixed <b>${r.fixed}</b> blocks.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
-        : 'No blocks were fixed, so there is no boost this time.',
+        : 'No blocks were fixed, so there is no boost this time.') +
+        (r.misses ? `<br><span class="muted">${r.misses} missed click${r.misses === 1 ? '' : 's'} undid up to ${DEFRAG.missPenalty} blocks each.</span>` : ''),
     });
   },
   unmount() {
@@ -151,7 +168,7 @@ const defrag = {
     if (this.round) {
       const left = Math.max(0, (this.round.endsAt - performance.now()) / 1000);
       setText($(body, '[data-k=status]'), `Defragmenting... ${Math.ceil(left)}s left`);
-      setText($(body, '[data-k=score]'), `Fixed: ${this.round.fixed}  (boost x${G.defragBoostFor(s, this.round.fixed).toFixed(2)})`);
+      setText($(body, '[data-k=score]'), `Fixed: ${this.round.fixed}${this.round.misses ? `  Missed: ${this.round.misses}` : ''}  (boost x${G.defragBoostFor(s, this.round.fixed).toFixed(2)})`);
       bar.style.width = ((1 - left / this.round.roundSec) * 100).toFixed(1) + '%';
       btn.disabled = true;
       return;
@@ -194,6 +211,10 @@ const firmware = {
       <div class="fw-reinstall">
         <div class="fw-gain" data-k="gain"></div>
         <div class="fw-tip small" data-k="tip"></div>
+        <div class="fw-bank" data-k="bank" hidden>
+          <div class="fw-bank-head"><span data-k="banktext"></span><span class="muted" data-k="banktarget"></span></div>
+          <div class="fw-progress fw-bank-bar"><div class="fw-progress-fill fw-bank-fill" data-k="bankfill"></div></div>
+        </div>
         <div class="fw-next muted" data-k="next"></div>
         <div class="fw-progress"><div class="fw-progress-fill" data-k="prog"></div></div>
         <button class="btn fw-btn" data-k="reinstall">Reinstall ByteTime OS...</button>
@@ -239,6 +260,17 @@ const firmware = {
       : `Tip: a reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
     const nextAt = G.nextFirmwareAt(s);
     const prevAt = G.currentFirmwareAt(s);
+    // Green bar: the Firmware banked so far in this install, which keeps growing while you
+    // play on, measured against the "doubles your Firmware" mark.
+    const bank = $(body, '[data-k=bank]');
+    bank.hidden = gain < 1;
+    if (gain >= 1) {
+      const target = Math.max(1, s.firmwareTotal);
+      setText($(body, '[data-k=banktext]'), `Banked so far: +${gain} Firmware`);
+      setText($(body, '[data-k=banktarget]'), gain >= target ? 'Doubles your Firmware' : `Doubles at +${target}`);
+      $(body, '[data-k=bankfill]').style.width = Math.min(100, (gain / target) * 100).toFixed(1) + '%';
+      bank.classList.toggle('full', gain >= target);
+    }
     setText($(body, '[data-k=next]'), `Next point at ${formatBytes(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);
     $(body, '[data-k=prog]').style.width = Math.min(100, ((s.lifetime - prevAt) / (nextAt - prevAt)) * 100).toFixed(1) + '%';
     $(body, '[data-k=reinstall]').disabled = gain < 1;

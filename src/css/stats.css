@@ -85,6 +85,7 @@
 .pm-prog { display: grid; grid-template-columns: 150px 1fr 44px 92px; gap: 10px; align-items: center; padding: 3px 0; font-size: 11.5px; color: #d6ecd9; border-bottom: 1px solid #13281a; }
 .pm-prog:last-child { border-bottom: 0; }
 .pm-prog-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-prog-click .pm-prog-name { font-style: italic; color: #8a5a12; }
 .pm-prog-n { color: var(--pm-text-dim); }
 .pm-prog-pct, .pm-prog-rate { text-align: right; font-variant-numeric: tabular-nums; }
 .pm-prog-rate { color: var(--pm-text); }

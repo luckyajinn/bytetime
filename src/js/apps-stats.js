@@ -228,7 +228,7 @@ const perfmon = {
     this.last = performance.now();
     this.dirty = false;
     const s = this.ctx.state;
-    setText($(this.body, '[data-k=led]'), formatRate(G.totalRate(s)));
+    setText($(this.body, '[data-k=led]'), formatRate(G.totalRate(s) + G.clickRate(s)));
     if (this.tab === 'output') this.renderOutput(s);
     else if (this.tab === 'installs') this.renderInstalls(s);
     else if (this.tab === 'records') this.renderRecords(s);
@@ -287,16 +287,20 @@ const perfmon = {
     const pts = [];
     for (const h of s.history) {
       if (!h || !Number.isFinite(h.p) || h.p < from || h.p > nowP + 1 || !Number.isFinite(h.r)) continue;
-      pts.push({ p: h.p, r: Math.max(0, h.r), t: h.t });
+      // r is programs plus manual clicking (c, in samples saved since clicks were tracked).
+      const c = Number.isFinite(h.c) ? Math.max(0, h.c) : 0;
+      pts.push({ p: h.p, r: Math.max(0, h.r) + c, c, t: h.t });
     }
     const rate = G.totalRate(s);
-    if (Number.isFinite(rate)) pts.push({ p: nowP, r: Math.max(0, rate), t: Date.now(), now: true });
+    const click = G.clickRate(s);
+    if (Number.isFinite(rate)) pts.push({ p: nowP, r: Math.max(0, rate) + click, c: click, t: Date.now(), now: true });
     return pts;
   },
   renderOutput(s) {
     const body = this.body;
     const rate = G.totalRate(s);
-    setText($(body, '[data-k=curRate]'), formatRate(rate));
+    const click = G.clickRate(s);
+    setText($(body, '[data-k=curRate]'), click > 0 ? `${formatRate(rate + click)} (${formatRate(click)} from clicks)` : formatRate(rate));
     setText($(body, '[data-k=bestRate]'), formatRate(Math.max(num(s.stats.bestRate), rate)));
     setText($(body, '[data-k=boosts]'), boostsText(s));
 
@@ -423,7 +427,8 @@ const perfmon = {
     dot.setAttribute('cx', f1(p.x));
     dot.setAttribute('cy', f1(p.y));
     const when = p.now ? 'Now' : `At ${formatDuration(p.p)} of play`;
-    this.showTip(formatRate(p.r), [when + (p.now ? '' : ', ' + dateText(p.t))], this.hover.x, this.hover.y);
+    const split = p.c > 0 ? [`Programs ${formatRate(p.r - p.c)}, clicking ${formatRate(p.c)}`] : [];
+    this.showTip(formatRate(p.r), [when + (p.now ? '' : ', ' + dateText(p.t)), ...split], this.hover.x, this.hover.y);
   },
 
   // ---------------------------------------------------------------- Installs tab
@@ -622,18 +627,22 @@ const perfmon = {
   // ---------------------------------------------------------------- Programs tab
   renderPrograms(s) {
     const body = this.body;
-    const total = G.totalRate(s);
+    const click = G.clickRate(s);
+    const total = G.totalRate(s) + click;
     const rows = PROGRAMS.filter((p) => (s.programs[p.id] || 0) > 0)
-      .map((p) => ({ p, n: s.programs[p.id], r: G.programRate(s, p.id) }))
-      .sort((a, b) => b.r - a.r);
+      .map((p) => ({ p, n: s.programs[p.id], r: G.programRate(s, p.id) }));
+    // Manual clicking on PROCESS counts as a source too, averaged over the last few seconds.
+    if (click > 0) rows.push({ p: { name: 'PROCESS (your clicks)' }, n: null, r: click });
+    rows.sort((a, b) => b.r - a.r);
+    const progCount = rows.filter((x) => x.n !== null).length;
     const head = rows.length
-      ? `<b>${formatRate(total)}</b> from ${rows.length} program${rows.length === 1 ? '' : 's'}. Share of current output:`
+      ? `<b>${formatRate(total)}</b> from ${progCount} program${progCount === 1 ? '' : 's'}${click > 0 ? ' and your clicks' : ''}. Share of current output:`
       : '';
     const list = rows.map(({ p, n, r }) => {
       const share = total > 0 ? r / total : 0;
       const pct = share * 100;
-      return `<div class="pm-prog">
-        <span class="pm-prog-name">${esc(p.name)} <span class="pm-prog-n">x${formatNumber(n)}</span></span>
+      return `<div class="pm-prog${n === null ? ' pm-prog-click' : ''}">
+        <span class="pm-prog-name">${esc(p.name)}${n === null ? '' : ` <span class="pm-prog-n">x${formatNumber(n)}</span>`}</span>
         <span class="pm-meter"><span class="pm-meter-fill" style="width:${Math.max(pct > 0 ? 0.6 : 0, pct).toFixed(1)}%"></span></span>
         <span class="pm-prog-pct">${pct >= 10 ? pct.toFixed(0) + '%' : pct >= 0.1 ? pct.toFixed(1) + '%' : pct > 0 ? '&lt;0.1%' : '0%'}</span>
         <span class="pm-prog-rate">${formatRate(r)}</span></div>`;

@@ -61,6 +61,8 @@ export function newState() {
     eventTimer: 200,
     tutorial: { step: 0, done: false }, // the skippable tour for new players
     windows: [], // open windows at the last save: { id, x, y, w, h, min }
+    clickRate: 0, // Bytes per second from manual clicks, a running average for the reports
+    clickAcc: 0, // click Bytes since the last tick
     settings: { autosaveSec: 10, userName: 'User' },
     startedAt: Date.now(),
     lastSaved: Date.now(),
@@ -88,6 +90,7 @@ export function migrate(raw) {
     if (!Array.isArray(s[key])) s[key] = base[key];
   }
   for (const id of base.apps) if (!s.apps.includes(id)) s.apps.push(id);
+  for (const key of ['clickRate', 'clickAcc']) if (!Number.isFinite(s[key]) || s[key] < 0 || s[key] > 1e300) s[key] = 0;
   s.windows = (Array.isArray(raw.windows) ? raw.windows : [])
     .filter((w) => w && typeof w.id === 'string' && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(w[k])))
     .map((w) => ({ id: w.id, x: w.x, y: w.y, w: Math.max(200, w.w), h: Math.max(120, w.h), min: !!w.min }))
@@ -366,7 +369,22 @@ export function click(state) {
   state.clicks++;
   state.clicksInstall++;
   state.stats.clickBytes += gain;
+  state.clickAcc = (state.clickAcc || 0) + gain;
   return gain;
+}
+
+// Bytes per second the player makes by clicking PROCESS, averaged over about 10 seconds.
+const CLICK_RATE_SEC = 10;
+export function clickRate(state) {
+  return state.clickRate > 0 ? state.clickRate : 0;
+}
+
+function stepClickRate(state, dtSec) {
+  if (!(dtSec > 0)) return;
+  const a = 1 - Math.exp(-dtSec / CLICK_RATE_SEC);
+  state.clickRate = (state.clickRate || 0) + a * ((state.clickAcc || 0) / dtSec - (state.clickRate || 0));
+  if (!(state.clickRate > 1e-9)) state.clickRate = 0;
+  state.clickAcc = 0;
 }
 
 export function buyProgram(state, id, count = 1) {
@@ -602,7 +620,7 @@ function stepBuffs(state, dtSec) {
 function recordHistory(state) {
   const last = state.history[state.history.length - 1];
   if (last && state.playTime - last.p < 60) return;
-  state.history.push({ t: Date.now(), p: Math.round(state.playTime), r: totalRate(state), l: state.totalLifetime });
+  state.history.push({ t: Date.now(), p: Math.round(state.playTime), r: totalRate(state), c: clickRate(state), l: state.totalLifetime });
   if (state.history.length > HISTORY_MAX) state.history.splice(0, state.history.length - HISTORY_MAX);
 }
 
@@ -614,6 +632,7 @@ export function tick(state, dtSec) {
   if (rate > state.stats.bestRate) state.stats.bestRate = rate;
   stepTimers(state, dtSec);
   stepBuffs(state, dtSec);
+  stepClickRate(state, dtSec);
   if (eventsUnlocked(state)) state.eventTimer -= dtSec;
   recordHistory(state);
 }
@@ -645,6 +664,7 @@ export function creditAway(state, away) {
   stepBuffs(state, seconds);
   if (gained > 0) earn(state, gained);
   stepTimers(state, seconds);
+  stepClickRate(state, away); // nobody clicked while away
   return { away, seconds, gained };
 }
 

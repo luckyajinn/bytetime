@@ -193,7 +193,7 @@ const control = {
         <div><div class="panel-head-title">System Upgrades</div>
         <div class="panel-head-sub">Tune your machine. Upgrades last until the next reinstall.</div></div>
       </div>
-      <div class="section-label section-label-row">Available <button class="btn small-btn" data-k="buyall">Buy all I can afford</button></div>
+      <div class="section-label section-label-row">Available <button class="btn small-btn" data-k="buyall" title="Buys every upgrade you can afford, cheapest first">Buy All</button></div>
       <div class="upgrade-grid" data-k="avail"></div>
       <div class="section-label">Installed <span data-k="count"></span></div>
       <div class="installed" data-k="owned"></div>`;
@@ -347,7 +347,9 @@ const taskmgr = {
         <tbody>${PROGRAMS.map(
           (p) => `<tr data-id="${p.id}"><td>${esc(p.name)}</td><td data-k="n"></td><td data-k="r"></td>
             <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr>`
-        ).join('')}</tbody>
+        ).join('')}
+          <tr data-id="clicks" class="tm-clicks"><td>PROCESS (your clicks)</td><td data-k="n"></td><td data-k="r"></td>
+            <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr></tbody>
       </table>
       <div class="section-label">Performance</div>
       <div class="tm-stats">
@@ -365,7 +367,8 @@ const taskmgr = {
   },
   update(body, ctx) {
     const s = ctx.state;
-    const total = G.totalRate(s) || 1;
+    const click = G.clickRate(s);
+    const total = G.totalRate(s) + click || 1;
     PROGRAMS.forEach((p) => {
       const row = $(body, `tr[data-id=${p.id}]`);
       const r = G.programRate(s, p.id);
@@ -374,7 +377,13 @@ const taskmgr = {
       setText($(row, '[data-k=r]'), formatRate(r));
       $(row, '[data-k=bar]').style.width = ((r / total) * 100).toFixed(1) + '%';
     });
-    setText($(body, '[data-k=rate]'), formatRate(G.totalRate(s)));
+    // Manual clicking, averaged over the last few seconds; hidden when you are not clicking.
+    const crow = $(body, 'tr[data-id=clicks]');
+    crow.hidden = !(click > 0.01);
+    setText($(crow, '[data-k=n]'), '');
+    setText($(crow, '[data-k=r]'), formatRate(click));
+    $(crow, '[data-k=bar]').style.width = ((click / total) * 100).toFixed(1) + '%';
+    setText($(body, '[data-k=rate]'), click > 0.01 ? `${formatRate(G.totalRate(s) + click)} (${formatRate(click)} from clicks)` : formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
     setText($(body, '[data-k=clicks]'), formatNumber(s.clicks));
     setText($(body, '[data-k=life]'), formatBytes(s.lifetime));

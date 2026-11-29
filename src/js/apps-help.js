@@ -142,7 +142,7 @@ export const HELP_TOPICS = [
     icon: 'packet',
     html: () => `
       <h3>Defrag</h3>
-      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
+      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Clicking a block that is not red is a miss and undoes ${DEFRAG.missPenalty} fixed blocks, so aim. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
       <h3>Packet Sorter</h3>
       <p>Drop each packet into the bin of its color. Every correct sort is a point, and a wrong bin costs a point. Points pay out as Bytes when the ${SORTER.roundSec} second round ends. The sorter cools down for ${Math.round(SORTER.cooldownSec / 60)} minutes after each round.</p>
       <h3>Lucky Packets and pop-up offers</h3>

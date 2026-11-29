@@ -124,6 +124,7 @@ export const DEFRAG = {
   cooldownSec: 180,
   boostPerBlock: 0.03,
   maxBoost: 2.5,
+  missPenalty: 3, // clicking a block that is not fragmented undoes this many fixed blocks
 };
 
 // Random events: a Lucky Packet floating across the desktop, or a pop-up offer window.
