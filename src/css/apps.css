@@ -289,7 +289,11 @@ fieldset.danger legend { color: #b02a10; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
 /* ---------------------------------------------------------------- OS Upgrade (in Firmware) */
-.fw-os { display: flex; gap: 12px; align-items: center; margin: 0 10px 12px; padding: 10px 12px; background: #fff; border: 1px solid #7f9db9; }
+/* OS Upgrade sits right under Reinstall (no scrolling past the upgrade list), as a group box. */
+.fw-os { position: relative; display: flex; gap: 12px; align-items: center; margin: 12px 10px 4px; padding: 12px 12px 10px; border: 1px solid #d0d0bf; border-radius: 4px; background: #fcfcfe; }
+.fw-os::before { content: 'OS Upgrade'; position: absolute; left: 8px; top: -8px; padding: 0 3px; font-size: 11.5px; color: var(--title-c); background: var(--face); }
+.fw-os.ready { border-color: #3bc13b; box-shadow: 0 0 0 1px #3bc13b inset; }
+.fw-os.ready::before { content: 'OS Upgrade: ready'; color: #2a7d1e; font-weight: 700; }
 .fw-os-logo { width: 64px; height: 64px; flex: 0 0 64px; }
 .fw-os-logo svg { width: 100%; height: 100%; }
 .fw-os-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }

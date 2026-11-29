@@ -52,20 +52,17 @@ of the script and run it again.
 
 ## Screenshots
 
-8 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
+5 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
 the game's own rules, so every number, unlock and email is one the game would show.
 They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page at device
 scale 1.5), which is how the game looks in full screen at that setting and keeps text
 readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 instead.
 
-- `screenshots/01-desktop-processor-store.png`
-- `screenshots/02-achievements.png`
-- `screenshots/03-achievement-mail.png`
-- `screenshots/04-defrag.png`
-- `screenshots/05-setup-personalize.png`
-- `screenshots/06-firmware-os-upgrade.png`
-- `screenshots/07-kulfi-start-menu.png`
-- `screenshots/08-gelato-programs.png`
+- `screenshots/01-apricot-processor.png`: Apricot, the first OS version: the PROCESS chip mid-click with its binary lamps and +Bytes pops, the Program Store, the Control Center and a Lucky Packet drifting past.
+- `screenshots/02-gelato-performance.png`: Gelato: Performance Monitor's Output chart over a long session of reinstalls, next to the Task Manager with exabyte numbers.
+- `screenshots/03-setup-personalize.png`: ByteTime OS Setup after a reinstall, on the Personalize page: color schemes, user pictures and start buttons bought with Firmware.
+- `screenshots/04-dango-firmware.png`: Dango: the Firmware app with the green banked Firmware bar and OS Upgrade ready for the next version.
+- `screenshots/05-kulfi-late-game.png`: Kulfi, the last version: the start menu, a Packet Sorter round in progress and the Music app playing the Kulfi track.
 
 ## Achievements
 

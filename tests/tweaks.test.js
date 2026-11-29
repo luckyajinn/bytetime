@@ -110,6 +110,14 @@ async function closeDialogs(page) {
   });
   check(light > 0.8, `the Firmware app uses the light window face, not a dark panel (luminance ${light.toFixed(2)})`);
   check((await page.textContent('.window[data-app=firmware] [data-fw]')).startsWith('Buy ('), 'Firmware upgrade buttons read Buy (N FW)');
+  const osPlace = await S(page, () => {
+    const os = document.querySelector('.window[data-app=firmware] [data-k=os]');
+    const list = document.querySelector('.window[data-app=firmware] [data-k=list]');
+    const body = document.querySelector('.window[data-app=firmware] .window-body').getBoundingClientRect();
+    const btn = document.querySelector('.window[data-app=firmware] [data-k=osupgrade]').getBoundingClientRect();
+    return { above: !!(os.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), visible: btn.bottom <= body.bottom };
+  });
+  check(osPlace.above && osPlace.visible, 'OS Upgrade sits right under Reinstall, visible without scrolling');
   await S(page, () => { window.__bytetime.state.lifetime = 1024; });
   await page.waitForTimeout(400);
   check(await S(page, () => document.querySelector('.window[data-app=firmware] [data-k=bank]').hidden), 'with nothing banked the green bar hides');

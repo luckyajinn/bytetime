@@ -188,7 +188,7 @@ const firmware = {
   id: 'firmware',
   title: 'Firmware',
   width: 520,
-  height: 500,
+  height: 600,
   sig: '',
   mount(body, ctx) {
     body.classList.add('app-firmware');
@@ -220,9 +220,6 @@ const firmware = {
         <button class="btn fw-btn" data-k="reinstall">Reinstall ByteTime OS...</button>
         <div class="muted small">Resets Bytes, programs and upgrades for this install. Apps, mail and Firmware stay.</div>
       </div>
-      <div class="section-label">Firmware upgrades</div>
-      <div class="fw-list" data-k="list"></div>
-      <div class="section-label">OS Upgrade</div>
       <div class="fw-os" data-k="os">
         <div class="fw-os-logo" data-k="oslogo"></div>
         <div class="fw-os-main">
@@ -231,7 +228,9 @@ const firmware = {
           <div class="fw-progress"><div class="fw-progress-fill" data-k="osprog"></div></div>
           <button class="btn fw-btn" data-k="osupgrade">Upgrade...</button>
         </div>
-      </div>`;
+      </div>
+      <div class="section-label">Firmware upgrades</div>
+      <div class="fw-list" data-k="list"></div>`;
     $(body, '[data-k=reinstall]').addEventListener('click', () => ctx.shell.reinstall());
     $(body, '[data-k=osupgrade]').addEventListener('click', () => ctx.shell.osUpgrade());
     this.osShown = null;
@@ -309,6 +308,7 @@ const firmware = {
       $(body, '[data-k=osprog]').style.width = '100%';
     }
     $(body, '[data-k=osupgrade]').disabled = !G.canOsUpgrade(s);
+    $(body, '[data-k=os]').classList.toggle('ready', G.canOsUpgrade(s));
   },
 };
 

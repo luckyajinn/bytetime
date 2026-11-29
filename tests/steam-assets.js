@@ -319,7 +319,36 @@ function buildSave(K, o) {
   for (const m of s.mail.slice(-(o.unread ?? 0))) if (o.unread) m.read = false;
   s.startedAt = FIXED - 20 * DAY;
   s.lastSaved = FIXED;
+  if (o.history) stageHistory(G, s, o.history);
   return s;
+}
+
+// One-minute output samples for Performance Monitor, the way the game records them:
+// each install climbs from a slow start to its peak, a reinstall drops the line, and
+// every install peaks a little higher than the one before. The last sample meets the
+// current output. h: { installs: [minutes, ...] } oldest first, the last is this install.
+function stageHistory(G, s, h) {
+  const now = G.totalRate(s);
+  const lens = h.installs;
+  const total = lens.reduce((a, b) => a + b, 0);
+  s.installStart = s.playTime - lens[lens.length - 1] * 60;
+  let p = s.playTime - total * 60;
+  let wobble = 0.37;
+  lens.forEach((len, k) => {
+    const peak = now / Math.pow(h.growth || 1.7, lens.length - 1 - k);
+    for (let m = 0; m < len; m++) {
+      const f = (m + 1) / len;
+      wobble = (wobble * 9301 + 49297) % 1;
+      const r = peak * Math.pow(10, -(h.depth || 2.4) * Math.pow(1 - f, 1.5)) * (0.94 + wobble * 0.1);
+      const t = FIXED - (s.playTime - p) * 1000;
+      s.history.push({ t, p: Math.round(p), r, c: 0, l: s.totalLifetime * (0.6 + 0.4 * (p / s.playTime)) });
+      p += 60;
+    }
+    if (k < lens.length - 1) {
+      s.installLog.push({ kind: 'reinstall', os: s.osVersion, lifetime: peak * len * 20, seconds: len * 60, firmware: 1 + k, at: FIXED - (s.playTime - p) * 1000 });
+    }
+  });
+  s.stats.bestRate = Math.max(s.stats.bestRate || 0, now);
 }
 
 const PREFS = {
@@ -381,8 +410,9 @@ async function place(page, id, x, y, w, h) {
   }, [id, x, y, w, h]);
 }
 
+// Brings a window to the front the way a click on it would, even when another window covers its title bar.
 async function focus(page, id) {
-  await page.click(`.window[data-app=${id}] .title-text`);
+  await page.evaluate((id) => document.querySelector(`.window[data-app=${id}]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), id);
 }
 
 async function closeApp(page, id) {
@@ -412,79 +442,104 @@ const veteran = (os) => ['reinstall_1', 'reinstall_5', 'reinstall_10', 'firmware
 const KULFI_PROGRAMS = { textpad: 60, screensaver: 55, mediaplayer: 50, webcrawler: 45, compiler: 40, serverrack: 35, renderfarm: 30, quantumdrive: 25,
   cloudsync: 30, neuralnet: 28, datalake: 26, fractalengine: 24, hologramserver: 22, satelliteuplink: 20, fusioncore: 18, swarmbots: 16,
   dysonarray: 14, wormholerouter: 12, starforge: 10, dreamcompiler: 8, galaxycluster: 6, entropyreverser: 4, multiversemirror: 2 };
+// Late in Dango, a few installs after the last reinstall paid well.
+const DANGO_PROGRAMS = { textpad: 260, screensaver: 240, mediaplayer: 225, webcrawler: 210, compiler: 196, serverrack: 182, renderfarm: 170, quantumdrive: 158,
+  cloudsync: 140, neuralnet: 128, datalake: 112, fractalengine: 98, hologramserver: 84, satelliteuplink: 70 };
+// Kulfi a little while after the upgrade: the newest programs not bought yet.
+const KULFI_EARLY = Object.fromEntries(Object.entries(KULFI_PROGRAMS).filter(([id]) => !['entropyreverser', 'multiversemirror', 'galaxycluster'].includes(id)));
 const JUNK_FILES = ['old_homework.txt', 'cat_photo (3).bmp', 'screenshot_final_v2.png', 'resume_2003.doc', 'new folder (5).zip']
   .map((name, i) => ({ id: 'junk' + i, name, size: [12, 418, 96, 33, 702][i] }));
 
+// Clicks the PROCESS chip n times, spread over the chip so the "+N" pops land apart.
+async function clickProcess(page, n, gap = 25) {
+  const b = await page.locator('.window[data-app=processor] [data-k=process]').boundingBox();
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2.399) % (Math.PI * 2);
+    const r = 0.18 + ((i * 7) % 5) * 0.05;
+    await page.mouse.click(b.x + b.width * (0.5 + Math.cos(a) * r), b.y + b.height * (0.5 + Math.sin(a) * r));
+    if (gap) await page.waitForTimeout(gap);
+  }
+}
+
+// Spawns a Lucky Packet and holds it still at (x, y) on the desktop for the shot.
+async function holdPacket(page, x, y) {
+  await page.evaluate(([x, y]) => {
+    window.__bytetime.spawnEvent('packet');
+    const st = document.createElement('style');
+    st.textContent = `.lucky-packet { transform: translate(${x}px, ${y}px) !important; opacity: 1 !important; }`;
+    document.head.appendChild(st);
+  }, [x, y]);
+  await page.waitForTimeout(120);
+}
+
+// Starts a Defrag round and fixes red blocks for a while, the way a player would.
+async function defragFor(page, ms, step = 150) {
+  await page.click('.window[data-app=defrag] [data-k=start]');
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const cell = page.locator('.window[data-app=defrag] .cell.bad').first();
+    if (await cell.count()) await cell.dispatchEvent('pointerdown');
+    await page.waitForTimeout(step);
+  }
+}
+
 const SHOTS = [
   {
-    name: '01-desktop-processor-store',
-    save: { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, fw: { overclock: 2, turbo_click: 1, bulk_buy: 1 }, unread: 2,
-      events: ['rename'] },
+    // Apricot, second install: the PROCESS chip mid-click with its lamps counting, the
+    // Program Store, a fresh Control Center and a Lucky Packet drifting past.
+    name: '01-apricot-processor',
+    desc: "Apricot, the first OS version: the PROCESS chip mid-click with its binary lamps and +Bytes pops, the Program Store, the Control Center and a Lucky Packet drifting past.",
+    save: { lifetime: 3.1e8, bytes: 6.4e7, total: 9.2e8, reinstalls: 1, firmware: 0, firmwareTotal: 2, fw: { overclock: 1 }, upgradeShare: 0.006, unread: 1,
+      programs: { textpad: 38, screensaver: 27, mediaplayer: 19, webcrawler: 11, compiler: 4 }, clicks: 2600, playTime: 2.4 * 3600 },
     async run(page) {
-      await place(page, 'processor', 236, 40);
-      await place(page, 'store', 640, 56, 540, 570);
-      const b = await page.locator('[data-k=process]').boundingBox();
-      await page.mouse.click(b.x + b.width * 0.72, b.y + b.height * 0.8);
-      await page.waitForTimeout(350);
+      await openApp(page, 'control');
+      await place(page, 'processor', 214, 22, 380, 410);
+      await place(page, 'store', 612, 14, 480, 318);
+      await place(page, 'control', 700, 300, 540, 384);
       await focus(page, 'store');
-      await page.click('.window[data-app=store] .seg-btn[data-n="10"]');
-      await park(page, 1230, 660);
+      await focus(page, 'control');
+      await holdPacket(page, 560, 470);
+      await focus(page, 'processor');
+      // A quick burst (the lamps count it in binary), then two last clicks whose pops show.
+      await clickProcess(page, 107, 0);
+      await page.waitForTimeout(1000);
+      const b = await page.locator('.window[data-app=processor] [data-k=process]').boundingBox();
+      await page.mouse.click(b.x + b.width * 0.86, b.y + b.height * 0.12);
+      await page.waitForTimeout(170);
+      await page.mouse.click(b.x + b.width * 0.14, b.y + b.height * 0.2);
+      await page.waitForTimeout(110);
     },
   },
   {
-    name: '02-achievements',
-    save: { os: 3, lifetime: 2.4e18, total: 9.1e19, programs: LATE_PROGRAMS(3), reinstalls: 14, firmware: 6, firmwareTotal: 120, playTime: 31 * 3600, clicks: 26000,
-      stats: { junkDeleted: 260, defragRuns: 31, bestDefrag: 41 }, keepAch: veteran(3), events: ['rename', 'mute', 'clickLogo', 'nightOwl'] },
+    // Gelato, a long session: Performance Monitor's Output chart over several installs
+    // and the Task Manager with big numbers.
+    name: '02-gelato-performance',
+    desc: "Gelato: Performance Monitor's Output chart over a long session of reinstalls, next to the Task Manager with exabyte numbers.",
+    save: { os: 5, lifetime: 7e23, total: 4e25, programs: LATE_PROGRAMS(5), reinstalls: 26, firmware: 4, firmwareTotal: 210, playTime: 58 * 3600,
+      keepAch: veteran(5), clicks: 41000, history: { installs: [52, 47, 58, 44, 61, 49, 55, 40] } },
     async run(page) {
       await closeApp(page, 'processor');
       await closeApp(page, 'store');
-      await openApp(page, 'achievements');
-      await place(page, 'achievements', 300, 16, 720, 650);
-      await page.click('.ach-badge[data-ach=bytes_1pb]');
-      await park(page, 1230, 660);
+      await openApp(page, 'taskmgr');
+      await openApp(page, 'perfmon');
+      await place(page, 'taskmgr', 800, 20, 470, 660);
+      await place(page, 'perfmon', 206, 40, 610, 520);
+      await page.click('.window[data-app=perfmon] [data-range="86400"]');
+      await focus(page, 'taskmgr');
+      await page.evaluate(() => {
+        const b = document.querySelector('.window[data-app=taskmgr] .window-body');
+        b.scrollTop = b.scrollHeight;
+      });
+      await focus(page, 'perfmon');
+      await park(page, 1240, 660);
     },
   },
   {
-    name: '03-achievement-mail',
-    save: { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, unread: 3 },
-    async run(page) {
-      await closeApp(page, 'store');
-      await closeApp(page, 'processor');
-      await openApp(page, 'mail');
-      await place(page, 'mail', 280, 60, 740, 500);
-      await page.click('.mail-folder[data-folder=achievements]');
-      await page.click('.mail-item[data-id="ach:bytes_1gb"]');
-      await park(page, 1230, 660);
-    },
-  },
-  {
-    name: '04-defrag',
-    save: { os: 1, lifetime: 6.2e12, total: 2.1e14, programs: LATE_PROGRAMS(1), reinstalls: 8, firmware: 3, firmwareTotal: 40, keepAch: veteran(1), stats: { defragRuns: 18, bestDefrag: 37 } },
-    async run(page) {
-      await closeApp(page, 'store');
-      await place(page, 'processor', 190, 90);
-      await openApp(page, 'defrag');
-      await place(page, 'defrag', 610, 70, 560, 480);
-      await page.click('[data-k=start]');
-      // Fix blocks for a moment, the way a player would.
-      const end = Date.now() + 1900;
-      while (Date.now() < end) {
-        const cell = page.locator('.window[data-app=defrag] .cell.bad').first();
-        if (await cell.count()) await cell.dispatchEvent('pointerdown');
-        await page.waitForTimeout(170);
-      }
-      const box = await page.locator('.window[data-app=defrag] .cell.bad').last().boundingBox();
-      if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.waitForTimeout(120);
-    },
-    async after(page) {
-      await page.waitForSelector('.dialog', { timeout: 8000 }).catch(() => {});
-    },
-  },
-  {
-    name: '05-setup-personalize',
-    save: { os: 2, lifetime: 9e16, bytes: 1e16, total: 9e17, programs: LATE_PROGRAMS(2), reinstalls: 9, firmware: 6, firmwareTotal: 52, fw: { overclock: 2, turbo_click: 1 },
-      keepAch: veteran(2), cosmetics: { owned: ['orb:blue', 'av:cat', 'wpx:night', 'clock24'] } },
+    // ByteTime OS Setup after a reinstall, on the Personalize page with the cosmetics shop.
+    name: '03-setup-personalize',
+    desc: "ByteTime OS Setup after a reinstall, on the Personalize page: color schemes, user pictures and start buttons bought with Firmware.",
+    save: { os: 8, lifetime: 4e30, bytes: 1e30, total: 9e31, programs: LATE_PROGRAMS(8), reinstalls: 34, firmware: 9, firmwareTotal: 2400, fw: { overclock: 3, turbo_click: 2, bulk_buy: 1 },
+      keepAch: veteran(8), cosmetics: { owned: ['orb:blue', 'av:cat', 'wpx:night', 'clock24', 'snd:soft'] } },
     async run(page) {
       await openApp(page, 'firmware');
       await page.click('[data-k=reinstall]');
@@ -492,55 +547,65 @@ const SHOTS = [
       await page.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
       await page.click('[data-setup=next]');
       await page.waitForTimeout(200);
+      // Buy a wallpaper, then scroll on to the user pictures and start buttons.
+      await page.click('#setup [data-cz="wpx:shapes"]');
+      await page.waitForTimeout(150);
+      await page.click('#setup [data-cz="av:robot"]');
+      await page.waitForTimeout(200);
+      await page.evaluate(() => {
+        // The scrolling box is whichever of the Setup panes overflows.
+        const p = [...document.querySelectorAll('#setup .setup-page, #setup .setup-main, #setup .setup-body')].find((n) => n.scrollHeight > n.clientHeight + 4);
+        const t = [...document.querySelectorAll('#setup .cz-group-title')].find((n) => n.textContent === 'User pictures');
+        if (p && t) p.scrollTop += t.getBoundingClientRect().top - p.getBoundingClientRect().top - 210;
+      });
       await park(page, 1240, 700);
     },
   },
   {
-    name: '06-firmware-os-upgrade',
-    save: { lifetime: 2.2e11, bytes: 8e10, total: 6.1e11, programs: { ...APRICOT_PROGRAMS, renderfarm: 30, quantumdrive: 14 }, reinstalls: 11, firmware: 9, firmwareTotal: 58,
-      fw: { overclock: 4, turbo_click: 2, quick_boot: 1, long_sleep: 1, bulk_buy: 1, cheap_licenses: 1 } },
+    // Dango: the Firmware app with the green banked bar and OS Upgrade ready.
+    name: '04-dango-firmware',
+    desc: "Dango: the Firmware app with the green banked Firmware bar and OS Upgrade ready for the next version.",
+    save: { os: 3, lifetime: 3e23, bytes: 4.1e22, total: 1.9e24, programs: DANGO_PROGRAMS, reinstalls: 19, firmware: 30, firmwareTotal: 1362, upgradeShare: 0.05,
+      fw: { overclock: 4, turbo_click: 2, quick_boot: 2, long_sleep: 2, bulk_buy: 1, cheap_licenses: 1 }, keepAch: veteran(3), playTime: 40 * 3600 },
     async run(page) {
       await openApp(page, 'firmware');
-      await place(page, 'firmware', 520, 16, 560, 650);
-      await place(page, 'processor', 110, 70);
+      await place(page, 'firmware', 560, 12, 560, 668);
+      await place(page, 'processor', 180, 60);
       await focus(page, 'firmware');
-      await page.evaluate(() => {
-        const b = document.querySelector('.window[data-app=firmware] .window-body');
-        b.scrollTop = b.scrollHeight;
-      });
-      await park(page, 1230, 680);
+      await park(page, 1240, 680);
     },
   },
   {
-    name: '07-kulfi-start-menu',
-    save: { os: 9, lifetime: 3e26, bytes: 2.2e26, total: 9e26, programs: KULFI_PROGRAMS, reinstalls: 41, firmware: 12, firmwareTotal: 300, playTime: 96 * 3600, clicks: 88000,
-      stats: { junkDeleted: 900, defragRuns: 90, bestDefrag: 58 }, keepAch: veteran(9), events: ['rename', 'mute', 'clickLogo', 'nightOwl', 'shutdown'], recycle: JUNK_FILES, unread: 1 },
+    // Kulfi, the last version: the start menu, Packet Sorter mid-round and the Music app.
+    name: '05-kulfi-late-game',
+    desc: "Kulfi, the last version: the start menu, a Packet Sorter round in progress and the Music app playing the Kulfi track.",
+    save: { os: 9, lifetime: 9e25, bytes: 6.2e25, total: 9e26, programs: KULFI_EARLY, reinstalls: 41, firmware: 12, firmwareTotal: 120, playTime: 96 * 3600, clicks: 88000,
+      stats: { junkDeleted: 900, defragRuns: 90, bestDefrag: 58, sorterRuns: 30, bestSorter: 34 }, keepAch: veteran(9),
+      events: ['rename', 'mute', 'clickLogo', 'nightOwl', 'shutdown'], recycle: JUNK_FILES },
     async run(page) {
       await closeApp(page, 'store');
-      await place(page, 'processor', 470, 40);
-      await openApp(page, 'recycle');
-      await place(page, 'recycle', 760, 250, 460, 360);
-      await page.click('#start-button');
-      await page.hover('.start-item[data-app=achievements]');
-      await page.waitForTimeout(250);
-    },
-  },
-  {
-    name: '08-gelato-programs',
-    save: { os: 5, lifetime: 7e23, total: 4e25, programs: LATE_PROGRAMS(5), reinstalls: 26, firmware: 4, firmwareTotal: 210, playTime: 58 * 3600,
-      keepAch: veteran(5), unread: 1 },
-    async run(page) {
       await closeApp(page, 'processor');
-      await openApp(page, 'control');
-      await place(page, 'control', 742, 70, 480, 560);
-      await place(page, 'store', 200, 30, 520, 630);
-      await focus(page, 'store');
-      await page.evaluate(() => {
-        const body = document.querySelector('.window[data-app=store] .window-body');
-        const row = body.querySelector('.program[data-id=wormholerouter]');
-        body.scrollTop += row.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12;
-      });
-      await park(page, 1240, 660);
+      await openApp(page, 'music');
+      await openApp(page, 'sorter');
+      await place(page, 'music', 900, 16, 370, 470);
+      await place(page, 'sorter', 403, 150, 492, 450);
+      await focus(page, 'sorter');
+      await page.click('.window[data-app=sorter] [data-k=start]');
+      // Sort at a relaxed pace so a few packets queue up on the belt.
+      const end = Date.now() + 2900;
+      let next = Date.now() + 700;
+      while (Date.now() < end) {
+        const pk = page.locator('.window[data-app=sorter] .sorter-packet.at-gate').first();
+        if (Date.now() >= next && (await pk.count())) {
+          const c = await pk.getAttribute('data-color');
+          await page.keyboard.press({ red: '1', green: '2', blue: '3' }[c]);
+          next = Date.now() + 520;
+        }
+        await page.waitForTimeout(40);
+      }
+      await page.click('#start-button');
+      await page.hover('.start-item[data-app=sorter]');
+      await page.waitForTimeout(200);
     },
   },
 ];
@@ -859,7 +924,7 @@ They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page
 scale 1.5), which is how the game looks in full screen at that setting and keeps text
 readable in the store. \`--ui-scale=100\` renders a 1920 x 1080 page at scale 1 instead.
 
-${SHOTS.map((s) => `- \`screenshots/${s.name}.png\``).join('\n')}
+${SHOTS.map((s) => `- \`screenshots/${s.name}.png\`: ${s.desc}`).join('\n')}
 
 ## Achievements
 
@@ -891,7 +956,8 @@ which match Valve's published sizes as of 2024 and 2025. Check them against the 
 docs before uploading.`;
 
 // ---------------------------------------------------------------- main
-async function main() {
+// The game's own data and rules, loaded in Node (also used by tests/trailer.js).
+async function loadKit() {
   const { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } = await imp('achievements-data.js');
   const { THEMES } = await imp('themes.js');
   const { PROGRAMS, UPGRADES } = await imp('data.js');
@@ -903,7 +969,12 @@ async function main() {
   icons.installIconDefs();
   delete global.document;
   iconDefs = iconDefs.replace(/^<defs>|<\/defs>$/g, '');
-  const K = { G, ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES, PROGRAMS, THEMES, ICONS: icons.ICONS, programIcon: icons.programIcon, iconDefs };
+  return { G, ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, UPGRADES, PROGRAMS, THEMES, ICONS: icons.ICONS, programIcon: icons.programIcon, iconDefs };
+}
+
+async function main() {
+  const K = await loadKit();
+  const { ACHIEVEMENTS, PROGRAMS, THEMES } = K;
   fs.mkdirSync(OUT, { recursive: true });
   if (want('data')) writeAchievementData(ACHIEVEMENTS);
   if (want('text')) writeText(K, DOCS_NOTE);
@@ -919,6 +990,11 @@ async function main() {
     server.close();
   }
 }
+
+module.exports = {
+  loadKit, buildSave, openGame, quiet, openApp, place, focus, closeApp, park, newContext, PAGES, PREFS, HEAD, FIXED, DAY,
+  APRICOT_PROGRAMS, LATE_PROGRAMS, KULFI_PROGRAMS, OS_ACH, veteran, JUNK_FILES, BRAND_CSS, brandHtml, artPage, backgroundPage,
+};
 
 if (require.main === module) {
   main().catch((e) => {
