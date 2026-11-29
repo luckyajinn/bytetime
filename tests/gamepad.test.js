@@ -344,7 +344,7 @@ function fakePad() {
   await moveToSel('.window[data-app=firmware] [data-k=reinstall]');
   await tap(B.A);
   await page.waitForSelector('.dialog:has-text("Reinstall ByteTime OS")');
-  await moveToSel('.dialog .btn.default');
+  await moveToSel('.dialog .btn[data-i="0"]');
   await tap(B.A);
   await page.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
   check(true, 'A confirms the reinstall dialog and Setup opens');

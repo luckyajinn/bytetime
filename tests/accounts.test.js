@@ -95,7 +95,7 @@ const tiles = (page) => page.locator('#login-users .login-user');
   const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-k=importfile]')]);
   await chooser2.setFiles(jsonFile);
   await page.waitForSelector('.dialog:has-text("replaces the progress")');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#login:not([hidden])');
   check((await page.textContent('#login-user')).includes('Plain'), 'importing into an account replaces it (a plain JSON save works too)');
 
@@ -115,7 +115,7 @@ const tiles = (page) => page.locator('#login-users .login-user');
   await page.dblclick('.desk-icon[data-app=settings]');
   await page.click('.set-tab[data-tab=account]');
   await page.click('[data-k=deleteaccount]');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#login:not([hidden])');
   await page.waitForFunction(() => document.querySelectorAll('#login-users .login-user').length === 2);
   check(true, 'Delete this account removes it from the login screen');

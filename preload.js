@@ -17,4 +17,8 @@ contextBridge.exposeInMainWorld('bytetimeHost', {
   steamStatus: () => ipcRenderer.invoke('steam:status'),
   steamUnlock: (id) => ipcRenderer.invoke('steam:unlock', id),
   steamSync: (ids) => ipcRenderer.invoke('steam:sync', ids),
+  log: (level, message) => ipcRenderer.send('log:write', level, message),
+  appInfo: () => ipcRenderer.invoke('app:info'),
+  openDataFolder: () => ipcRenderer.invoke('app:open-folder'),
+  bugReport: () => ipcRenderer.invoke('app:report'),
 });

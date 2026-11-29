@@ -28,7 +28,7 @@ const { serve, check, results, shot } = require('./helpers');
   for (let i = 0; i < 12; i++) {
     const dlg = page.locator('.dialog').last();
     if (!(await dlg.waitFor({ timeout: 700 }).then(() => true, () => false))) break;
-    await dlg.locator('.btn.default').click();
+    await dlg.locator('.btn[data-i="0"]').click();
   }
   const out = await page.evaluate(() => [...document.querySelectorAll('.windows > .window')].map((w) => {
     const r = w.getBoundingClientRect();

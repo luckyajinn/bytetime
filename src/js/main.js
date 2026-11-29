@@ -19,6 +19,10 @@ import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } fro
 import { play, setSoundPack, audioBus, updateBus } from './sound.js';
 import { createMusic, TRACKS } from './music.js';
 import { createAmbience, intensityForRate } from './ambience.js';
+import { VERSION } from './version.js';
+import { installErrorLog, logError } from './errorlog.js';
+
+installErrorLog();
 
 const host = window.bytetimeHost || null;
 const params = new URLSearchParams(location.search);
@@ -31,7 +35,7 @@ let events = null;
 let musicPlayer = null;
 let ambience = null;
 let tutorial = null;
-let lastSaveAt = Date.now();
+let lastSaveAt = performance.now();
 let loggedIn = false;
 let shuttingDown = false;
 
@@ -127,6 +131,7 @@ function showLogin() {
   stopAudio(); // every way back to the login screen (log off, reinstall, OS Upgrade, import) is quiet
   applyLook();
   $('#login-version').textContent = `Version ${OS_VERSIONS[state.osVersion]}`;
+  $('#login-build').textContent = `ByteTime ${VERSION}`;
   $('#login-shutdown-icon').innerHTML = ICONS.power;
   refreshUser();
   return renderAccounts();
@@ -181,7 +186,7 @@ async function useSlot(slot, fresh = null) {
     }
     if (DEBUG && !params.has('tour')) state.tutorial.done = true;
     checkUnlocksQuietly();
-    lastSaveAt = Date.now();
+    lastSaveAt = performance.now();
     if (host?.steamSync) host.steamSync(state.achievements.map((a) => a.id)).catch(() => {});
   }
   setPref('session', 'lastSlot', slot);
@@ -403,7 +408,7 @@ function buildStartMenu() {
 function buildQuickSettings() {
   const q = $('#start-quick');
   q.innerHTML = `
-    <div class="quick-links">${SETTINGS_TABS.filter((t) => t.id !== 'account').map(
+    <div class="quick-links">${SETTINGS_TABS.map(
       (t) => `<button class="quick-link" data-tab="${t.id}"><span class="quick-icon">${ICONS[t.icon]}</span>${t.label}</button>`
     ).join('')}</div>
     <div class="start-side-sep"></div>
@@ -523,20 +528,44 @@ async function handleUnlocks(events) {
     const names = events.upgrades.map((id) => UPGRADES.find((u) => u.id === id).name);
     notify('Upgrade available', names.join(', '), 'control', true);
   }
-  for (const id of events.apps) {
-    const app = APPS.find((a) => a.id === id);
+  if (events.apps.length) {
     buildDesktopIcons();
-    const icon = document.querySelector(`.desk-icon[data-app=${id}]`);
-    icon?.classList.add('new');
-    play('unlock');
-    const open = await wm.dialog({
-      title: 'New program installed',
-      icon: 'info',
-      html: true,
-      message: `<b>${app.name}</b> has been added to your desktop.`,
-      buttons: [{ label: 'Open', value: true }, { label: 'Later', value: false }],
-    });
-    if (open) openApp(id);
+    for (const id of events.apps) document.querySelector(`.desk-icon[data-app=${id}]`)?.classList.add('new');
+    appQueue.push(...events.apps);
+    showAppUnlocks();
+  }
+}
+
+// New apps are announced one dialog at a time, and only when no other dialog is open,
+// so an announcement never lands on top of a question the player is answering.
+const appQueue = [];
+let appQueueRunning = false;
+
+async function showAppUnlocks() {
+  if (appQueueRunning) return;
+  appQueueRunning = true;
+  try {
+    while (appQueue.length) {
+      await wm.whenNoDialog();
+      if (!loggedIn) {
+        appQueue.length = 0;
+        break;
+      }
+      const id = appQueue.shift();
+      const app = APPS.find((a) => a.id === id);
+      if (!app) continue;
+      play('unlock');
+      const open = await wm.dialog({
+        title: 'New program installed',
+        icon: 'info',
+        html: true,
+        message: `<b>${app.name}</b> has been added to your desktop.`,
+        buttons: [{ label: 'Open', value: true }, { label: 'Later', value: false }],
+      });
+      if (open && loggedIn) openApp(id);
+    }
+  } finally {
+    appQueueRunning = false;
   }
 }
 
@@ -550,12 +579,15 @@ async function save(manual = false) {
   disk.classList.add('active');
   try {
     await writeSave(state);
-    lastSaveAt = Date.now();
     if (manual) notify('Game saved', 'Your progress is safe.', null);
   } catch (err) {
     console.error('Save failed', err);
+    logError('save failed', err);
     notify('Save failed', 'ByteTime could not write your save file.', null);
   } finally {
+    // Set on failure too, so a failing disk is retried at the autosave interval,
+    // not on every tick.
+    lastSaveAt = performance.now();
     setTimeout(() => disk.classList.remove('active'), 400);
     saving = false;
   }
@@ -742,18 +774,38 @@ function refresh() {
   wm.update(ctx);
 }
 
+// A gap longer than this between two ticks (the PC slept, the window was minimized and
+// throttled, or a long hitch) is credited with the offline rules instead of being lost.
+const CATCH_UP_SEC = 2;
+let lastWall = Date.now();
+
 function loop() {
   const now = performance.now();
-  const dt = Math.min(1, (now - lastTick) / 1000) || 0;
+  const wall = Date.now();
+  // The wall clock covers sleep, which the monotonic clock may skip. A clock moved
+  // backwards counts as no gap.
+  const gap = Math.max((now - lastTick) / 1000, (wall - lastWall) / 1000) || 0;
   lastTick = now;
+  lastWall = wall;
   if (shuttingDown) return;
-  G.tick(state, dt);
+  if (gap > CATCH_UP_SEC) {
+    const o = G.creditAway(state, gap);
+    if (loggedIn && o.gained > 0 && gap > 60 && prefs.gameplay.offlineReport) {
+      wm.dialog({
+        title: 'While you were away',
+        icon: 'info',
+        html: true,
+        message: `ByteTime was paused for <b>${formatDuration(o.away)}</b>.<br>Your programs processed <b>${formatBytes(o.gained)}</b>.` +
+          (o.away > o.seconds ? `<br><span class="muted">Offline time is capped at ${formatDuration(o.seconds)}.</span>` : ''),
+      });
+    }
+  } else G.tick(state, Math.min(1, gap));
   if (loggedIn && now - lastUnlockCheck > 250) {
     lastUnlockCheck = now;
     const events = checkAll();
     if (events.apps.length || events.mail.length || events.upgrades.length || events.achievements.length) handleUnlocks(events);
   }
-  if (loggedIn && now - lastUi > 1000 / prefs.graphics.uiFps) {
+  if (loggedIn && !document.hidden && now - lastUi > 1000 / prefs.graphics.uiFps) {
     lastUi = now;
     refresh();
     updateRecycleIcon();
@@ -769,7 +821,7 @@ function loop() {
     }
     if (new Date().getHours() < 4) G.recordEvent(state, 'nightOwl');
   }
-  if (loggedIn && Date.now() - lastSaveAt > state.settings.autosaveSec * 1000) save();
+  if (loggedIn && now - lastSaveAt > state.settings.autosaveSec * 1000) save();
 }
 
 function updateClock() {
@@ -996,6 +1048,8 @@ function wire() {
       setTimeout(() => pop.remove(), 1200);
     },
   });
+  lastTick = performance.now();
+  lastWall = Date.now();
   setInterval(loop, 50);
   setInterval(updateClock, 1000);
   updateClock();
@@ -1018,7 +1072,7 @@ async function start() {
     if (o.gained > 0 && o.away > 60) pendingOffline = o;
     checkUnlocksQuietly();
   }
-  lastSaveAt = Date.now();
+  lastSaveAt = performance.now();
   // Automated tests run without the tour unless they ask for it with ?tour=1.
   if (DEBUG && !params.has('tour')) state.tutorial.done = true;
   // Steam gets every achievement the save already has (unlocks made offline, imports).
@@ -1034,6 +1088,8 @@ async function start() {
         state.totalLifetime += n;
       },
       save: () => save(),
+      rate: () => G.totalRate(state),
+      dialog: (o) => wm.dialog(o),
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),
       music: () => musicPlayer,

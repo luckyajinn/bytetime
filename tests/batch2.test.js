@@ -17,7 +17,7 @@ async function answerDialogs(page, open = null) {
       return;
     }
     const text = await dlg.textContent();
-    if (open && text.includes(open)) await dlg.locator('.btn.default').click();
+    if (open && text.includes(open)) await dlg.locator('.btn[data-i="0"]').click();
     else await dlg.locator('.btn').last().click();
   }
 }
@@ -86,7 +86,7 @@ const S = (page, fn) => page.evaluate(fn);
   const d = await S(page, () => window.__bytetime.state.defrag);
   check(d.boost > 1 && d.boostLeft > 0, `Defrag gives a boost (x${d.boost.toFixed(2)} for ${Math.round(d.boostLeft)}s)`);
   check(d.cooldownLeft > 0, 'Defrag goes on cooldown after a run');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   check(await page.isDisabled('[data-k=start]'), 'Start button is disabled during cooldown');
   await page.click('.window[data-app=defrag] .tb-close');
   await page.dblclick('.desk-icon[data-app=processor]');
@@ -100,7 +100,7 @@ const S = (page, fn) => page.evaluate(fn);
   await shot(page, '12-firmware.png');
   await page.click('[data-k=reinstall]');
   await page.waitForSelector('.dialog:has-text("Reinstall ByteTime OS")');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#boot:not([hidden])');
   check((await page.textContent('#boot-foot')).includes('Reinstalling'), 'reinstall shows the install screen');
   await page.waitForSelector('#setup:not([hidden])');

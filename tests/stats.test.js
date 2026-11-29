@@ -14,7 +14,7 @@ async function answerDialogs(page, open = null) {
       return;
     }
     const text = await dlg.textContent();
-    if (open && text.includes(open)) await dlg.locator('.btn.default').click();
+    if (open && text.includes(open)) await dlg.locator('.btn[data-i="0"]').click();
     else await dlg.locator('.btn').last().click();
   }
 }

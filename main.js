@@ -1,7 +1,7 @@
 // ByteTime Electron main process.
 // Owns the game window and the save files. The renderer never touches the disk directly.
 
-const { app, BrowserWindow, ipcMain, Menu, screen, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { initSteam, registerSteamIpc } = require('./steam-main');
@@ -9,6 +9,42 @@ const { initSteam, registerSteamIpc } = require('./steam-main');
 app.setName('ByteTime');
 // Tests point this at a temp folder so they never touch real saves.
 if (process.env.BYTETIME_USER_DATA) app.setPath('userData', process.env.BYTETIME_USER_DATA);
+
+// ---------------------------------------------------------------- log file
+// userData/logs/bytetime.log, for playtest bug reports. Kept under about 1 MB, with one
+// older file. It holds errors and a few start-up lines, never save contents.
+const LOG_MAX = 1_000_000;
+
+function logPath() {
+  return path.join(app.getPath('userData'), 'logs', 'bytetime.log');
+}
+
+function log(level, ...parts) {
+  try {
+    const file = logPath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    try {
+      if (fs.statSync(file).size > LOG_MAX) fs.renameSync(file, file.replace(/\.log$/, '.old.log'));
+    } catch {
+      // no log yet
+    }
+    const text = parts.map((p) => (p instanceof Error ? p.stack || p.message : String(p))).join(' ').slice(0, 4000);
+    fs.appendFileSync(file, `${new Date().toISOString()} [${level}] ${text}\n`, 'utf8');
+  } catch {
+    // logging must never break the game
+  }
+}
+
+function readLogTail(lines = 80) {
+  try {
+    return fs.readFileSync(logPath(), 'utf8').split('\n').filter(Boolean).slice(-lines).join('\n');
+  } catch {
+    return '(no log yet)';
+  }
+}
+
+process.on('uncaughtException', (err) => log('error', 'main uncaught', err));
+process.on('unhandledRejection', (err) => log('error', 'main unhandled rejection', err));
 
 const BACKUP_COUNT = 3;
 const BACKUP_INTERVAL_MS = 5 * 60 * 1000;
@@ -54,9 +90,32 @@ function writeSave(slot, text) {
   }
   // Write to a temp file, then rename, so a crash mid-write never leaves a broken save.
   const tmp = savePath(slot, 0) + '.tmp';
-  fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, savePath(slot, 0));
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeFileSync(fd, text, 'utf8');
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  renameWithRetry(tmp, savePath(slot, 0));
   return true;
+}
+
+// On Windows a virus scanner, the search indexer or Steam Cloud can hold the save for a
+// moment, and the rename fails with EPERM, EBUSY or EACCES. Try again a few times.
+function renameWithRetry(from, to) {
+  for (let i = 0; ; i++) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (i >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes(err.code)) throw err;
+      const until = Date.now() + 40 * (i + 1);
+      while (Date.now() < until) {
+        // short wait; saves are small and this is rare
+      }
+    }
+  }
 }
 
 function readSave(slot) {
@@ -99,7 +158,14 @@ function listSlots() {
 }
 
 ipcMain.handle('save:read', (_e, slot) => readSave(slot));
-ipcMain.handle('save:write', (_e, slot, text) => writeSave(slot, text));
+ipcMain.handle('save:write', (_e, slot, text) => {
+  try {
+    return writeSave(slot, text);
+  } catch (err) {
+    log('error', `save write failed (slot ${slot})`, err);
+    throw err;
+  }
+});
 ipcMain.on('save:write-sync', (e, slot, text) => {
   try {
     e.returnValue = writeSave(slot, text);
@@ -141,6 +207,41 @@ ipcMain.handle('file:import', async (e) => {
 });
 
 ipcMain.on('app:quit', () => app.quit());
+
+// ---------------------------------------------------------------- about and bug reports
+function appInfo() {
+  return {
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    platform: `${process.platform} ${process.arch} ${require('os').release()}`,
+    packaged: app.isPackaged,
+    logPath: logPath(),
+    dataPath: app.getPath('userData'),
+  };
+}
+
+// The renderer sends its errors here. Capped so a runaway error loop cannot fill the disk.
+let logBudget = { at: 0, n: 0 };
+ipcMain.on('log:write', (_e, level, message) => {
+  const now = Date.now();
+  if (now - logBudget.at > 60_000) logBudget = { at: now, n: 0 };
+  if (++logBudget.n > 100) return;
+  log(level === 'error' || level === 'warn' ? level : 'info', 'renderer', String(message).slice(0, 4000));
+});
+ipcMain.handle('app:info', () => appInfo());
+ipcMain.handle('app:open-folder', () => shell.openPath(app.getPath('userData')));
+ipcMain.handle('app:report', () => {
+  const i = appInfo();
+  return [
+    `ByteTime ${i.version}${i.packaged ? '' : ' (dev)'}`,
+    `System: ${i.platform}, Electron ${i.electron}, Chromium ${i.chrome}`,
+    `Log file: ${i.logPath}`,
+    '',
+    'Last log lines:',
+    readLogTail(),
+  ].join('\n');
+});
 
 // ---------------------------------------------------------------- device preferences
 // Kept outside the saves folder so Steam Cloud only syncs game progress.
@@ -216,6 +317,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // An idle game keeps running while minimized; the game loop is cheap.
+      backgroundThrottling: false,
     },
   });
   win.once('ready-to-show', () => win.show());
@@ -232,12 +335,34 @@ function createWindow() {
   // Keep the game inside its own window: no new windows, no navigation away.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // A crashed page reloads instead of leaving a black window. The save on disk is at
+  // most one autosave old.
+  win.webContents.on('render-process-gone', (_e, details) => {
+    log('error', 'renderer gone', JSON.stringify(details));
+    if (details.reason !== 'clean-exit' && !win.isDestroyed()) setTimeout(() => !win.isDestroyed() && win.reload(), 500);
+  });
+  win.on('unresponsive', () => log('warn', 'window unresponsive'));
+  win.on('responsive', () => log('info', 'window responsive again'));
+  mainWindow = win;
 }
+
+let mainWindow = null;
+
+// One copy at a time: two copies would overwrite each other's save.
+const firstCopy = app.requestSingleInstanceLock();
+if (!firstCopy) app.quit();
+app.on('second-instance', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.focus();
+});
 
 Menu.setApplicationMenu(null);
 registerSteamIpc(ipcMain);
 app.whenReady().then(() => {
+  if (!firstCopy) return;
   const steam = initSteam({ packaged: app.isPackaged });
+  log('info', `ByteTime ${app.getVersion()} starting. ${appInfo().platform}, Electron ${process.versions.electron}. Steam: ${steam.enabled ? 'connected' : steam.reason}.`);
   if (steam.restart) {
     app.quit();
     return;

@@ -488,7 +488,7 @@ const SHOTS = [
     async run(page) {
       await openApp(page, 'firmware');
       await page.click('[data-k=reinstall]');
-      await page.click('.dialog .btn.default');
+      await page.click('.dialog .btn[data-i="0"]');
       await page.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
       await page.click('[data-setup=next]');
       await page.waitForTimeout(200);

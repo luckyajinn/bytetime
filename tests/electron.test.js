@@ -45,7 +45,7 @@ async function launch() {
   await page.waitForSelector('.window[data-app=processor]');
   for (let i = 0; i < 12; i++) await page.click('[data-k=process]');
   await page.click('.program[data-id=textpad] [data-k=buy]');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   // Owning a first program is an achievement, which unlocks the Achievements app.
   const achDlg = page.locator('.dialog:has-text("Achievements")');
   if (await achDlg.waitFor({ timeout: 2000 }).then(() => true, () => false)) await achDlg.locator('.btn', { hasText: 'Later' }).click();
@@ -140,6 +140,31 @@ async function launch() {
   await page.waitForTimeout(300);
   check(!('display' in JSON.parse(fs.readFileSync(saveFile, 'utf8'))), 'game save holds no display settings');
   check(errors.length === 0, `no errors in later runs${errors.length ? ': ' + errors.join(' | ') : ''}`);
+
+  // Playtest support: version, log file, bug report, one copy at a time.
+  const pkg = require(path.join(APP, 'package.json'));
+  const info = await page.evaluate(() => window.bytetimeHost.appInfo());
+  check(info.version === pkg.version, `the app reports version ${info.version}`);
+  const logFile = path.join(userData, 'logs', 'bytetime.log');
+  const logText = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
+  check(logText.includes(`ByteTime ${pkg.version} starting`) && logText.includes('Steam: Steam is not running'), 'a log file in the user data folder records each start and the Steam status');
+  await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { error: new Error('test error for the log') })));
+  await page.waitForTimeout(300);
+  check(fs.readFileSync(logFile, 'utf8').includes('test error for the log'), 'errors in the game page are written to the log file');
+  const report = await page.evaluate(() => window.bytetimeHost.bugReport());
+  check(report.includes(`ByteTime ${pkg.version}`) && report.includes('test error for the log') && report.includes(logFile), 'the bug report holds the version, the log path and the last log lines');
+  check(!/"bytes"|"programs"/.test(fs.readFileSync(logFile, 'utf8')), 'the log holds no save contents');
+  const { spawn } = require('child_process');
+  const second = spawn(require(path.join(APP, 'node_modules', 'electron')), [APP, '--no-sandbox'], {
+    env: { ...process.env, BYTETIME_USER_DATA: userData, BYTETIME_STEAM_APPID: '480' },
+    stdio: 'ignore',
+  });
+  const exitCode = await new Promise((r) => {
+    const t = setTimeout(() => { second.kill(); r('still running'); }, 15000);
+    second.on('exit', (code) => { clearTimeout(t); r(code); });
+  });
+  check(exitCode === 0, `a second copy quits at once and leaves the save to the first (${exitCode})`);
+  check(await page.evaluate(() => !!window.__bytetime.state), 'the first copy keeps running');
   await app.close();
 
   fs.rmSync(userData, { recursive: true, force: true });

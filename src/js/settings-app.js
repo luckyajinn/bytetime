@@ -5,6 +5,10 @@ import { exportString, importString, storageKind } from './save.js';
 import { ICONS } from './icons.js';
 import { play } from './sound.js';
 import { $, esc, setText } from './apps.js';
+import { VERSION } from './version.js';
+import { recentErrors } from './errorlog.js';
+import { OS_VERSIONS } from './data.js';
+import { formatBytes, formatDuration } from './format.js';
 import { cosmeticsGridHtml, handleCosmeticClick } from './setup.js';
 
 const opts = (list, fmt = (x) => x) => Object.fromEntries(list.map((x) => [String(x), fmt(x)]));
@@ -106,6 +110,13 @@ function accountTab(ctx) {
     <fieldset><legend>Steam</legend>
       <div class="muted" data-k="steam">Checking...</div>
     </fieldset>
+    <fieldset><legend>About and bug reports</legend>
+      <div class="field-row"><b>ByteTime ${esc(VERSION)}</b><span class="muted small" data-k="sysinfo"></span></div>
+      <div class="muted small">Found a bug? Press Copy bug report, then paste it in the playtest feedback thread with what you were doing.</div>
+      <div class="field-row"><button class="btn" data-k="bugreport">Copy bug report</button>
+        ${window.bytetimeHost?.openDataFolder ? '<button class="btn" data-k="datafolder">Open save and log folder</button>' : ''}
+        <span class="muted small" data-k="bugdone"></span></div>
+    </fieldset>
     <fieldset class="danger"><legend>Reset</legend>
       <div class="field-row"><button class="btn" data-k="resetprefs">Restore default settings</button>
         <button class="btn" data-k="reset">Erase all progress...</button>
@@ -169,6 +180,41 @@ const settings = {
       }
     });
   },
+  // Version line, Copy bug report, and (desktop app) Open save and log folder.
+  wireAbout(page, ctx) {
+    const host = window.bytetimeHost;
+    const info = $(page, '[data-k=sysinfo]');
+    if (host?.appInfo) host.appInfo().then((i) => setText(info, `${i.platform}, Electron ${i.electron}`)).catch(() => {});
+    else setText(info, 'Browser build');
+    $(page, '[data-k=datafolder]')?.addEventListener('click', () => host.openDataFolder());
+    $(page, '[data-k=bugreport]').addEventListener('click', async () => {
+      const s = ctx.state;
+      let head = `ByteTime ${VERSION} (browser)\nBrowser: ${navigator.userAgent}`;
+      try {
+        if (host?.bugReport) head = await host.bugReport();
+      } catch {
+        // keep the browser header
+      }
+      const errs = recentErrors();
+      const text = [
+        head,
+        '',
+        `Game: ByteTime OS ${OS_VERSIONS[s.osVersion]}, ${s.reinstalls} reinstalls, ${formatBytes(s.totalLifetime)} processed, ${formatDuration(s.playTime)} played, ${s.achievements.length} achievements.`,
+        `Settings: quality ${prefs.graphics.quality}, UI scale ${prefs.display.uiScale}%, text ${prefs.access.textSize}%.`,
+        `Errors this session: ${errs.length ? '\n' + errs.join('\n') : 'none'}`,
+      ].join('\n');
+      const ta = $(page, '[data-k=text]');
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        ta.value = text;
+        ta.select();
+      }
+      setText($(page, '[data-k=bugdone]'), copied ? 'Copied. Paste it into your report.' : 'Copy the text in the box above.');
+    });
+  },
   wireAccount(page, ctx) {
     const s = ctx.state;
     $(page, '[data-k=name]').addEventListener('change', (e) => {
@@ -205,6 +251,7 @@ const settings = {
     $(page, '[data-k=exportfile]').addEventListener('click', () => ctx.shell.exportToFile());
     $(page, '[data-k=importfile]').addEventListener('click', () => ctx.shell.importIntoAccount());
     $(page, '[data-k=deleteaccount]').addEventListener('click', () => ctx.shell.deleteAccount());
+    this.wireAbout(page, ctx);
     const steamLine = $(page, '[data-k=steam]');
     const host = window.bytetimeHost;
     if (!host?.steamStatus) steamLine.textContent = 'Steam features need the desktop app.';

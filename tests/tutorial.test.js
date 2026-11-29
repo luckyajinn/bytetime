@@ -44,7 +44,7 @@ async function fresh(page, url) {
   await page.waitForSelector('.dialog');
   await page.waitForTimeout(300);
   check(await page.isHidden('.tour'), 'the tour steps aside while a dialog is open');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   for (let i = 0; i < 5; i++) {
     const d = page.locator('.dialog').last();
     if (!(await d.waitFor({ timeout: 800 }).then(() => true, () => false))) break;

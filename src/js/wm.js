@@ -142,7 +142,14 @@ export class WindowManager {
       entry.btn.classList.toggle('active', active && !entry.minimized);
     }
     const entry = this.windows.get(id);
-    if (entry) entry.win.style.zIndex = ++this.z;
+    if (!entry || Number(entry.win.style.zIndex) === this.z) return;
+    entry.win.style.zIndex = ++this.z;
+    // Renumber now and then so the counter stays small in long sessions.
+    if (this.z > 1000) {
+      const order = [...this.windows.values()].sort((a, b) => Number(a.win.style.zIndex) - Number(b.win.style.zIndex));
+      this.z = 10;
+      for (const e of order) e.win.style.zIndex = ++this.z;
+    }
   }
 
   minimize(id) {
@@ -184,13 +191,33 @@ export class WindowManager {
     return this.windows.has(id);
   }
 
+  // One app that throws must not stop the others from updating. Each app's first
+  // error is reported once (to the log file in the desktop app).
   update(ctx) {
     for (const entry of this.windows.values()) {
-      if (!entry.minimized) entry.app.update?.(entry.win.querySelector('.window-body'), ctx);
+      if (entry.minimized) continue;
+      try {
+        entry.app.update?.(entry.win.querySelector('.window-body'), ctx);
+      } catch (err) {
+        if (!entry.failed) {
+          entry.failed = true;
+          window.dispatchEvent(new ErrorEvent('error', { error: err, message: `${entry.app.id} update: ${err.message}` }));
+          console.error(`${entry.app.id} update failed`, err);
+        }
+      }
     }
   }
 
+  // Resolves once no dialog is open. Game-driven dialogs (new app installed) wait here
+  // so they never stack on top of a question the player is answering.
+  async whenNoDialog() {
+    while (document.querySelector('.modal-overlay')) await new Promise((r) => setTimeout(r, 200));
+  }
+
   // Modal dialog. Resolves with the value of the button pressed.
+  // Keys only reach the topmost dialog. Enter presses the focused button. A warning with
+  // more than one button (erase, reinstall, delete...) starts with focus on its last
+  // button (Cancel), so Enter alone never confirms it.
   dialog({ title, message, icon = 'info', buttons = [{ label: 'OK', value: true }], html = false }) {
     return new Promise((resolve) => {
       const overlay = el('div', 'modal-overlay');
@@ -211,29 +238,65 @@ export class WindowManager {
       // The window behind a dialog shows as inactive until the dialog closes.
       const prev = [...this.windows.values()].find((e) => e.win.classList.contains('active'));
       if (prev) prev.win.classList.remove('active');
+      let closed = false;
       const done = (value) => {
+        if (closed) return;
+        closed = true;
         overlay.remove();
-        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('keydown', onKey, true);
+        // If another dialog is still open, its default button takes the focus.
+        [...document.querySelectorAll('.modal-overlay')].pop()?.querySelector('.dialog-buttons .btn.default')?.focus();
         if (prev && this.windows.get(prev.app.id) === prev && !prev.minimized && !document.querySelector('.modal-overlay')) this.focus(prev.app.id);
         resolve(value);
       };
       const row = dlg.querySelector('.dialog-buttons');
+      const safeIndex = icon === 'warn' && buttons.length > 1 ? buttons.length - 1 : 0;
       buttons.forEach((b, i) => {
-        const button = el('button', 'btn' + (i === 0 ? ' default' : ''), b.label);
+        const button = el('button', 'btn' + (i === safeIndex ? ' default' : ''), b.label);
+        button.dataset.i = i;
         button.addEventListener('click', () => done(b.value));
         row.appendChild(button);
       });
       const cancelValue = buttons[buttons.length - 1].value;
       dlg.querySelector('.tb-close').addEventListener('click', () => done(cancelValue));
+      const focusable =() => [...dlg.querySelectorAll('button:not(.tb-btn), input, textarea, select, [tabindex="0"]')].filter((n) => !n.disabled);
       const onKey = (e) => {
-        if (e.key === 'Escape') done(cancelValue);
-        if (e.key === 'Enter') done(buttons[0].value);
+        if (closed) return;
+        const overlays = document.querySelectorAll('.modal-overlay');
+        if (overlays[overlays.length - 1] !== overlay) return;
+        const inside = dlg.contains(document.activeElement);
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          done(cancelValue);
+        } else if (e.key === 'Tab') {
+          // Keep keyboard focus inside the dialog.
+          const list = focusable();
+          if (!list.length) return;
+          const at = list.indexOf(document.activeElement);
+          const next = e.shiftKey ? (at <= 0 ? list.length - 1 : at - 1) : (at < 0 || at === list.length - 1 ? 0 : at + 1);
+          e.preventDefault();
+          list[next].focus();
+        } else if (e.key === 'Enter') {
+          if (!inside) {
+            // Focus wandered off (a click on the overlay, say): bring it back, do nothing.
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            row.querySelectorAll('button')[safeIndex]?.focus();
+            return;
+          }
+          // A focused button handles Enter itself (a native click).
+          if (document.activeElement.tagName === 'BUTTON' || document.activeElement.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          done(buttons[safeIndex].value);
+        }
       };
-      document.addEventListener('keydown', onKey);
+      document.addEventListener('keydown', onKey, true);
       overlay.appendChild(dlg);
       document.body.appendChild(overlay);
       this.makeDialogDraggable(dlg, dlg.querySelector('.titlebar'));
-      row.querySelector('button').focus();
+      row.querySelectorAll('button')[safeIndex].focus();
     });
   }
 }

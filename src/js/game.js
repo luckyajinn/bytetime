@@ -584,6 +584,13 @@ export function offlineCap(state) {
 // Defrag boosts do not count while away.
 export function applyOffline(state, now = Date.now()) {
   const away = Math.max(0, (now - (state.lastSaved || now)) / 1000);
+  return creditAway(state, away);
+}
+
+// Credits time the game did not tick through (closed, asleep, minimized and throttled,
+// or a long hitch) with the offline rules: base output only, no boosts, capped.
+export function creditAway(state, away) {
+  away = Math.max(0, Number(away) || 0);
   const seconds = Math.min(away, offlineCap(state));
   const d = state.defrag;
   const keepBoost = d.boostLeft;

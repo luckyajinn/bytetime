@@ -13,7 +13,7 @@ async function answerDialogs(page, open = null) {
       return;
     }
     const text = await dlg.textContent();
-    if (open && text.includes(open)) await dlg.locator('.btn.default').click();
+    if (open && text.includes(open)) await dlg.locator('.btn[data-i="0"]').click();
     else await dlg.locator('.btn').last().click();
   }
 }
@@ -96,7 +96,7 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   await answerDialogs(page, 'Firmware');
   await page.waitForSelector('.window[data-app=firmware]');
   await page.click('[data-k=reinstall]');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
   check((await page.textContent('#setup')).includes('earned you 3 Firmware'), 'Setup opens after the reinstall and shows the Firmware earned');
   await page.click('[data-setup-fw=overclock]');
@@ -144,14 +144,14 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   const wpBefore = await S(page, () => document.getElementById('desktop-wallpaper').innerHTML.length);
   const achBefore = await S(page, () => window.__bytetime.state.achievements.length);
   await page.click('[data-k=osupgrade]');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#boot:not([hidden])');
   check((await page.textContent('#boot-foot')).includes('Upgrading to ByteTime OS ' + THEMES[1].name), 'upgrade shows the install screen with the new version');
   await page.waitForSelector('#login:not([hidden])');
   check((await page.textContent('#login-version')).includes(THEMES[1].name), 'login screen shows the new version');
   await page.click('#login-user');
   await page.waitForSelector('.dialog:has-text("Welcome to ByteTime OS")');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   const after = await S(page, () => {
     const s = window.__bytetime.state;
     return { v: s.osVersion, fw: s.firmware, fwt: s.firmwareTotal, ach: s.achievements.length, theme: document.body.dataset.theme,

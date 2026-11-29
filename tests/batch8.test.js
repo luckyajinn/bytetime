@@ -101,12 +101,12 @@ async function answerDialogs(page) {
   await page.click('#start-button');
   await page.click('.start-item[data-app=firmware]');
   await page.click('[data-k=osupgrade]');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForSelector('#login:not([hidden])', { timeout: 15000 });
   check((await S(page, () => window.__bytetime.music().state().playing)) === false, 'music stops while the OS reinstalls');
   await page.click('#login-user');
   await page.waitForSelector('.dialog:has-text("Welcome to ByteTime OS")');
-  await page.click('.dialog .btn.default');
+  await page.click('.dialog .btn[data-i="0"]');
   await page.waitForTimeout(800);
   const st2 = await S(page, () => window.__bytetime.music().state());
   check(st2.playing && st2.trackId === 'baklava', `the Baklava track plays after the upgrade (${st2.trackId})`);
