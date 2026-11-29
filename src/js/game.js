@@ -101,7 +101,7 @@ export function buyFirmware(state, id) {
 
 // Firmware uses a cube root so it cannot snowball, and each OS version needs far
 // more data per point (production there is much higher too).
-export const FIRMWARE_VERSION_SCALE = 30;
+export const FIRMWARE_VERSION_SCALE = 300;
 
 function firmwareBase(state) {
   return FIRMWARE_BASE * Math.pow(FIRMWARE_VERSION_SCALE, state.osVersion);
@@ -145,7 +145,7 @@ export function reinstall(state) {
 // ---------------------------------------------------------------- OS Upgrade
 // Firmware needed (earned in this OS version) to move to the next one.
 export const OS_COST_BASE = 50;
-export const OS_COST_GROWTH = 2.5;
+export const OS_COST_GROWTH = 3;
 export function osUpgradeCost(state) {
   return Math.round(OS_COST_BASE * Math.pow(OS_COST_GROWTH, state.osVersion));
 }
