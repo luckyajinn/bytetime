@@ -8,7 +8,8 @@ import { installTooltips, openContextMenu, closeContextMenu } from './ui-extras.
 import { createEvents } from './events.js';
 import { createTutorial } from './tutorial.js';
 import * as G from './game.js';
-import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
+import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind, listSlots, setSlot, currentSlot, MAX_SLOTS, exportFile, importFile } from './save.js';
+import { AVATARS } from './cosmetics-art.js';
 import { WindowManager } from './wm.js';
 import { APP_IMPLS } from './registry.js';
 import { SETTINGS_TABS } from './settings-app.js';
@@ -71,6 +72,9 @@ const ctx = {
     event: (name) => G.recordEvent(state, name),
     osUpgrade,
     applyLook,
+    exportToFile,
+    importIntoAccount,
+    deleteAccount,
     replayTour: () => {
       tutorial.restart();
       wm.closeAll();
@@ -118,6 +122,149 @@ function showLogin() {
   $('#login-version').textContent = `Version ${OS_VERSIONS[state.osVersion]}`;
   $('#login-shutdown-icon').innerHTML = ICONS.power;
   refreshUser();
+  return renderAccounts();
+}
+
+// ---------------------------------------------------------------- accounts (save slots)
+function avatarSvg(id) {
+  const a = AVATARS.find((x) => 'av:' + x.id === id);
+  return (a || AVATARS[0]).svg;
+}
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// One tile per account. The account in memory keeps the id login-user.
+async function renderAccounts() {
+  const list = await listSlots();
+  const here = currentSlot();
+  const live = {
+    slot: here, userName: state.settings.userName, avatar: state.cosmetics.equipped.avatar,
+    osVersion: state.osVersion, totalLifetime: state.totalLifetime, playTime: state.playTime,
+  };
+  const accounts = list.filter((a) => a.slot !== here).concat(live).sort((a, b) => a.slot - b.slot);
+  $('#login-users').innerHTML = accounts.map((a) => `
+    <button class="login-user" ${a.slot === here ? 'id="login-user"' : ''} data-slot="${a.slot}">
+      <span class="login-user-icon">${avatarSvg(a.avatar)}</span>
+      <span class="login-user-text">
+        <span class="login-user-name">${esc(a.userName)}</span>
+        <span class="login-hint">${a.totalLifetime > 0 ? `${OS_VERSIONS[a.osVersion] || ''}, ${formatBytes(a.totalLifetime)} processed` : 'New account'}</span>
+      </span>
+    </button>`).join('');
+  $('#login-add').hidden = accounts.length >= MAX_SLOTS;
+  return accounts;
+}
+
+async function freeSlot() {
+  const used = new Set((await listSlots()).map((a) => a.slot));
+  used.add(currentSlot());
+  for (let n = 1; n <= MAX_SLOTS; n++) if (!used.has(n)) return n;
+  return 0;
+}
+
+// Loads an account's save into memory (or starts it fresh) without signing in.
+async function useSlot(slot, fresh = null) {
+  if (slot !== currentSlot() || fresh) {
+    setSlot(slot);
+    const loaded = fresh ? { state: null } : await loadSave(slot);
+    state = loaded.state || fresh || G.newState();
+    pendingOffline = null;
+    if (loaded.state) {
+      const o = G.applyOffline(state);
+      if (o.gained > 0 && o.away > 60) pendingOffline = o;
+    }
+    if (DEBUG && !params.has('tour')) state.tutorial.done = true;
+    checkUnlocksQuietly();
+    lastSaveAt = Date.now();
+    if (host?.steamSync) host.steamSync(state.achievements.map((a) => a.id)).catch(() => {});
+  }
+  setPref('session', 'lastSlot', slot);
+}
+
+async function chooseAccount(slot) {
+  await useSlot(slot);
+  applyLook();
+  refreshUser();
+  logIn();
+}
+
+async function newAccount() {
+  const slot = await freeSlot();
+  if (!slot) return;
+  const fresh = G.newState();
+  fresh.settings.userName = `User ${slot}`;
+  await useSlot(slot, fresh);
+  await save();
+  await chooseAccount(slot);
+}
+
+// From the login screen: a save file becomes a new account.
+async function importAsAccount() {
+  let imported;
+  try {
+    imported = await importFile();
+  } catch (err) {
+    play('error');
+    await wm.dialog({ title: 'Import save', icon: 'warn', message: err.message || 'That file could not be read.' });
+    return;
+  }
+  if (!imported) return;
+  const slot = await freeSlot();
+  if (!slot) {
+    await wm.dialog({ title: 'Import save', icon: 'warn', message: `All ${MAX_SLOTS} accounts are in use. Sign in to one and delete it in Settings, Account, then try again.` });
+    return;
+  }
+  imported.lastSaved = Date.now();
+  await useSlot(slot, imported);
+  await save();
+  await showLogin();
+  notify('Save imported', `${imported.settings.userName} is ready to sign in.`, null);
+}
+
+// Settings, Account: replace this account with a file.
+async function importIntoAccount() {
+  let imported;
+  try {
+    imported = await importFile();
+  } catch (err) {
+    play('error');
+    await wm.dialog({ title: 'Import save', icon: 'warn', message: err.message || 'That file could not be read.' });
+    return;
+  }
+  if (!imported) return;
+  const ok = await wm.dialog({
+    title: 'Import save', icon: 'warn', message: `Importing replaces the progress of ${state.settings.userName}. Continue?`,
+    buttons: [{ label: 'Import', value: true }, { label: 'Cancel', value: false }],
+  });
+  if (ok) replaceState(imported);
+}
+
+async function exportToFile() {
+  await save();
+  try {
+    const res = await exportFile(state);
+    if (res.saved) notify('Save exported', res.name ? `Saved as ${res.name}.` : 'Your save file is ready.', null);
+  } catch (err) {
+    play('error');
+    wm.dialog({ title: 'Export save', icon: 'warn', message: 'The save file could not be written.' });
+  }
+}
+
+async function deleteAccount() {
+  const ok = await wm.dialog({
+    title: 'Delete account', icon: 'warn',
+    message: `This deletes ${state.settings.userName} and all of its progress, backups included. This cannot be undone.`,
+    buttons: [{ label: 'Delete account', value: true }, { label: 'Cancel', value: false }],
+  });
+  if (!ok) return;
+  events?.clear();
+  tutorial?.hide();
+  wm.closeAll();
+  loggedIn = false;
+  await deleteSave(currentSlot());
+  const rest = await listSlots();
+  if (rest.length) await useSlot(rest[0].slot);
+  else await useSlot(1, G.newState());
+  showLogin();
 }
 
 function refreshUser() {
@@ -403,7 +550,7 @@ async function hardReset() {
   const ok = await wm.dialog({
     title: 'Erase all progress',
     icon: 'warn',
-    message: 'This deletes your save and backups and starts over from nothing. This cannot be undone.',
+    message: `This erases the progress of ${state.settings.userName}, backups included, and starts it over from nothing. This cannot be undone.`,
     buttons: [{ label: 'Erase everything', value: true }, { label: 'Cancel', value: false }],
   });
   if (!ok) return;
@@ -486,6 +633,12 @@ function applyPrefs() {
   b.classList.remove('q-low', 'q-medium', 'q-high');
   b.classList.add('q-' + prefs.graphics.quality);
   b.classList.toggle('no-anim', !prefs.graphics.animations);
+  // Accessibility classes (styles in css/a11y.css).
+  b.classList.remove('cv-redgreen', 'cv-blueyellow', 'text-115', 'text-130');
+  if (prefs.access.colorVision !== 'standard') b.classList.add('cv-' + prefs.access.colorVision);
+  if (prefs.access.textSize > 100) b.classList.add('text-' + prefs.access.textSize);
+  b.classList.toggle('high-contrast', !!prefs.access.highContrast);
+  b.classList.toggle('no-flash', !!prefs.access.reduceFlashing);
   setNumberFormat(prefs.gameplay.numberFormat);
   applyDisplay();
 }
@@ -600,7 +753,8 @@ function updateClock() {
 function applyLook() {
   applyTheme(state.osVersion, { scheme: schemeFor(state), wallpaper: wallpaperFor(state), orb: orbFor(state) });
   const avatar = avatarFor(state);
-  $('#login-user-icon').innerHTML = avatar;
+  const tile = document.querySelector('#login-user .login-user-icon');
+  if (tile) tile.innerHTML = avatar;
   $('#start-user-icon').innerHTML = avatar;
   setSoundPack(soundPackFor(state));
   document.body.classList.toggle('big-icons', toggleOn(state, 'bigIcons'));
@@ -681,7 +835,12 @@ function wire() {
     openContextMenu(e.clientX, e.clientY, items);
   });
 
-  $('#login-user').addEventListener('click', logIn);
+  $('#login-users').addEventListener('click', (e) => {
+    const tile = e.target.closest('.login-user');
+    if (tile) chooseAccount(Number(tile.dataset.slot));
+  });
+  $('#login-add').addEventListener('click', newAccount);
+  $('#login-import').addEventListener('click', importAsAccount);
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) document.addEventListener(ev, noteInput, true);
   $('#login-shutdown').addEventListener('click', shutDown);
   $('#start-button').addEventListener('click', (e) => {
@@ -772,6 +931,11 @@ async function start() {
   await loadPrefs();
   applyPrefs();
   wire();
+  // Start on the account used last, or the first one that exists.
+  const known = await listSlots();
+  let first = Number(prefs.session.lastSlot) || 1;
+  if (known.length && !known.some((a) => a.slot === first)) first = known[0].slot;
+  setSlot(first);
   const loaded = await loadSave();
   if (loaded.state) {
     state = loaded.state;
@@ -798,6 +962,8 @@ async function start() {
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),
       prefs,
+      listSlots,
+      currentSlot,
       isDesktopApp,
       storageKind,
       loadSource: loaded.source,

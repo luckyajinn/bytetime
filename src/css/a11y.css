@@ -1,0 +1,516 @@
+/* Accessibility options. main.js applyPrefs() puts these classes on <body>:
+     cv-redgreen, cv-blueyellow   color vision palettes
+     text-115, text-130           bigger reading text
+     high-contrast                black, white and yellow
+     no-flash                     no blinking or pulsing
+   This file is linked last, so its rules win over the other stylesheets at equal
+   specificity. Every rule here starts with one of the classes above, so with none of
+   them on <body> the game looks exactly as before.
+
+   Palettes were checked with a color vision simulation (Machado 2009, full severity):
+   every pair that has to be told apart keeps an OKLab difference of 8 or more for the
+   color vision type the option is for. Where a color is the only cue, a second cue is
+   added too (stripes on Defrag blocks that need a click, stripes on a wrong sort). */
+
+
+/* ================================================================== color vision */
+
+/* ---------------------------------------------------------------- red-green */
+/* Protan and deutan: red and green look alike, blue and orange stay apart. */
+body.cv-redgreen {
+  --cv-bad: #e66100;        /* needs attention: orange */
+  --cv-bad-edge: #8a3a00;
+  --cv-good: #1f4e9e;       /* done: dark blue */
+  --cv-used: #9fb7e6;
+  --cv-ok-flash: #3d7ff0;
+  --cv-ok-ring: #1c4fb0;
+  --cv-bad-flash: #f08a24;
+  --cv-bad-ring: #a84e00;
+  --cv-fill: #2a6fdb;       /* progress blocks */
+  --cv-dot: #e66100;        /* unread mail */
+  --cv-done-text: #1f5fbf;  /* "Unlocked", "Maxed" */
+  --cv-done-text-dark: #7cc4ff;
+}
+body.cv-redgreen .app-sorter {
+  /* Red turns vermillion, green turns light yellow-green, blue gets darker: they differ
+     in lightness as well as hue, so they stay apart for both red-green types. */
+  --pk-red: #d55e00; --pk-red-dark: #8a3a00; --pk-red-soft: #fde6d6;
+  --pk-green: #a6dc5a; --pk-green-dark: #3d6a10; --pk-green-soft: #eef8e0;
+  --pk-blue: #1d4fa8; --pk-blue-dark: #0f2f6e; --pk-blue-soft: #e1e9f7;
+}
+body.cv-redgreen .app-perfmon { --pm-reinstall: #5aa0f0; --pm-os: #f08a24; }
+body.cv-redgreen .pm-sw-reinstall { background: #5aa0f0; }
+body.cv-redgreen .pm-sw-os { background: #f08a24; }
+/* Achievement categories: seven hues picked for protan and deutan separation. */
+body.cv-redgreen .bdg-bytes { --bdg: #2f3fe0; }
+body.cv-redgreen .bdg-rate { --bdg: #0b8a72; }
+body.cv-redgreen .bdg-clicks { --bdg: #f08c00; }
+body.cv-redgreen .bdg-programs { --bdg: #74209c; }
+body.cv-redgreen .bdg-upgrades { --bdg: #e0301a; }
+body.cv-redgreen .bdg-prestige { --bdg: #f048b0; }
+body.cv-redgreen .bdg-apps { --bdg: #3aa0ff; }
+
+/* ---------------------------------------------------------------- blue-yellow */
+/* Tritan: blue and green look alike, and yellow drifts toward pink. Red and teal stay apart. */
+body.cv-blueyellow {
+  --cv-bad: #d0213a;        /* needs attention: red */
+  --cv-bad-edge: #7a0f1f;
+  --cv-good: #00695f;       /* done: dark teal */
+  --cv-used: #9fb7e6;
+  --cv-ok-flash: #17b5a5;
+  --cv-ok-ring: #00695f;
+  --cv-bad-flash: #e0314a;
+  --cv-bad-ring: #8a1424;
+  --cv-fill: #00897b;
+  --cv-dot: #d0213a;
+  --cv-done-text: #00695f;
+  --cv-done-text-dark: #5fe0c8;
+}
+body.cv-blueyellow .app-sorter {
+  /* Green turns light teal-green, blue turns dark navy: apart by lightness for tritan. */
+  --pk-red: #d7263d; --pk-red-dark: #8a1424; --pk-red-soft: #fde3e6;
+  --pk-green: #4cc38a; --pk-green-dark: #1b6e4a; --pk-green-soft: #e0f5ea;
+  --pk-blue: #24318f; --pk-blue-dark: #121a5a; --pk-blue-soft: #e3e5f5;
+}
+body.cv-blueyellow .app-perfmon { --pm-reinstall: #2ab3a0; --pm-os: #f0506e; }
+body.cv-blueyellow .pm-sw-reinstall { background: #2ab3a0; }
+body.cv-blueyellow .pm-sw-os { background: #f0506e; }
+body.cv-blueyellow .bdg-bytes { --bdg: #2a2af0; }
+body.cv-blueyellow .bdg-rate { --bdg: #16963e; }
+body.cv-blueyellow .bdg-clicks { --bdg: #f02a30; }
+body.cv-blueyellow .bdg-programs { --bdg: #957128; }
+body.cv-blueyellow .bdg-upgrades { --bdg: #84207a; }
+body.cv-blueyellow .bdg-prestige { --bdg: #e888ac; }
+body.cv-blueyellow .bdg-apps { --bdg: #14c0b8; }
+
+/* ---------------------------------------------------------------- shared by both */
+/* Defrag: blocks to click get the attention color and stripes, fixed blocks the done color. */
+body:is(.cv-redgreen, .cv-blueyellow) .cell.used { background: var(--cv-used); }
+body:is(.cv-redgreen, .cv-blueyellow) .cell.bad {
+  background-color: var(--cv-bad);
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px var(--cv-bad-edge);
+}
+body:is(.cv-redgreen, .cv-blueyellow) .cell.bad:hover { background-color: color-mix(in srgb, var(--cv-bad) 80%, white); }
+body:is(.cv-redgreen, .cv-blueyellow) .cell.fixed { background: var(--cv-good); }
+
+/* Packet Sorter: dark glyphs on the light green packets and bins so the shape still reads. */
+body.cv-redgreen .pk-green .sorter-glyph, body.cv-redgreen .bin-green .sorter-glyph { fill: #24400a; stroke: none; }
+/* Right and wrong sorts: different colors, and a wrong sort is striped. */
+body:is(.cv-redgreen, .cv-blueyellow) .sorter-bin.ok .sorter-bin-box::after {
+  background: var(--cv-ok-flash); box-shadow: 0 0 0 2px var(--cv-ok-ring), 0 0 12px var(--cv-ok-flash);
+}
+body:is(.cv-redgreen, .cv-blueyellow) .sorter-bin.bad .sorter-bin-box::after {
+  background: repeating-linear-gradient(45deg, var(--cv-bad-flash) 0 6px, #fff 6px 10px);
+  box-shadow: 0 0 0 2px var(--cv-bad-ring), 0 0 12px var(--cv-bad-flash);
+}
+
+/* Achievement badges: the circle and ring follow the category color set above. */
+body:is(.cv-redgreen, .cv-blueyellow) .bdg-a:not(.bdg-locked) { fill: var(--bdg); stroke: color-mix(in srgb, var(--bdg) 62%, black); }
+body:is(.cv-redgreen, .cv-blueyellow) .bdg-b:not(.bdg-locked) { fill: color-mix(in srgb, var(--bdg) 62%, black); }
+body:is(.cv-redgreen, .cv-blueyellow) .bdg-secret { --bdg: #3a3f45; }
+
+/* Progress and share bars: darker blocks, so the fill stands out from the white trough. */
+body:is(.cv-redgreen, .cv-blueyellow) :is(.bar-fill, .defrag-bar-fill, .ach-progress .fw-progress-fill, .sorter-bar-fill) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(90deg, var(--cv-fill) 0 8px, transparent 8px 10px);
+}
+
+/* Unread mail: a bigger dot with a white ring, so it shows on white and on the selection. */
+body:is(.cv-redgreen, .cv-blueyellow) .mail-item.unread .mail-from::before {
+  width: 8px; height: 8px; background: var(--cv-dot); box-shadow: 0 0 0 1.5px #fff;
+}
+
+/* Done states that were green text next to amber or red text. */
+body:is(.cv-redgreen, .cv-blueyellow) .ach-got,
+body:is(.cv-redgreen, .cv-blueyellow) .setup-maxed { color: var(--cv-done-text); }
+body:is(.cv-redgreen, .cv-blueyellow) .fw-maxed { color: var(--cv-done-text-dark); }
+
+
+/* ================================================================== text size */
+/* Text grows by --ts. Window sizes stay, so rows, buttons and grids are allowed to
+   grow and wrap. Sizes of 16px and up (headings, the big counters) are left alone. */
+body.text-115 { --ts: 1.15; font-size: 13.8px; }
+body.text-130 { --ts: 1.3; font-size: 15.6px; }
+
+/* 10px and 10.5px */
+body:is(.text-115, .text-130) :is(.cz-state, .popup-small, .sorter-bin-key kbd) { font-size: calc(10px * var(--ts)); }
+body:is(.text-115, .text-130) :is(.sorter-stats span, .sorter-bin-key, .tour-count) { font-size: calc(10.5px * var(--ts)); }
+
+/* 11px */
+body:is(.text-115, .text-130) :is(.small, .row-desc, .row-meta, .upgrade-desc, .chip, .mail-from, .mail-head-from,
+  .statusbar, .proc-boost, .file-size, .defrag-legend, .fw-sub, .fw-stats span, .fw-level, .fw-item-desc, .fw-os-text,
+  .set-hint, .ach-cat, .ach-badge-name, .cz-name, .start-item-hint, .start-item-sub, .tooltip, .sorter-sub,
+  .sorter-bin-count, .pm-caption, .panel-head-sub, .setup-sub, .setup-fwcount, .sorter-idle span, .tour-hint,
+  .login-hint, .login-note, .balloon-close, .gp-hint) { font-size: calc(11px * var(--ts)); }
+body:is(.text-115, .text-130) textarea { font-size: calc(11px * var(--ts)); }
+
+/* 11.5px */
+body:is(.text-115, .text-130) :is(.btn, .small-btn, .task-btn, .task-label, .tray-clock, .balloon, .balloon-text,
+  .desk-icon-label, legend, .set-tab, .ach-detail, .context-item, .volume-pop, .quick-select select,
+  .pm-ranges .seg-btn, .pm-legend, .pm-prog, .gp-toast, .gp-hints) { font-size: calc(11.5px * var(--ts)); }
+
+/* 12px and 12.5px */
+body:is(.text-115, .text-130) :is(.mail-subject, .quick-row, .quick-link, .start-stat, .start-stat span, .tour,
+  .popup-text, .setup-level, .pm-empty, .login-choose, .login-link) { font-size: calc(12px * var(--ts)); }
+body:is(.text-115, .text-130) .tour-title { font-size: calc(12.5px * var(--ts)); }
+
+/* 13px to 15px */
+body:is(.text-115, .text-130) :is(.title-text, .setup-title) { font-size: calc(13px * var(--ts)); }
+body:is(.text-115, .text-130) :is(.proc-rate, .mail-head-subject, .fw-gain, .fw-os-title, .start-head) { font-size: calc(14px * var(--ts)); }
+body:is(.text-115, .text-130) :is(.panel-head-title, .ach-head-title, .sorter-stats b) { font-size: calc(15px * var(--ts)); }
+body.big-icons:is(.text-115, .text-130) .desk-icon-label { font-size: calc(13.5px * var(--ts)); }
+
+/* Room for the bigger text. */
+body:is(.text-115, .text-130) .btn { height: auto; min-height: 23px; padding-top: 3px; padding-bottom: 3px; line-height: 1.15; }
+body:is(.text-115, .text-130) .small-btn { min-height: 21px; padding-top: 2px; padding-bottom: 2px; }
+body:is(.text-115, .text-130) .context-item { height: auto; min-height: 20px; padding-top: 2px; padding-bottom: 2px; }
+body:is(.text-115, .text-130) :is(input[type=text], input[type=number], input[type=search], input:not([type]), select) { height: auto; min-height: 21px; }
+body:is(.text-115, .text-130) .task-btn { width: calc(160px * var(--ts)); }
+body:is(.text-115, .text-130) .desk-icon { width: calc(76px * var(--ts)); }
+body.big-icons:is(.text-115, .text-130) .desk-icon { width: calc(94px * var(--ts)); }
+body:is(.text-115, .text-130) .start-menu { width: calc(400px * var(--ts)); }
+body:is(.text-115, .text-130) .start-apps { width: calc(200px * var(--ts)); flex-basis: calc(200px * var(--ts)); }
+body:is(.text-115, .text-130) .start-side { width: calc(196px * var(--ts)); }
+body:is(.text-115, .text-130) .start-head { height: auto; min-height: 58px; }
+body:is(.text-115, .text-130) .start-foot { height: auto; min-height: 36px; }
+body:is(.text-115, .text-130) .balloon { width: calc(260px * var(--ts)); }
+body:is(.text-115, .text-130) .tour { width: calc(300px * var(--ts)); }
+body:is(.text-115, .text-130) .tooltip { max-width: calc(300px * var(--ts)); }
+body:is(.text-115, .text-130) .dialog { width: calc(360px * var(--ts)); }
+body:is(.text-115, .text-130) .mail-list { width: calc(210px * var(--ts)); flex-basis: calc(210px * var(--ts)); }
+body:is(.text-115, .text-130) .set-row { grid-template-columns: calc(170px * var(--ts)) 1fr; }
+body:is(.text-115, .text-130) .set-tabs { flex-wrap: wrap; }
+body:is(.text-115, .text-130) .ach-grid { grid-template-columns: repeat(auto-fill, minmax(calc(84px * var(--ts)), 1fr)); }
+body:is(.text-115, .text-130) .ach-badge-name { overflow-wrap: anywhere; }
+body:is(.text-115, .text-130) .cz-grid { grid-template-columns: repeat(auto-fill, minmax(calc(104px * var(--ts)), 1fr)); }
+body:is(.text-115, .text-130) .pm-prog { grid-template-columns: calc(150px * var(--ts)) 1fr calc(44px * var(--ts)) calc(92px * var(--ts)); }
+body:is(.text-115, .text-130) .pm-led { min-width: calc(150px * var(--ts)); }
+body:is(.text-115, .text-130) .sorter-stats div { min-width: 0; }
+body:is(.text-115, .text-130) .ach-cats, body:is(.text-115, .text-130) .mail-folders, body:is(.text-115, .text-130) .toolbar,
+body:is(.text-115, .text-130) .defrag-legend, body:is(.text-115, .text-130) .pm-toolbar { flex-wrap: wrap; }
+/* Long store buttons stay on one line; the description next to them wraps instead. */
+body:is(.text-115, .text-130) .row .buy { flex: 0 0 auto; }
+/* Smaller big readouts in narrow windows so the larger labels around them fit. */
+body.text-130 .app-sorter .sorter-stats div { padding: 2px 6px 3px; }
+
+
+/* ================================================================== high contrast */
+/* Black backgrounds, white text, yellow for focus and selection, 2px borders. Colors
+   are fixed values, so the rules work the same with every version theme. */
+body.high-contrast {
+  --body: #000; --face: #000; --face-dark: #fff; --text: #fff; --muted: #d6d6d6;
+  --accent: #ffd400; --accent-dark: #ffd400; --link: #ffd400; --select: #ffd400;
+  --side-bg: #000; --side-border: #fff; --side-text: #fff; --side-muted: #d6d6d6;
+  --hc-dim: #9a9a9a;   /* disabled controls: dimmer but readable (7.5:1 on black) */
+  --hc-sel: #ffd400;   /* focus and selection */
+  --hc-line: #fff;
+  --hc-soft: #6a6a6a;  /* thin separators and chart grid */
+}
+
+/* Strip window contents down to black: no gradients, no background images, no text
+   shadows, text in the color of its container. :where() keeps this rule weak, so
+   every rule below can set a real color. Meaningful color fills are left out. */
+body.high-contrast :is(.window, .start-menu, .context-menu, .volume-pop, .balloon, .tour, .tooltip, .gp-toast, .gp-hints)
+  :where(*:not(.sorter-packet, .sorter-bin-icon, .pm-swatch, .cz-swatch, .cz-scheme, .cz-scheme i, .cz-orb, .cell, svg, svg *)) {
+  background-color: transparent; background-image: none; color: inherit; text-shadow: none;
+}
+
+/* ---------------------------------------------------------------- desktop and shell */
+body.high-contrast #desktop { background: #000; }
+body.high-contrast .wallpaper { background: #000 !important; }
+body.high-contrast .wallpaper svg { display: none; }
+body.high-contrast .desk-icon { color: #fff; }
+body.high-contrast .desk-icon-label { text-shadow: none; }
+body.high-contrast .desk-icon.selected .desk-icon-label { background: var(--hc-sel); color: #000; outline: 0; }
+body.high-contrast .desk-icon.gp-hover:not(.selected) .desk-icon-label { outline: 2px solid var(--hc-sel); outline-offset: -1px; background: #000; }
+
+body.high-contrast .taskbar { background: #000; border-top: 2px solid var(--hc-line); }
+body.high-contrast .start-button { background: #000; border: 2px solid var(--hc-line); border-left: 0; text-shadow: none; box-shadow: none; filter: none; }
+body.high-contrast .start-button.pressed { background: var(--hc-sel); color: #000; }
+body.high-contrast .start-orb { box-shadow: 0 0 0 2px #fff; }
+body.high-contrast .task-btn { background: #000; border: 2px solid var(--hc-line); box-shadow: none; color: #fff; filter: none; }
+body.high-contrast .task-btn.active { background: var(--hc-sel); border-color: var(--hc-sel); color: #000; }
+body.high-contrast .task-btn:hover:not(.active), body.high-contrast .task-btn.gp-hover:not(.active) { border-color: var(--hc-sel); }
+body.high-contrast .tray { background: #000; border-left: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .tray-clock { text-shadow: none; }
+body.high-contrast .tray-count { background: var(--hc-sel); color: #000; }
+
+/* Start menu */
+body.high-contrast .start-menu { background: #000; border: 2px solid var(--hc-line); box-shadow: none; border-radius: 0; }
+body.high-contrast .start-head { background: #000; border-bottom: 2px solid var(--hc-line); text-shadow: none; }
+body.high-contrast #start-menu .start-head + .start-body { border-top: 0; }
+body.high-contrast .start-body { border-left: 0; border-right: 0; }
+body.high-contrast .start-apps { background: #000; }
+body.high-contrast .start-side { background: #000; border-left: 2px solid var(--hc-line); }
+body.high-contrast .start-foot { background: #000; border-top: 2px solid var(--hc-line); }
+body.high-contrast :is(.start-sep, .start-side-sep) { background: var(--hc-line); box-shadow: none; }
+body.high-contrast .start-item { color: #fff; }
+body.high-contrast .start-item.locked { color: var(--hc-dim); }
+body.high-contrast :is(.start-item:hover:not(.locked), .start-item.gp-hover:not(.locked), .start-item:focus-visible:not(.locked),
+  .quick-link:hover, .quick-link.gp-hover, .quick-link:focus-visible, .context-item:hover, .context-item.gp-hover) { background: var(--hc-sel); color: #000; }
+body.high-contrast :is(.start-item:hover:not(.locked), .start-item.gp-hover:not(.locked), .start-item:focus-visible) .start-item-sub { color: #000; }
+body.high-contrast .start-foot-btn { color: #fff; }
+body.high-contrast .start-foot-btn:hover, body.high-contrast .start-foot-btn.gp-hover { outline: 2px solid var(--hc-sel); outline-offset: -2px; }
+
+/* Context menu, volume pop-up, balloons, tooltips and the tour bubble */
+body.high-contrast :is(.context-menu, .volume-pop) { background: #000; color: #fff; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .context-sep { background: var(--hc-line); }
+body.high-contrast :is(.balloon, .balloon.balloon-ach, .tooltip, .tour) { background: #000; color: #fff; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast :is(.balloon, .balloon.balloon-ach)::after { background: #000; border-color: var(--hc-line); border-width: 0 2px 2px 0; }
+body.high-contrast .tour::before { background: #000; border-color: var(--hc-line); border-width: 2px; }
+body.high-contrast .tour[data-side=left]::before { border-top: 0; border-right: 0; }
+body.high-contrast .tour[data-side=right]::before { border-bottom: 0; border-left: 0; }
+body.high-contrast .tour[data-side=bottom]::before { border-top: 0; border-left: 0; }
+body.high-contrast :is(.tour-count, .tour-hint, .pm-tip div) { color: var(--muted); }
+body.high-contrast .balloon-close { color: #fff; border-color: var(--hc-line); }
+body.high-contrast .tour-target { outline-color: var(--hc-sel) !important; outline-width: 3px !important; }
+body.high-contrast :is(.gp-toast, .gp-hints) { background: #000; color: #fff; border: 2px solid var(--hc-line); box-shadow: none; }
+
+/* ---------------------------------------------------------------- windows */
+body.high-contrast .window {
+  background: #000; color: #fff; border-radius: 0;
+  box-shadow: none; outline: 2px solid var(--hc-line); outline-offset: -2px;
+}
+body.high-contrast .window.active { outline-color: var(--hc-sel); }
+body.high-contrast .window::-webkit-resizer { background: transparent; }
+body.high-contrast .windows > .window:not(.maximized):not(.dialog)::after { filter: grayscale(1) brightness(2); }
+body.high-contrast .titlebar,
+body.high-contrast .window:not(.active) .titlebar,
+body.high-contrast.q-low .titlebar,
+body.high-contrast.q-low .window:not(.active) .titlebar {
+  background: #00007a; color: #fff; text-shadow: none; border-radius: 0; border-bottom: 2px solid var(--hc-line);
+}
+body.high-contrast .window:not(.active) .titlebar,
+body.high-contrast.q-low .window:not(.active) .titlebar { background: #333; color: #e6e6e6; }
+body.high-contrast .window:not(.active) .title-buttons { opacity: 1; }
+body.high-contrast .tb-btn,
+body.high-contrast .tb-close,
+body.high-contrast.q-low .tb-btn,
+body.high-contrast.q-low .tb-close { background: #000; border: 2px solid var(--hc-line); box-shadow: none; filter: none; }
+body.high-contrast .tb-btn:hover, body.high-contrast .tb-btn.gp-hover { border-color: var(--hc-sel); }
+body.high-contrast .tb-close:hover { background: #b00000; }
+body.high-contrast .tb-btn:active { background: var(--hc-sel); }
+body.high-contrast .window-body { background: #000; color: #fff; box-shadow: none; }
+body.high-contrast .dialog-body, body.high-contrast .dialog-buttons { background: #000; color: #fff; box-shadow: none; }
+body.high-contrast .modal-overlay { background: rgba(0, 0, 0, .55); }
+
+/* ---------------------------------------------------------------- controls */
+body.high-contrast .btn,
+body.high-contrast.q-low .btn {
+  background: #000; color: #fff; border: 2px solid var(--hc-line); border-radius: 2px; box-shadow: none;
+  height: auto; min-height: 23px; padding-top: 1px; padding-bottom: 1px;
+}
+body.high-contrast .btn.default { box-shadow: inset 0 0 0 1px var(--hc-line); }
+body.high-contrast :is(.btn:hover:not(:disabled), .btn.gp-hover:not(:disabled)) { border-color: var(--hc-sel); box-shadow: inset 0 0 0 1px var(--hc-sel); }
+body.high-contrast .btn:active:not(:disabled) { background: var(--hc-sel); color: #000; box-shadow: none; }
+body.high-contrast .btn:disabled { color: var(--hc-dim); border-color: var(--hc-dim); border-style: dashed; background: #000; }
+
+body.high-contrast :is(input[type=text], input[type=number], input[type=search], input:not([type]), textarea) {
+  background: #000; color: #fff; border: 2px solid var(--hc-line); height: auto; min-height: 23px;
+}
+body.high-contrast :is(input, textarea):focus { border-color: var(--hc-sel); }
+body.high-contrast :is(input, textarea):disabled { color: var(--hc-dim); border-color: var(--hc-dim); border-style: dashed; }
+body.high-contrast input[type=checkbox] { flex-basis: 15px; width: 15px; height: 15px; background: #000; border: 2px solid var(--hc-line); vertical-align: -3px; }
+body.high-contrast input[type=checkbox]:hover:not(:disabled) { box-shadow: none; border-color: var(--hc-sel); }
+body.high-contrast input[type=checkbox]:checked::after { left: 3.5px; top: 0; border-color: #fff; }
+body.high-contrast input[type=checkbox]:disabled { border-color: var(--hc-dim); border-style: dashed; }
+body.high-contrast input[type=checkbox]:disabled:checked::after { border-color: var(--hc-dim); }
+body.high-contrast input[type=range]::-webkit-slider-runnable-track { background: #000; border: 2px solid var(--hc-line); box-shadow: none; height: 6px; }
+body.high-contrast input[type=range]::-webkit-slider-thumb { margin-top: -9.5px; }
+body.high-contrast input[type=range]:disabled { opacity: 1; filter: brightness(.6); }
+body.high-contrast select,
+body.high-contrast :is(.window, .start-menu) select,
+body.high-contrast select:hover:not(:disabled) {
+  background-color: #000; color: #fff; border: 2px solid var(--hc-line); height: auto; min-height: 23px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath d='M4 6l4.5 4.5L13 6' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 1px center; background-size: 17px 17px;
+}
+body.high-contrast select:hover:not(:disabled), body.high-contrast select:focus { border-color: var(--hc-sel); }
+body.high-contrast select:disabled { color: var(--hc-dim); border-color: var(--hc-dim); border-style: dashed; filter: none; }
+body.high-contrast option { background: #000; color: #fff; }
+body.high-contrast *:focus-visible { outline: 2px solid var(--hc-sel) !important; outline-offset: 1px; }
+body.high-contrast .desk-icon:focus-visible { outline: 0 !important; }
+body.high-contrast .desk-icon:focus-visible .desk-icon-label { outline: 2px solid var(--hc-sel); }
+
+/* Scroll bars */
+body.high-contrast ::-webkit-scrollbar-track { background: #000; box-shadow: inset 2px 0 0 #fff; }
+body.high-contrast ::-webkit-scrollbar-track:horizontal { box-shadow: inset 0 2px 0 #fff; }
+body.high-contrast ::-webkit-scrollbar-thumb:vertical,
+body.high-contrast ::-webkit-scrollbar-thumb:horizontal,
+body.high-contrast ::-webkit-scrollbar-thumb:vertical:hover,
+body.high-contrast ::-webkit-scrollbar-thumb:horizontal:hover { background: #fff; border: 2px solid #000; border-radius: 0; box-shadow: none; }
+body.high-contrast ::-webkit-scrollbar-button:single-button { --f1: #fff; --f2: #fff; --f3: #fff; border-color: #000; border-radius: 0; box-shadow: none; }
+body.high-contrast ::-webkit-scrollbar-corner { background: #000; }
+
+/* ---------------------------------------------------------------- text, lists and rows */
+body.high-contrast :is(.muted, .empty, .row-desc, .upgrade-desc, .mail-head-from, .file-size, .set-hint, .statusbar,
+  .start-item-sub, .pm-caption, .pm-facts span, .pm-kv span, .sorter-stats span, .sorter-bin-count, .sorter-bin-key,
+  .fw-sub, .fw-stats span, .fw-item-desc, .popup-small, .cz-state, .ach-badge-name, .pm-table td:first-child) { color: var(--muted); }
+body.high-contrast :is(.section-label, .app-firmware .section-label, .pm-installs .section-label) { color: #fff; border-bottom: 2px solid var(--hc-line); }
+body.high-contrast :is(.owned, .mail-folder-count, .fw-level, .setup-level) { color: var(--hc-sel); }
+body.high-contrast :is(.row-meta, .ach-got, .fw-maxed, .setup-maxed, .cz-item.cz-buyable:not(:disabled) .cz-state) { color: #fff; font-weight: 700; }
+body.high-contrast :is(.toolbar, .mail-folders, .mail-head, .statusbar, .set-tabs, .ach-cats, .ach-detail, .ach-head, .panel-head, .fw-head, .proc-footer) {
+  border-color: var(--hc-line); border-width: 0 0 2px; border-style: solid;
+}
+body.high-contrast :is(.statusbar, .proc-footer) { border-width: 2px 0 0; }
+body.high-contrast :is(.list, .upgrade-grid, .tm-table, .defrag-grid, .sorter-stats div, .fw-stats div, .fw-item, .fw-reinstall, .fw-os, .mail-ach, .setup-fw) {
+  border: 2px solid var(--hc-line); box-shadow: none;
+}
+body.high-contrast :is(.row, .upgrade, .file, .mail-item, .tm-table td, .tm-table th) { border-bottom: 2px solid var(--hc-line); }
+body.high-contrast :is(.row:last-child, .upgrade:last-child) { border-bottom: 0; }
+body.high-contrast :is(.row:hover, .row.locked:hover, .upgrade:hover, .file:hover, .mail-item:hover, .mail-item.gp-hover:not(.selected)) {
+  background: #000; outline: 2px solid var(--hc-sel); outline-offset: -2px;
+}
+body.high-contrast .row.locked { opacity: 1; color: var(--hc-dim); }
+body.high-contrast .mail-list { background: #000; border-right: 2px solid var(--hc-line); }
+body.high-contrast .mail-item.selected { background: var(--hc-sel); color: #000; outline: 0; }
+body.high-contrast .mail-item.unread .mail-from::before { background: var(--hc-sel); width: 8px; height: 8px; box-shadow: 0 0 0 1.5px #000; }
+body.high-contrast .mail-item.selected.unread .mail-from::before { background: #000; box-shadow: none; }
+body.high-contrast .mail-folder { border: 2px solid transparent; }
+body.high-contrast .mail-folder.active { border-color: var(--hc-line); }
+body.high-contrast .mail-folder:hover, body.high-contrast .mail-folder.gp-hover { border-color: var(--hc-sel); }
+body.high-contrast .chip { border: 2px solid var(--hc-line); }
+body.high-contrast :is(fieldset, .setup-fw) { border: 2px solid var(--hc-line); }
+body.high-contrast legend, body.high-contrast fieldset.danger legend { color: #fff; font-weight: 700; }
+body.high-contrast .set-row { border-bottom: 1px solid var(--hc-soft); }
+body.high-contrast .set-row.disabled label { color: var(--hc-dim); }
+body.high-contrast :is(.tm-stats div, .pm-facts div, .pm-kv div) { border-bottom: 1px solid var(--hc-soft); }
+
+/* Segmented buttons and tabs: the chosen one is yellow. */
+body.high-contrast .seg { border: 2px solid var(--hc-line); }
+body.high-contrast .seg-btn + .seg-btn { border-left: 2px solid var(--hc-line); }
+body.high-contrast .seg-btn.active, body.high-contrast .ach-cat.active { background: var(--hc-sel); color: #000; border-color: var(--hc-sel); }
+body.high-contrast .set-tabs { border-bottom: 2px solid var(--hc-line); }
+body.high-contrast .set-tab { border: 2px solid var(--hc-line); border-bottom: 0; box-shadow: none; }
+body.high-contrast .set-tab:hover:not(.active), body.high-contrast .set-tab.gp-hover:not(.active) { box-shadow: inset 0 3px 0 var(--hc-sel); }
+body.high-contrast .set-tab.active { border-top: 4px solid var(--hc-sel); background: #000; color: var(--hc-sel); font-weight: 700; }
+body.high-contrast .ach-cat { border: 2px solid var(--hc-line); }
+
+/* Achievements and cosmetics grids */
+body.high-contrast .ach-badge { border: 2px solid transparent; }
+body.high-contrast :is(.ach-badge:hover, .ach-badge.gp-hover) { border-color: var(--hc-line); }
+body.high-contrast .ach-badge.selected { border-color: var(--hc-sel); }
+body.high-contrast .ach-badge.got .ach-badge-name { color: #fff; }
+body.high-contrast .ach-badge:not(.got) .ach-badge-icon { opacity: 1; }
+body.high-contrast .cz-item { border: 2px solid var(--hc-line); padding: 5px 3px; }
+body.high-contrast .cz-item.on { border: 3px solid var(--hc-sel); padding: 4px 2px; }
+body.high-contrast .cz-item.on .cz-state { color: var(--hc-sel); }
+body.high-contrast :is(.cz-item:hover:not(:disabled), .cz-item.gp-hover:not(:disabled)) { border-color: var(--hc-sel); }
+body.high-contrast .cz-item:disabled { opacity: 1; color: var(--hc-dim); border-color: var(--hc-dim); border-style: dashed; }
+body.high-contrast .cz-glyph { color: #fff; }
+
+/* Progress bars: white blocks in a black trough with a white edge. */
+body.high-contrast :is(.bar, .defrag-bar, .fw-progress, .sorter-bar, .pm-meter) { background: #000; border: 2px solid var(--hc-line); }
+body.high-contrast :is(.bar-fill, .defrag-bar-fill, .fw-progress-fill, .ach-progress .fw-progress-fill, .sorter-bar-fill, .pm-meter-fill) {
+  background: #fff; box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- apps */
+/* Byte Processor: the big button keeps its shape with a white ring. */
+body.high-contrast .proc-button { background: #000; border: 3px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .proc-button:hover { filter: none; border-color: var(--hc-sel); }
+body.high-contrast .proc-button:active { box-shadow: none; background: var(--hc-sel); color: #000; }
+body.high-contrast .proc-button:active .proc-label { color: #000; }
+body.high-contrast .proc-label { color: #fff; }
+body.high-contrast .proc-boost { border: 2px solid var(--hc-line); }
+
+/* Defrag: gray for used blocks, striped yellow for blocks to click, cyan for fixed ones.
+   These win over the color vision palettes when both options are on. */
+body.high-contrast .cell { background: #000; box-shadow: inset 0 0 0 1px var(--hc-soft); }
+body.high-contrast .cell.used { background: #8c8c8c; box-shadow: none; }
+body.high-contrast .cell.bad, body.high-contrast:is(.cv-redgreen, .cv-blueyellow) .cell.bad {
+  background-color: var(--hc-sel);
+  background-image: repeating-linear-gradient(45deg, #000 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+body.high-contrast .cell.bad:hover, body.high-contrast:is(.cv-redgreen, .cv-blueyellow) .cell.bad:hover { background-color: #fff; }
+body.high-contrast .cell.fixed, body.high-contrast:is(.cv-redgreen, .cv-blueyellow) .cell.fixed { background: #33b5ff; box-shadow: none; }
+body.high-contrast .defrag-grid { background: #000; }
+
+/* Packet Sorter: black stage, white edges; packets and bin badges keep their color and shape. */
+body.high-contrast :is(.sorter-stage, .sorter-belt-frame) { background: #000; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .sorter-belt { background: #000; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .sorter-belt::before { background: #000; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .sorter-belt::after { background: repeating-linear-gradient(180deg, #fff 0 2px, transparent 2px 6px); }
+body.high-contrast .sorter-rollers { background: none; height: 6px; }
+body.high-contrast .sorter-gate { background: none; border-color: var(--hc-sel); }
+body.high-contrast .sorter-gate span { background: var(--hc-sel); color: #000; }
+body.high-contrast .sorter-idle span { background: #000; color: #fff; border: 2px solid var(--hc-line); }
+body.high-contrast .sorter-packet { border: 2px solid #fff; box-shadow: none; }
+body.high-contrast .sorter-packet.at-gate { box-shadow: 0 0 0 2px #000, 0 0 0 5px var(--hc-sel); }
+body.high-contrast .sorter-bin-mouth { background: #000; border: 2px solid var(--hc-line); border-bottom: 0; }
+body.high-contrast .sorter-bin-box { background: #000; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .sorter-bin:hover .sorter-bin-box { border-color: var(--hc-sel); box-shadow: inset 0 0 0 1px var(--hc-sel); }
+body.high-contrast .sorter-bin-icon { border: 2px solid #fff; }
+body.high-contrast .sorter-bin-name { color: #fff; }
+body.high-contrast .sorter-bin-key kbd { background: #000; color: #fff; border: 1px solid #fff; box-shadow: none; }
+
+/* Performance Monitor */
+body.high-contrast .app-perfmon { --pm-plot: #000; --pm-plot-hi: #000; --pm-grid: #4a4a4a; --pm-axis: #fff; --pm-text: #fff; --pm-text-dim: #d6d6d6; --pm-meter: #fff; }
+body.high-contrast :is(.pm-screen, .pm-led) { background: #000; border: 2px solid var(--hc-line); box-shadow: none; }
+body.high-contrast .pm-line { filter: none; }
+body.high-contrast .pm-cross-line { stroke: #fff; stroke-opacity: 1; }
+body.high-contrast .pm-prog { color: #fff; border-bottom-color: var(--hc-soft); }
+body.high-contrast .pm-led-value { text-shadow: none; }
+body.high-contrast .pm-swatch { box-shadow: 0 0 0 1px #fff; }
+
+/* Pop-up offer: the headline is yellow and steady to read. */
+body.high-contrast .popup-flash { color: var(--hc-sel); }
+
+/* Setup after a reinstall */
+body.high-contrast #setup { background: #000; }
+body.high-contrast .setup-window.window { box-shadow: none; }
+body.high-contrast :is(.setup-top, .setup-foot) { border-color: var(--hc-line); border-width: 0 0 2px; box-shadow: none; }
+body.high-contrast .setup-foot { border-width: 2px 0 0; }
+body.high-contrast .setup-steps { border-right: 2px solid var(--hc-line); }
+body.high-contrast .setup-steps li { color: var(--muted); }
+body.high-contrast .setup-steps li.current { color: var(--hc-sel); }
+body.high-contrast .setup-steps li.done { color: #fff; }
+
+/* Login, boot and shut down screens */
+body.high-contrast :is(#login, .login-band, .login-middle) { background: #000; }
+body.high-contrast :is(.login-band-top, .login-middle)::after { background: #fff; }
+body.high-contrast .login-rule { background: #fff; }
+body.high-contrast :is(.login-word, .login-logo) { text-shadow: none; filter: none; }
+body.high-contrast :is(.login-version, .login-hint, .login-choose, .login-note) { color: #fff; }
+body.high-contrast .login-user { border: 2px solid transparent; }
+body.high-contrast :is(.login-user:hover, .login-user:focus-visible, .login-user.gp-hover) { background: #000; border-color: var(--hc-sel); }
+body.high-contrast .login-shutdown { border: 2px solid var(--hc-line); }
+body.high-contrast .login-link { color: #fff; }
+body.high-contrast .login-link:hover { color: var(--hc-sel); }
+body.high-contrast .boot-version, body.high-contrast .boot-foot { color: #fff; }
+
+
+/* ================================================================== reduce flashing */
+/* Stops blinking, pulsing, shaking and pop-in. Movement that is not a flash (windows
+   opening, floating numbers, the Lucky Packet drifting) stays. A steady look replaces
+   each effect, so the state it showed is still visible. */
+body.no-flash .popup-flash { animation: none; }
+body.no-flash .lucky-packet:not(.popped) { animation: none; }
+body.no-flash .tour-target { animation: none; outline-color: #ff7a00 !important; outline-width: 3px !important; }
+body.no-flash.high-contrast .tour-target { outline-color: var(--hc-sel) !important; }
+body.no-flash .tray-mail.has-unread { animation: none; }
+body.no-flash .desk-icon.new .desk-icon-img { animation: none; filter: drop-shadow(0 0 4px #ffd59a) drop-shadow(1px 2px 2px rgba(0, 0, 0, .45)); }
+body.no-flash .tray-save.active { animation: none; }
+body.no-flash .app-defrag.running .cell.bad { animation: none; }
+/* Sorter: no flash or shake. The bin gets a steady colored frame for the short time it
+   shows the result. */
+body.no-flash .sorter-bin.bad { animation: none; }
+body.no-flash :is(.sorter-bin.ok, .sorter-bin.bad) .sorter-bin-box::after { animation: none; opacity: 1; background: none; }
+body.no-flash .sorter-bin.ok .sorter-bin-box::after { box-shadow: inset 0 0 0 3px #2f9e44; }
+body.no-flash .sorter-bin.bad .sorter-bin-box::after { box-shadow: inset 0 0 0 3px #c92a2a; }
+body.no-flash:is(.cv-redgreen, .cv-blueyellow) .sorter-bin.ok .sorter-bin-box::after { box-shadow: inset 0 0 0 3px var(--cv-ok-ring); }
+body.no-flash:is(.cv-redgreen, .cv-blueyellow) .sorter-bin.bad .sorter-bin-box::after {
+  box-shadow: inset 0 0 0 3px var(--cv-bad-ring);
+  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cv-bad-flash) 35%, transparent) 0 6px, transparent 6px 10px);
+}
+body.no-flash.high-contrast .sorter-bin.ok .sorter-bin-box::after { box-shadow: inset 0 0 0 4px #fff; }
+body.no-flash.high-contrast .sorter-bin.bad .sorter-bin-box::after {
+  box-shadow: inset 0 0 0 4px var(--hc-sel);
+  background: repeating-linear-gradient(45deg, rgba(255, 212, 0, .35) 0 6px, transparent 6px 10px);
+}
+
+/* Packet Sorter bins: name the shape instead of the color when colors are remapped. */
+.bin-shape-name { display: none; }
+body.cv-redgreen .bin-color-name, body.cv-blueyellow .bin-color-name { display: none; }
+body.cv-redgreen .bin-shape-name, body.cv-blueyellow .bin-shape-name { display: inline; }

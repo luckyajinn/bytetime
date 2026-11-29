@@ -145,6 +145,11 @@ export const ICONS = {
      <path d="M4 16h7l-1 12H5zM12.5 16h7l-1 12h-5zM21 16h7l-1 12h-5z" stroke="#2c3443"/>
      <path d="M4 16h7l-1 12H5z" fill="#ff8a8a"/><path d="M12.5 16h7l-1 12h-5z" fill="#8ce99a"/><path d="M21 16h7l-1 12h-5z" fill="#91a7ff"/>`
   ),
+  access: svg(
+    `<circle cx="16" cy="16" r="13" fill="#3d6fd1" stroke="#1c3f86"/>
+     <circle cx="16" cy="9" r="2.6" fill="#fff"/>
+     <path d="M8.5 12.5h15M16 12.5v6.5M16 19l-4 6.5M16 19l4 6.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>
@@ -231,14 +236,18 @@ const BADGE_COLORS = {
   apps: ['#15aabf', '#0b7285'], secret: ['#495057', '#212529'],
 };
 
+// The bdg-* classes let the color vision options in a11y.css swap the category colors.
+// The fill attributes stay as the default look.
 export function badgeIcon(cat, unlocked, hidden) {
-  const [a, b] = unlocked ? BADGE_COLORS[cat] || BADGE_COLORS.bytes : ['#c9ccd1', '#8a8f98'];
+  const key = BADGE_COLORS[cat] ? cat : 'bytes';
+  const [a, b] = unlocked ? BADGE_COLORS[key] : ['#c9ccd1', '#8a8f98'];
+  const tag = unlocked ? ` bdg-${key}` : ' bdg-locked';
   const mark = !unlocked && hidden
     ? '<text x="16" y="20.5" font-size="10" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#fff">?</text>'
     : '<path d="M16 10.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff" opacity=".95"/>';
   return svg(
-    `<path d="M10 2h5l-2 9h-5zM17 2h5l2 9h-5z" fill="${b}" opacity=".85"/>
-     <circle cx="16" cy="18" r="10" fill="${a}" stroke="${b}" stroke-width="2"/>
+    `<path class="bdg-b${tag}" d="M10 2h5l-2 9h-5zM17 2h5l2 9h-5z" fill="${b}" opacity=".85"/>
+     <circle class="bdg-a${tag}" cx="16" cy="18" r="10" fill="${a}" stroke="${b}" stroke-width="2"/>
      <circle cx="16" cy="18" r="7" fill="none" stroke="rgba(255,255,255,.45)"/>${mark}`
   );
 }

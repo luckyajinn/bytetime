@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/stats.css">
   <link rel="stylesheet" href="css/sorter.css">
   <link rel="stylesheet" href="css/gamepad.css">
+  <link rel="stylesheet" href="css/a11y.css">
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/gamepad.js"></script>
 </head>
@@ -35,14 +36,12 @@
         <div class="login-word">ByteTime <span>OS</span></div>
         <div id="login-version" class="login-version"></div>
         <div class="login-rule"></div>
-        <button id="login-user" class="login-user">
-          <span id="login-user-icon" class="login-user-icon"></span>
-          <span class="login-user-text">
-            <span class="login-user-name" data-username>User</span>
-            <span class="login-hint">Click to sign in</span>
-          </span>
-        </button>
+        <div id="login-users" class="login-users"></div>
         <div class="login-choose">Choose your account to sign in.</div>
+        <div class="login-actions">
+          <button id="login-add" class="login-link">New account</button>
+          <button id="login-import" class="login-link">Import a save file...</button>
+        </div>
       </div>
     </div>
     <div class="login-band login-band-bottom">

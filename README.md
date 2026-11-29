@@ -50,6 +50,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/stats.test.js` covers the Performance Monitor, with full and empty saves.
 - `tests/sorter.test.js`, `tests/tutorial.test.js`, `tests/gamepad.test.js` (a fake gamepad)
   and `tests/deck.test.js` cover batch 6.
+- `tests/accounts.test.js` covers accounts and save files; `tests/a11y.test.js` covers the
+  accessibility options.
 - `tests/steam.test.js` checks the Steam module with a fake Steam library.
 - `tests/sim.mjs` plays the real game rules with a greedy player and prints timings.
   `node tests/sim.mjs 3 40` runs 40 hours including OS Upgrades.
@@ -98,6 +100,17 @@ A skippable tour (Pip from the OS team) points at the first things to try: Proce
 program, Control Center, the tray and the start menu. It only shows on a new save and can be
 replayed from Settings, Account.
 
+## Accessibility
+
+Settings, Accessibility (also linked from the start menu):
+
+- Color vision: red-green or blue-yellow friendly colors for everything where color carries
+  meaning (Defrag blocks get stripes, Packet Sorter bins name their shapes, chart and badge
+  colors change).
+- Text size: 115% or 130%, without making windows bigger (UI scale in Display does that).
+- High contrast: black, white and yellow with strong borders, the same under every theme.
+- Reduce flashing: stops blinking and pulsing effects. Animations can be turned off in Graphics.
+
 ## Controllers and Steam Deck
 
 - Left stick moves a drawn cursor, A clicks (hold to drag, double press to open), B goes back
@@ -121,12 +134,19 @@ Owned cosmetics can be switched any time in Settings, Personalize.
 
 ## Saves
 
-The game writes `saves/save.json` in the Electron user data folder
-(`%APPDATA%/ByteTime` on Windows). It autosaves every 10 seconds by default and
-saves again when the window closes. It writes to a temp file and then renames it,
+Up to four accounts, shown as user tiles on the login screen. Each has its own save:
+`saves/save.json` for the first account and `saves/save-2.json` to `save-4.json` for the
+others, in the Electron user data folder (`%APPDATA%/ByteTime` on Windows). The last account
+used is selected at start. "New account" and "Import a save file..." are on the login screen;
+"Export to a file", "Import from a file" and "Delete this account" are in Settings, Account.
+Save files use the `.bytetime` extension (the export string as text); plain JSON saves import
+too.
+
+The game autosaves the current account every 10 seconds by default and saves again when
+the window closes. It writes to a temp file and then renames it,
 so a crash mid-save cannot corrupt the file. Up to 3 backups rotate at most every
-5 minutes. If the main save is damaged, the game loads the newest good backup.
-Players can export and import a save string in Settings.
+5 minutes, per account. If a save is damaged, the game loads the newest good backup.
+Steam Cloud syncs every account (the Auto-Cloud pattern is `*.json` in `saves/`).
 
 ## Layout
 

@@ -1,6 +1,6 @@
 // Settings app with tabs: Display, Graphics, Sound, Gameplay, Account.
 // Device options live in prefs.js; the user name and autosave live in the game save.
-import { prefs, setPref, resetPrefs, RESOLUTIONS, UI_SCALES, QUALITIES, UI_FPS, isDesktopApp } from './prefs.js';
+import { prefs, setPref, resetPrefs, RESOLUTIONS, UI_SCALES, QUALITIES, UI_FPS, TEXT_SIZES, isDesktopApp } from './prefs.js';
 import { exportString, importString, storageKind } from './save.js';
 import { ICONS } from './icons.js';
 import { play } from './sound.js';
@@ -40,6 +40,15 @@ export const SETTINGS_TABS = [
     { group: 'gameplay', key: 'offlineReport', label: 'Show "While you were away" report', type: 'check' },
     { group: 'gameplay', key: 'randomEvents', label: 'Random events', type: 'check', hint: 'Lucky Packets and pop-up offers that give short boosts.' },
     { group: 'game', key: 'autosaveSec', label: 'Autosave every', type: 'select', options: opts([5, 10, 30, 60], (n) => n + ' seconds'), num: true },
+  ] },
+  { id: 'access', label: 'Accessibility', icon: 'access', fields: [
+    { group: 'access', key: 'colorVision', label: 'Color vision', type: 'select',
+      options: { standard: 'Standard colors', redgreen: 'Red-green friendly', blueyellow: 'Blue-yellow friendly' },
+      hint: 'Changes game colors that carry meaning, such as Defrag blocks, Packet Sorter bins and charts.' },
+    { group: 'access', key: 'textSize', label: 'Text size', type: 'select', options: opts(TEXT_SIZES, (n) => n === 100 ? 'Normal' : n + '%'), num: true,
+      hint: 'Makes text bigger without changing the size of windows. UI scale in Display makes everything bigger.' },
+    { group: 'access', key: 'highContrast', label: 'High contrast', type: 'check', hint: 'Black, white and yellow, with strong borders.' },
+    { group: 'access', key: 'reduceFlashing', label: 'Reduce flashing', type: 'check', hint: 'Stops blinking and pulsing effects. Animations can be turned off in Graphics.' },
   ] },
   { id: 'personalize', label: 'Personalize', icon: 'user', fields: [] },
   { id: 'account', label: 'Account', icon: 'account', fields: [] },
@@ -81,8 +90,11 @@ function accountTab(ctx) {
     <fieldset><legend>Save</legend>
       <div class="field-row"><button class="btn" data-k="savenow">Save now</button><span class="muted" data-k="saved"></span></div>
       <div class="muted small">Progress is stored ${storageKind === 'file' ? 'as a file in your user data folder' : 'in this browser'}.</div>
+      <div class="field-row"><button class="btn" data-k="exportfile">Export to a file...</button>
+        <button class="btn" data-k="importfile">Import from a file...</button></div>
+      <div class="muted small">Or copy and paste a save as text:</div>
       <textarea data-k="text" rows="3" spellcheck="false" placeholder="Export a save here, or paste one to import."></textarea>
-      <div class="field-row"><button class="btn" data-k="export">Export</button><button class="btn" data-k="import">Import</button></div>
+      <div class="field-row"><button class="btn" data-k="export">Export text</button><button class="btn" data-k="import">Import text</button></div>
     </fieldset>
     <fieldset><legend>Tour</legend>
       <div class="field-row"><button class="btn" data-k="tour">Show the tour again</button>
@@ -93,7 +105,8 @@ function accountTab(ctx) {
     </fieldset>
     <fieldset class="danger"><legend>Reset</legend>
       <div class="field-row"><button class="btn" data-k="resetprefs">Restore default settings</button>
-        <button class="btn" data-k="reset">Erase all progress...</button></div>
+        <button class="btn" data-k="reset">Erase all progress...</button>
+        <button class="btn" data-k="deleteaccount">Delete this account...</button></div>
     </fieldset>`;
 }
 
@@ -186,6 +199,9 @@ const settings = {
     });
     $(page, '[data-k=reset]').addEventListener('click', () => ctx.shell.hardReset());
     $(page, '[data-k=tour]').addEventListener('click', () => ctx.shell.replayTour());
+    $(page, '[data-k=exportfile]').addEventListener('click', () => ctx.shell.exportToFile());
+    $(page, '[data-k=importfile]').addEventListener('click', () => ctx.shell.importIntoAccount());
+    $(page, '[data-k=deleteaccount]').addEventListener('click', () => ctx.shell.deleteAccount());
     const steamLine = $(page, '[data-k=steam]');
     const host = window.bytetimeHost;
     if (!host?.steamStatus) steamLine.textContent = 'Steam features need the desktop app.';

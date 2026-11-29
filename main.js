@@ -1,7 +1,7 @@
 // ByteTime Electron main process.
 // Owns the game window and the save files. The renderer never touches the disk directly.
 
-const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { initSteam, registerSteamIpc } = require('./steam-main');
@@ -12,47 +12,58 @@ if (process.env.BYTETIME_USER_DATA) app.setPath('userData', process.env.BYTETIME
 
 const BACKUP_COUNT = 3;
 const BACKUP_INTERVAL_MS = 5 * 60 * 1000;
+const MAX_SLOTS = 4; // user accounts on the login screen
 
 function saveDir() {
   // On Windows this is %APPDATA%/ByteTime/saves, which Steam Auto-Cloud can sync.
   return path.join(app.getPath('userData'), 'saves');
 }
 
-function savePath(n) {
-  return path.join(saveDir(), n ? `save.bak${n}.json` : 'save.json');
+function validSlot(slot) {
+  const n = Number(slot) || 1;
+  if (!Number.isInteger(n) || n < 1 || n > MAX_SLOTS) throw new Error('Invalid save slot');
+  return n;
 }
 
-let lastBackupAt = 0;
+// Slot 1 keeps the original file names, so older saves load as the first account.
+function savePath(slot, n) {
+  const base = slot === 1 ? 'save' : `save-${slot}`;
+  return path.join(saveDir(), n ? `${base}.bak${n}.json` : `${base}.json`);
+}
 
-function rotateBackups() {
+const lastBackupAt = {};
+
+function rotateBackups(slot) {
   for (let i = BACKUP_COUNT; i >= 1; i--) {
-    const from = i === 1 ? savePath(0) : savePath(i - 1);
-    if (fs.existsSync(from)) fs.copyFileSync(from, savePath(i));
+    const from = savePath(slot, i - 1);
+    if (fs.existsSync(from)) fs.copyFileSync(from, savePath(slot, i));
   }
 }
 
-function writeSave(text) {
+function writeSave(slot, text) {
+  slot = validSlot(slot);
   if (typeof text !== 'string' || text.length === 0 || text.length > 5_000_000) {
     throw new Error('Invalid save data');
   }
   JSON.parse(text); // refuse to write anything that is not valid JSON
   fs.mkdirSync(saveDir(), { recursive: true });
   const now = Date.now();
-  if (now - lastBackupAt > BACKUP_INTERVAL_MS && fs.existsSync(savePath(0))) {
-    rotateBackups();
-    lastBackupAt = now;
+  if (now - (lastBackupAt[slot] || 0) > BACKUP_INTERVAL_MS && fs.existsSync(savePath(slot, 0))) {
+    rotateBackups(slot);
+    lastBackupAt[slot] = now;
   }
   // Write to a temp file, then rename, so a crash mid-write never leaves a broken save.
-  const tmp = savePath(0) + '.tmp';
+  const tmp = savePath(slot, 0) + '.tmp';
   fs.writeFileSync(tmp, text, 'utf8');
-  fs.renameSync(tmp, savePath(0));
+  fs.renameSync(tmp, savePath(slot, 0));
   return true;
 }
 
-function readSave() {
+function readSave(slot) {
+  slot = validSlot(slot);
   for (let i = 0; i <= BACKUP_COUNT; i++) {
     try {
-      const text = fs.readFileSync(savePath(i), 'utf8');
+      const text = fs.readFileSync(savePath(slot, i), 'utf8');
       JSON.parse(text);
       return { text, source: i === 0 ? 'main' : `backup ${i}` };
     } catch {
@@ -62,19 +73,73 @@ function readSave() {
   return { text: null, source: 'none' };
 }
 
-ipcMain.handle('save:read', () => readSave());
-ipcMain.handle('save:write', (_e, text) => writeSave(text));
-ipcMain.on('save:write-sync', (e, text) => {
+// A short summary of each account for the login screen.
+function listSlots() {
+  const out = [];
+  for (let slot = 1; slot <= MAX_SLOTS; slot++) {
+    const { text, source } = readSave(slot);
+    if (!text) continue;
+    try {
+      const s = JSON.parse(text);
+      out.push({
+        slot,
+        source,
+        userName: String((s.settings && s.settings.userName) || 'User').slice(0, 20),
+        avatar: (s.cosmetics && s.cosmetics.equipped && s.cosmetics.equipped.avatar) || null,
+        osVersion: Number(s.osVersion) || 0,
+        totalLifetime: Number(s.totalLifetime) || 0,
+        playTime: Number(s.playTime) || 0,
+        lastSaved: Number(s.lastSaved) || 0,
+      });
+    } catch {
+      // unreadable, skip
+    }
+  }
+  return out;
+}
+
+ipcMain.handle('save:read', (_e, slot) => readSave(slot));
+ipcMain.handle('save:write', (_e, slot, text) => writeSave(slot, text));
+ipcMain.on('save:write-sync', (e, slot, text) => {
   try {
-    e.returnValue = writeSave(text);
+    e.returnValue = writeSave(slot, text);
   } catch {
     e.returnValue = false;
   }
 });
-ipcMain.handle('save:delete', () => {
-  for (let i = 0; i <= BACKUP_COUNT; i++) fs.rmSync(savePath(i), { force: true });
+ipcMain.handle('save:delete', (_e, slot) => {
+  slot = validSlot(slot);
+  for (let i = 0; i <= BACKUP_COUNT; i++) fs.rmSync(savePath(slot, i), { force: true });
   return true;
 });
+ipcMain.handle('save:list', () => listSlots());
+
+// ---------------------------------------------------------------- save files the player picks
+const FILE_FILTERS = [{ name: 'ByteTime save', extensions: ['bytetime'] }, { name: 'All files', extensions: ['*'] }];
+
+ipcMain.handle('file:export', async (e, text, suggestedName) => {
+  if (typeof text !== 'string' || text.length > 10_000_000) throw new Error('Invalid save data');
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const name = String(suggestedName || 'ByteTime save').replace(/[^A-Za-z0-9 ._-]/g, '').slice(0, 60) || 'ByteTime save';
+  const res = await dialog.showSaveDialog(win, {
+    title: 'Export save',
+    defaultPath: path.join(app.getPath('documents'), name.endsWith('.bytetime') ? name : name + '.bytetime'),
+    filters: FILE_FILTERS,
+  });
+  if (res.canceled || !res.filePath) return { saved: false };
+  fs.writeFileSync(res.filePath, text, 'utf8');
+  return { saved: true, name: path.basename(res.filePath) };
+});
+
+ipcMain.handle('file:import', async (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const res = await dialog.showOpenDialog(win, { title: 'Import save', properties: ['openFile'], filters: FILE_FILTERS });
+  if (res.canceled || !res.filePaths.length) return { text: null };
+  const file = res.filePaths[0];
+  if (fs.statSync(file).size > 10_000_000) throw new Error('That file is too large to be a ByteTime save.');
+  return { text: fs.readFileSync(file, 'utf8'), name: path.basename(file) };
+});
+
 ipcMain.on('app:quit', () => app.quit());
 
 // ---------------------------------------------------------------- device preferences

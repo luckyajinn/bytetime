@@ -2,10 +2,13 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('bytetimeHost', {
-  readSave: () => ipcRenderer.invoke('save:read'),
-  writeSave: (text) => ipcRenderer.invoke('save:write', text),
-  writeSaveSync: (text) => ipcRenderer.sendSync('save:write-sync', text),
-  deleteSave: () => ipcRenderer.invoke('save:delete'),
+  readSave: (slot) => ipcRenderer.invoke('save:read', slot),
+  writeSave: (slot, text) => ipcRenderer.invoke('save:write', slot, text),
+  writeSaveSync: (slot, text) => ipcRenderer.sendSync('save:write-sync', slot, text),
+  deleteSave: (slot) => ipcRenderer.invoke('save:delete', slot),
+  listSaves: () => ipcRenderer.invoke('save:list'),
+  exportFile: (text, name) => ipcRenderer.invoke('file:export', text, name),
+  importFile: () => ipcRenderer.invoke('file:import'),
   quit: () => ipcRenderer.send('app:quit'),
   readPrefs: () => ipcRenderer.invoke('prefs:read'),
   writePrefs: (text) => ipcRenderer.invoke('prefs:write', text),

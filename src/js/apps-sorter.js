@@ -82,11 +82,11 @@ const sorter = {
         <div class="sorter-chute" aria-hidden="true"></div>
         <div class="sorter-bins" data-k="bins">
           ${BINS.map((c, i) => `
-            <button class="sorter-bin bin-${c}" data-bin="${c}" aria-label="${BIN_INFO[c].label} bin (key ${BIN_INFO[c].hint})">
+            <button class="sorter-bin bin-${c}" data-bin="${c}" aria-label="${BIN_INFO[c].label} ${BIN_INFO[c].shape} bin (key ${BIN_INFO[c].hint})">
               <span class="sorter-bin-mouth"></span>
               <span class="sorter-bin-box">
                 <span class="sorter-bin-icon">${glyph(c)}</span>
-                <span class="sorter-bin-name">${BIN_INFO[c].label}</span>
+                <span class="sorter-bin-name"><span class="bin-color-name">${BIN_INFO[c].label}</span><span class="bin-shape-name">${BIN_INFO[c].shape[0].toUpperCase() + BIN_INFO[c].shape.slice(1)}</span></span>
                 <span class="sorter-bin-count" data-count="${c}">0</span>
               </span>
               <span class="sorter-bin-key"><kbd>${i + 1}</kbd> or <kbd>${BIN_INFO[c].keys[1].replace('Arrow', '')}</kbd></span>

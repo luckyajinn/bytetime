@@ -93,6 +93,40 @@ async function launch() {
   check(prefsFile.display.resolution === '1600x900', 'prefs.json is written next to, not inside, the saves folder');
   await page.screenshot({ path: path.join(SHOTS, '16-electron-1600.png') });
 
+  // Accounts are separate files, and save files go through the native dialogs
+  await page.click('.window[data-app=settings] .tb-close').catch(() => {});
+  const exportPath = path.join(userData, 'exported.bytetime');
+  await app.evaluate(({ dialog }, p) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: p });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] });
+  }, exportPath);
+  await page.dblclick('.desk-icon[data-app=settings]');
+  await page.click('.set-tab[data-tab=account]');
+  await page.click('[data-k=exportfile]');
+  await page.waitForTimeout(500);
+  check(fs.existsSync(exportPath) && fs.readFileSync(exportPath, 'utf8').startsWith('BYTETIME1:'), 'Export to a file writes a .bytetime file through the save dialog');
+  await page.click('.window[data-app=settings] .tb-close');
+  await page.click('#start-button');
+  await page.click('#start-logoff');
+  await page.waitForSelector('#login:not([hidden])');
+  await page.click('#login-add');
+  await page.waitForSelector('.window[data-app=processor]');
+  await page.evaluate(() => window.__bytetime.save());
+  await page.waitForTimeout(300);
+  check(fs.existsSync(path.join(userData, 'saves', 'save-2.json')), 'a second account is saved as save-2.json next to save.json');
+  await page.click('#start-button');
+  await page.click('#start-logoff');
+  await page.waitForSelector('#login:not([hidden])');
+  await page.click('#login-import');
+  await page.waitForFunction(() => document.querySelectorAll('#login-users .login-user').length === 3, null, { timeout: 5000 }).catch(() => {});
+  check(fs.existsSync(path.join(userData, 'saves', 'save-3.json')), 'importing that file at login makes a third account (save-3.json)');
+  const slots = await page.evaluate(() => window.__bytetime.listSlots());
+  const s1 = slots.find((x) => x.slot === 1);
+  const s3 = slots.find((x) => x.slot === 3);
+  check(slots.length === 3 && s3 && s3.totalLifetime > 0 && s3.totalLifetime <= s1.totalLifetime && s3.totalLifetime > s1.totalLifetime * 0.9, 'the imported account matches the exported one (account 1 kept earning since)');
+  await page.click('#login-users .login-user[data-slot="1"]');
+  await page.waitForSelector('.window[data-app=processor]');
+
   // A damaged main save falls back to a backup
   await page.evaluate(() => window.__bytetime.save());
   await app.close();

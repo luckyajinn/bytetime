@@ -8,6 +8,7 @@ export const RESOLUTIONS = ['1024x640', '1280x720', '1280x800', '1366x768', '160
 export const UI_SCALES = [80, 90, 100, 110, 125, 150];
 export const QUALITIES = { low: 'Low', medium: 'Medium', high: 'High' };
 export const UI_FPS = [5, 10, 20, 30];
+export const TEXT_SIZES = [100, 115, 130];
 
 export const isDesktopApp = !!host;
 
@@ -20,6 +21,8 @@ export function defaultPrefs() {
     graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
     sound: { master: 70, effects: 80, muted: false },
     gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true, randomEvents: true },
+    access: { colorVision: 'standard', textSize: 100, highContrast: false, reduceFlashing: false },
+    session: { lastSlot: 1 }, // which account signed in last
   };
 }
 
@@ -51,24 +54,30 @@ export async function loadPrefs() {
 
 let saveTimer = null;
 
-function persist() {
+function writeNow() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const text = JSON.stringify(prefs);
-    try {
-      if (host) host.writePrefs(text);
-      else localStorage.setItem(LS_KEY, text);
-    } catch (err) {
-      console.error('Could not save preferences', err);
-    }
-  }, 150);
+  const text = JSON.stringify(prefs);
+  try {
+    if (host) host.writePrefs(text);
+    else localStorage.setItem(LS_KEY, text);
+  } catch (err) {
+    console.error('Could not save preferences', err);
+  }
+}
+
+// Sliders change prefs many times a second, so most writes wait a moment.
+function persist(now = false) {
+  clearTimeout(saveTimer);
+  if (now) writeNow();
+  else saveTimer = setTimeout(writeNow, 150);
 }
 
 // Change one setting, e.g. setPref('graphics', 'quality', 'low').
 export function setPref(group, key, value) {
   if (prefs[group][key] === value) return;
   prefs[group][key] = value;
-  persist();
+  // The signed-in account must be remembered even if the game closes right away.
+  persist(group === 'session');
   for (const fn of listeners) fn(group, key, value);
 }
 
