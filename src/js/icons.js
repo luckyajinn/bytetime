@@ -150,6 +150,12 @@ export const ICONS = {
      <circle cx="16" cy="9" r="2.6" fill="#fff"/>
      <path d="M8.5 12.5h15M16 12.5v6.5M16 19l-4 6.5M16 19l4 6.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>`
   ),
+  music: svg(
+    `<circle cx="16" cy="16" r="13" fill="#dfe6f2" stroke="#5a6678"/>
+     <circle cx="16" cy="16" r="13" fill="none" stroke="#9fb7e6" stroke-width="3" opacity=".5"/>
+     <circle cx="16" cy="16" r="3.5" fill="#fff" stroke="#5a6678"/>
+     <path d="M19 6v12.5a3 3 0 1 1-2-2.8V8.5l7-2v3.2z" fill="#f08c2a" stroke="#9a4e0c" stroke-width=".8"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>

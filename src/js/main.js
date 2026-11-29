@@ -16,7 +16,9 @@ import { SETTINGS_TABS } from './settings-app.js';
 import { ICONS, installIconDefs } from './icons.js';
 import { formatBytes, formatRate, formatClock, formatDuration, setNumberFormat } from './format.js';
 import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
-import { play, setSoundPack } from './sound.js';
+import { play, setSoundPack, audioBus, updateBus } from './sound.js';
+import { createMusic, TRACKS } from './music.js';
+import { createAmbience, intensityForRate } from './ambience.js';
 
 const host = window.bytetimeHost || null;
 const params = new URLSearchParams(location.search);
@@ -26,6 +28,8 @@ const $ = (sel) => document.querySelector(sel);
 let state = G.newState();
 let wm = null;
 let events = null;
+let musicPlayer = null;
+let ambience = null;
 let tutorial = null;
 let lastSaveAt = Date.now();
 let loggedIn = false;
@@ -75,6 +79,8 @@ const ctx = {
     exportToFile,
     importIntoAccount,
     deleteAccount,
+    music: () => musicPlayer,
+    defaultTrack,
     replayTour: () => {
       tutorial.restart();
       wm.closeAll();
@@ -118,6 +124,7 @@ function boot(label = 'Starting up') {
 function showLogin() {
   showScreen('login');
   loggedIn = false;
+  stopAudio(); // every way back to the login screen (log off, reinstall, OS Upgrade, import) is quiet
   applyLook();
   $('#login-version').textContent = `Version ${OS_VERSIONS[state.osVersion]}`;
   $('#login-shutdown-icon').innerHTML = ICONS.power;
@@ -258,6 +265,7 @@ async function deleteAccount() {
   if (!ok) return;
   events?.clear();
   tutorial?.hide();
+  stopAudio();
   wm.closeAll();
   loggedIn = false;
   await deleteSave(currentSlot());
@@ -274,6 +282,7 @@ function refreshUser() {
 async function logIn() {
   if (loggedIn) return;
   loggedIn = true;
+  startAudio();
   showScreen('desktop');
   buildDesktopIcons();
   updateTray();
@@ -281,6 +290,12 @@ async function logIn() {
   wm.open(APP_IMPLS.store, ctx);
   if (pendingOsUpgrade) {
     pendingOsUpgrade = false;
+    const t = TRACKS.find((x) => x.os === state.osVersion);
+    if (t) {
+      setPref('music', 'track', t.id);
+      if (musicPlayer && prefs.sound.musicOn) musicPlayer.play(t.id);
+      notify('New track unlocked', `${t.title} is in the Music app.`, 'music');
+    }
     await wm.dialog({
       title: 'Welcome to ByteTime OS ' + OS_VERSIONS[state.osVersion],
       icon: 'info',
@@ -584,6 +599,7 @@ async function reinstall() {
   closeStartMenu();
   events?.clear();
   tutorial?.hide();
+  stopAudio();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -612,6 +628,7 @@ async function osUpgrade() {
   closeStartMenu();
   events?.clear();
   tutorial?.hide();
+  stopAudio();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -672,6 +689,10 @@ function syncFullscreen(on) {
 }
 
 onPrefsChange((group, key, value) => {
+  if (group === 'sound' || group === '*') {
+    updateBus();
+    if (loggedIn && (key === 'musicOn' || key === 'ambienceOn' || group === '*')) startAudio();
+  }
   if (group === 'sound' && key === 'muted' && value) G.recordEvent(state, 'mute');
   if (group === 'graphics' && key === 'quality' && value === 'low') G.recordEvent(state, 'lowQuality');
   if (group === 'display') applyDisplay();
@@ -689,6 +710,7 @@ onPrefsChange((group, key, value) => {
 // ---------------------------------------------------------------- log off and shut down
 async function logOff() {
   closeStartMenu();
+  stopAudio();
   events?.clear();
   tutorial?.hide();
   await save();
@@ -698,6 +720,7 @@ async function logOff() {
 
 async function shutDown() {
   closeStartMenu();
+  stopAudio();
   G.recordEvent(state, 'shutdown');
   if (loggedIn) await save();
   shuttingDown = true;
@@ -713,6 +736,7 @@ async function shutDown() {
 let lastTick = performance.now();
 let lastUnlockCheck = 0;
 let lastUi = 0;
+let lastAmbience = 0;
 
 function refresh() {
   wm.update(ctx);
@@ -734,6 +758,10 @@ function loop() {
     refresh();
     updateRecycleIcon();
     checkScreensaver();
+    if (ambience && now - lastAmbience > 3000) {
+      lastAmbience = now;
+      ambience.setIntensity(intensityForRate(G.totalRate(state)));
+    }
     tutorial.update(!$('#desktop').hidden);
     if (state.eventTimer <= 0) {
       state.eventTimer = G.nextEventGap();
@@ -758,6 +786,54 @@ function applyLook() {
   setSoundPack(soundPackFor(state));
   document.body.classList.toggle('big-icons', toggleOn(state, 'bigIcons'));
   updateClock();
+}
+
+// ---------------------------------------------------------------- music and ambience
+// Audio starts after the player signs in (a click), as browsers require a user gesture.
+function unlockedTracks() {
+  return TRACKS.filter((t) => t.os <= state.osVersion).map((t) => t.id);
+}
+
+function defaultTrack() {
+  const own = TRACKS.find((t) => t.os === state.osVersion);
+  return (own || TRACKS[0])?.id;
+}
+
+function ensureAudio() {
+  if (musicPlayer || ambience) return;
+  const bus = audioBus();
+  if (!bus) return;
+  try {
+    musicPlayer = createMusic(bus.ctx, bus.music);
+  } catch (err) {
+    console.error('Music unavailable', err);
+    musicPlayer = null;
+  }
+  ambience = createAmbience(bus.ctx, bus.ambience);
+}
+
+function startAudio() {
+  ensureAudio();
+  updateBus();
+  if (musicPlayer) {
+    musicPlayer.setPlaylist(unlockedTracks());
+    musicPlayer.setShuffle(!!prefs.music.shuffle);
+    musicPlayer.setRepeat(prefs.music.repeat || 'all');
+    const st = musicPlayer.state();
+    const wanted = unlockedTracks().includes(prefs.music.track) ? prefs.music.track : defaultTrack();
+    if (prefs.sound.musicOn && !st.playing && wanted) musicPlayer.play(wanted);
+    if (!prefs.sound.musicOn && st.playing) musicPlayer.stop();
+  }
+  if (ambience) {
+    ambience.setIntensity(intensityForRate(G.totalRate(state)));
+    if (prefs.sound.ambienceOn) ambience.start();
+    else ambience.stop();
+  }
+}
+
+function stopAudio() {
+  musicPlayer?.stop();
+  ambience?.stop();
 }
 
 // ---------------------------------------------------------------- screensaver
@@ -960,6 +1036,8 @@ async function start() {
       save: () => save(),
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),
+      music: () => musicPlayer,
+      ambience: () => ambience,
       prefs,
       listSlots,
       currentSlot,

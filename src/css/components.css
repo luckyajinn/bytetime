@@ -176,3 +176,29 @@
 .login-link { border: 0; background: none; color: #fff; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 2px 4px; }
 .login-link:hover { color: #ffe2a8; }
 .login-link[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ Music app */
+.app-music { display: flex; flex-direction: column; background: var(--face); padding: 8px; gap: 6px; }
+.mu-screen { display: flex; gap: 10px; align-items: stretch; padding: 8px 10px; border-radius: 4px;
+  background: linear-gradient(180deg, #152018, #0b120d); border: 1px solid #000; box-shadow: inset 0 0 0 1px #2b3a2e; color: #8ef59b; }
+.mu-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.mu-title { font-size: 15px; font-weight: 700; color: #b8ffc1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-sub { font-size: 11px; color: #6fcf7c; }
+.mu-time { font-family: monospace; font-size: 13px; margin-top: 3px; color: #ffd23a; }
+.mu-vis { width: 160px; height: 56px; border: 1px solid #1f2d22; background: #0b1a0d; }
+.mu-seek { height: 6px; border: 1px solid #7f9db9; background: #fff; }
+.mu-seek-fill { height: 100%; width: 0; background: linear-gradient(90deg, #4d8df0, #1f5fd0); }
+.mu-controls { display: flex; align-items: center; gap: 4px; }
+.mu-btn { min-width: 34px; padding: 0 6px; font-size: 13px; }
+.mu-play { min-width: 44px; font-weight: 700; }
+.mu-toggle.on { box-shadow: inset 0 0 0 2px #8cb4f2; font-weight: 700; }
+.mu-volume { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+.mu-volume input[type=range] { width: 140px; }
+.mu-autoplay { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.mu-list { flex: 1; overflow: auto; margin: 0; }
+.mu-track { display: grid; grid-template-columns: 26px 1fr 70px 40px; gap: 6px; align-items: center; padding: 5px 8px; cursor: pointer; }
+.mu-track.locked { cursor: default; color: var(--muted); }
+.mu-track.now { background: #dfe9fb; font-weight: 700; }
+.mu-num { color: var(--muted); text-align: right; }
+.mu-ver { font-size: 11px; color: var(--muted); }
+.mu-len { font-family: monospace; font-size: 11px; color: var(--muted); text-align: right; }

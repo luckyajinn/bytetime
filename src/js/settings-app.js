@@ -29,6 +29,10 @@ export const SETTINGS_TABS = [
   { id: 'sound', label: 'Sound', icon: 'sound', fields: [
     { group: 'sound', key: 'master', label: 'Master volume', type: 'range' },
     { group: 'sound', key: 'effects', label: 'Effects volume', type: 'range' },
+    { group: 'sound', key: 'music', label: 'Music volume', type: 'range' },
+    { group: 'sound', key: 'ambience', label: 'PC ambience volume', type: 'range', hint: 'Fan hum and drive clicks. They get busier as your output grows.' },
+    { group: 'sound', key: 'musicOn', label: 'Play music', type: 'check' },
+    { group: 'sound', key: 'ambienceOn', label: 'Play PC ambience', type: 'check' },
     { group: 'sound', key: 'muted', label: 'Mute all sound', type: 'check' },
     { type: 'button', key: 'testSound', label: 'Play test sound' },
   ] },

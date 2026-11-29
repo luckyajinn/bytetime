@@ -50,6 +50,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/stats.test.js` covers the Performance Monitor, with full and empty saves.
 - `tests/sorter.test.js`, `tests/tutorial.test.js`, `tests/gamepad.test.js` (a fake gamepad)
   and `tests/deck.test.js` cover batch 6.
+- `tests/music.test.js` renders every track offline (levels, no clicks, each track its own
+  piece) and checks the player; `tests/batch8.test.js` covers the Music app and ambience.
 - `tests/accounts.test.js` covers accounts and save files; `tests/a11y.test.js` covers the
   accessibility options.
 - `tests/steam.test.js` checks the Steam module with a fake Steam library.
@@ -93,6 +95,15 @@ the game save.
 7. Packet Sorter (unlocks at 4 MB): a 30 second mini-game. Sort packets from a conveyor belt
    into the red, green or blue bin with the mouse, 1 2 3, or the arrow keys. Each point is
    worth about 6 seconds of output. 4 minute cooldown.
+
+## Music and ambience
+
+- 10 original tracks, one per OS version, all generated in code with Web Audio (no audio
+  files). Each version reached unlocks its track. The Music app has play, pause, stop,
+  previous and next, shuffle, repeat, a visualizer, a track list and its own volume. Music
+  keeps playing when the app is closed and stops on the login screen.
+- PC ambience: a fan hum and hard drive clicks that get busier as your output grows.
+- Settings, Sound: music and ambience volumes, and switches for each.
 
 ## New players
 
@@ -177,6 +188,9 @@ src/js/events.js        Random events: Lucky Packet and pop-up offers
 src/js/apps-sorter.js   Packet Sorter mini-game
 src/js/tutorial.js      The skippable tour
 src/js/gamepad.js       Controller support (loaded as its own module)
+src/js/music.js         Music engine and the 10 tracks
+src/js/ambience.js      Fan hum and drive clicks
+src/js/apps-music.js    Music app
 src/js/apps-stats.js    Performance Monitor
 src/css/stats.css       Performance Monitor styles
 src/css/components.css  Login, start menu columns, tray volume, balloons, tooltips, Setup window

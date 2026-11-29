@@ -21,5 +21,6 @@ assets were taken from any real operating system or other game.
 
 ## Audio
 
-All sound effects are synthesized at play time with the Web Audio API (src/js/sound.js).
-There are no audio files.
+All sound effects, the 10 music tracks and the PC ambience are original and synthesized at
+play time with the Web Audio API (src/js/sound.js, music.js, ambience.js). There are no
+audio files.

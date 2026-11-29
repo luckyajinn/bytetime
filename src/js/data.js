@@ -182,6 +182,7 @@ export const APPS = [
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
   { id: 'achievements', name: 'Achievements', unlock: { achievements: 1 }, hint: 'Earn your first achievement' },
   { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
+  { id: 'music', name: 'Music', unlock: null, hint: '' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
 ];
 

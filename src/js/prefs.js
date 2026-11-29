@@ -19,7 +19,8 @@ export function defaultPrefs() {
   return {
     display: { resolution: '1280x800', mode: ON_DECK ? 'fullscreen' : 'windowed', uiScale: ON_DECK ? 125 : 100 },
     graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
-    sound: { master: 70, effects: 80, muted: false },
+    sound: { master: 70, effects: 80, music: 50, ambience: 35, muted: false, musicOn: true, ambienceOn: true },
+    music: { track: null, shuffle: false, repeat: 'all' }, // what the Music app plays
     gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true, randomEvents: true },
     access: { colorVision: 'standard', textSize: 100, reduceFlashing: false },
     session: { lastSlot: 1 }, // which account signed in last

@@ -2,6 +2,7 @@
 import { prefs } from './prefs.js';
 
 let ctx = null;
+let bus = null;
 
 function audio() {
   if (!ctx) {
@@ -11,6 +12,34 @@ function audio() {
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
+}
+
+// Three channels, each with its own volume, into one master: effects, music, ambience.
+// Effects keep their own per-sound volume (below); music and ambience use the bus gains.
+export function audioBus() {
+  const ac = audio();
+  if (!ac) return null;
+  if (!bus) {
+    const master = ac.createGain();
+    master.connect(ac.destination);
+    const music = ac.createGain();
+    const ambience = ac.createGain();
+    music.connect(master);
+    ambience.connect(master);
+    bus = { ctx: ac, master, music, ambience };
+    updateBus();
+  }
+  return bus;
+}
+
+// Call when sound prefs change. Ramps avoid clicks.
+export function updateBus() {
+  if (!bus) return;
+  const t = bus.ctx.currentTime;
+  const on = prefs.sound.muted ? 0 : prefs.sound.master / 100;
+  bus.master.gain.setTargetAtTime(on, t, 0.05);
+  bus.music.gain.setTargetAtTime((prefs.sound.music ?? 60) / 100, t, 0.05);
+  bus.ambience.gain.setTargetAtTime((prefs.sound.ambience ?? 40) / 100, t, 0.05);
 }
 
 function volume() {

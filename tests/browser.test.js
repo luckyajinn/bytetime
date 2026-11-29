@@ -27,7 +27,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   await page.waitForSelector('#desktop:not([hidden])');
   check(await page.isVisible('.window[data-app=processor]'), 'Byte Processor window opens on login');
   check(await page.isVisible('.window[data-app=store]'), 'Program Store window opens on login');
-  check((await page.locator('.desk-icon').count()) === 3, 'desktop starts with 3 icons (Processor, Store, Settings)');
+  check((await page.locator('.desk-icon').count()) === 4, 'desktop starts with 4 icons (Processor, Store, Music, Settings)');
 
   // Core loop: click to earn bytes
   for (let i = 0; i < 15; i++) await page.click('[data-k=process]');
@@ -114,7 +114,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   // Start menu
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
-  check((await page.locator('.start-item:not(.locked)').count()) === 8, 'start menu lists the 8 unlocked apps');
+  check((await page.locator('.start-item:not(.locked)').count()) === 9, 'start menu lists the 9 unlocked apps');
   check((await page.locator('.start-item.locked').count()) === 4, 'start menu shows 4 locked apps with hints');
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
@@ -154,7 +154,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check(away.includes('While you were away') && away.includes('1h 0m'), 'offline dialog reports 1 hour away');
   await page.screenshot({ path: path.join(SHOTS, '06-offline.png') });
   await page.click('.dialog .btn.default');
-  check((await page.locator('.desk-icon').count()) === 8, 'all 8 unlocked desktop icons come back after reload');
+  check((await page.locator('.desk-icon').count()) === 9, 'all 9 unlocked desktop icons come back after reload');
 
   // Import the earlier export
   await page.click('#start-button');
