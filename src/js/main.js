@@ -5,6 +5,7 @@ import { applyTheme, allThemeDefs } from './theme.js';
 import { wallpaperFor, schemeFor, orbFor, avatarFor, soundPackFor, toggleOn } from './cosmetics.js';
 import { runSetup } from './setup.js';
 import { installTooltips, openContextMenu, closeContextMenu } from './ui-extras.js';
+import { createEvents } from './events.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind } from './save.js';
 import { WindowManager } from './wm.js';
@@ -22,6 +23,7 @@ const $ = (sel) => document.querySelector(sel);
 
 let state = G.newState();
 let wm = null;
+let events = null;
 let lastSaveAt = Date.now();
 let loggedIn = false;
 let shuttingDown = false;
@@ -425,6 +427,7 @@ async function reinstall() {
     if (!ok) return;
   }
   closeStartMenu();
+  events?.clear();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -451,6 +454,7 @@ async function osUpgrade() {
   });
   if (!ok) return;
   closeStartMenu();
+  events?.clear();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -523,6 +527,7 @@ onPrefsChange((group, key, value) => {
 // ---------------------------------------------------------------- log off and shut down
 async function logOff() {
   closeStartMenu();
+  events?.clear();
   await save();
   wm.closeAll();
   showLogin();
@@ -566,6 +571,10 @@ function loop() {
     refresh();
     updateRecycleIcon();
     checkScreensaver();
+    if (state.eventTimer <= 0) {
+      state.eventTimer = G.nextEventGap();
+      if (prefs.gameplay.randomEvents && !saver && !document.hidden && !document.querySelector('.modal-overlay')) events.spawn();
+    }
     if (new Date().getHours() < 4) G.recordEvent(state, 'nightOwl');
   }
   if (loggedIn && Date.now() - lastSaveAt > state.settings.autosaveSec * 1000) save();
@@ -718,6 +727,23 @@ function wire() {
   });
 
   wm = new WindowManager($('#windows'), $('#task-list'));
+  events = createEvents({
+    getState: () => state,
+    wm,
+    desktop: $('#desktop'),
+    debug: DEBUG,
+    notify: (title, text) => notify(title, text, null),
+    onClaim: (r, e) => {
+      refresh();
+      const pop = document.createElement('div');
+      pop.className = 'event-pop';
+      pop.textContent = r.kind === 'burst' ? '+' + formatBytes(r.gain) : r.kind === 'surge' ? `Output x${r.mult}!` : `Clicks x${r.mult}!`;
+      pop.style.left = (e?.clientX ?? window.innerWidth / 2) + 'px';
+      pop.style.top = (e?.clientY ?? window.innerHeight / 2) + 'px';
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), 1200);
+    },
+  });
   setInterval(loop, 50);
   setInterval(updateClock, 1000);
   updateClock();
@@ -750,6 +776,7 @@ async function start() {
       },
       save: () => save(),
       applyTheme: (v) => applyTheme(v),
+      spawnEvent: (kind) => events.spawn(kind),
       prefs,
       isDesktopApp,
       storageKind,

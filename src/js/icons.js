@@ -123,6 +123,20 @@ export const ICONS = {
      <rect x="10" y="22" width="12" height="5" rx="1" fill="#6b4a12" stroke="#3d2a08"/>
      <path d="M13 8l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3" fill="#fff6d0" opacity=".8"/>`
   ),
+  perfmon: svg(
+    `${grad('pm', '#2b3342', '#141922')}
+     <rect x="3" y="4" width="26" height="20" rx="2" fill="url(#pm)" stroke="#0b0e13"/>
+     <path d="M3 10h26M3 16h26M10 4v20M17 4v20M24 4v20" stroke="#1f6b2c" stroke-width=".6"/>
+     <path d="M5 20l4-3 4 1 4-6 4 2 4-7 3 1" fill="none" stroke="#ffcf3a" stroke-width="1.8" stroke-linejoin="round"/>
+     <rect x="12" y="25" width="8" height="2" fill="#7d8796"/><rect x="9" y="27" width="14" height="2" rx="1" fill="#a7b0bd"/>`
+  ),
+  packet: svg(
+    `${grad('pk', '#fff6b0', '#f0b400')}
+     <circle cx="16" cy="16" r="13" fill="#ffe680" opacity=".35"/>
+     <rect x="7" y="9" width="18" height="14" rx="3" fill="url(#pk)" stroke="#8a6200"/>
+     <path d="M7.5 10l8.5 7 8.5-7" fill="none" stroke="#8a6200" stroke-width="1.4"/>
+     <text x="16" y="21.5" font-size="6" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#5a3d00">01</text>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>

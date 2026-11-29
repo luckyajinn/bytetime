@@ -928,6 +928,54 @@
     "iconLocked": "achievements/ach_70_locked.jpg"
   },
   {
+    "apiName": "EVENTS_PACKET_1",
+    "displayName": "Special Delivery",
+    "description": "Catch your first Lucky Packet.",
+    "hidden": false,
+    "icon": "achievements/events_packet_1.jpg",
+    "iconLocked": "achievements/events_packet_1_locked.jpg"
+  },
+  {
+    "apiName": "EVENTS_PACKET_25",
+    "displayName": "Packet Collector",
+    "description": "Catch 25 Lucky Packets.",
+    "hidden": false,
+    "icon": "achievements/events_packet_25.jpg",
+    "iconLocked": "achievements/events_packet_25_locked.jpg"
+  },
+  {
+    "apiName": "EVENTS_PACKET_100",
+    "displayName": "Postmaster General",
+    "description": "Catch 100 Lucky Packets.",
+    "hidden": false,
+    "icon": "achievements/events_packet_100.jpg",
+    "iconLocked": "achievements/events_packet_100_locked.jpg"
+  },
+  {
+    "apiName": "EVENTS_POPUP_1",
+    "displayName": "I Clicked the Ad",
+    "description": "Claim a prize from a pop-up offer.",
+    "hidden": false,
+    "icon": "achievements/events_popup_1.jpg",
+    "iconLocked": "achievements/events_popup_1_locked.jpg"
+  },
+  {
+    "apiName": "EVENTS_POPUP_25",
+    "displayName": "Prize Winner, Again",
+    "description": "Claim 25 pop-up prizes.",
+    "hidden": false,
+    "icon": "achievements/events_popup_25.jpg",
+    "iconLocked": "achievements/events_popup_25_locked.jpg"
+  },
+  {
+    "apiName": "EVENTS_BYTES_1GB",
+    "displayName": "Windfall",
+    "description": "Earn 1 GB in total from random events.",
+    "hidden": false,
+    "icon": "achievements/events_bytes_1gb.jpg",
+    "iconLocked": "achievements/events_bytes_1gb_locked.jpg"
+  },
+  {
     "apiName": "SECRET_RENAME",
     "displayName": "Hello, My Name Is",
     "description": "Change your user name in Settings.",

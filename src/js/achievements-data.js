@@ -633,6 +633,37 @@ export const ACHIEVEMENTS = [
       'Seventy achievements? That is basically all of them. Leave some for the rest of us.',
       'I have sixty. Fifty-nine if you do not count the one I made up, which I do.',
     ]),
+  // ------------------------------------------------------------ random events
+  ach('events_packet_1', 'apps', "Special Delivery", "Catch your first Lucky Packet.", { packets: 1 },
+    DOT, "a shiny thing flew past", [
+      "Something small and glowing floated across your window just now. Biscuit chased it along the wall.",
+      "I think you caught it. Biscuit is very jealous.",
+    ]),
+  ach('events_packet_25', 'apps', "Packet Collector", "Catch 25 Lucky Packets.", { packets: 25 },
+    GUS, "Re: Stray packets", [
+      "Lucky Packets are not supposed to leave the network. Yours keep ending up on your desktop.",
+      "I have stopped asking. Keep catching them. Gus.",
+    ]),
+  ach('events_packet_100', 'apps', "Postmaster General", "Catch 100 Lucky Packets.", { packets: 100 },
+    SUP, "Your packet record", [
+      "Our records show you have caught 100 Lucky Packets. That is more than our whole support team combined.",
+      "We would like to offer you a job, but we cannot afford you.",
+    ]),
+  ach('events_popup_1', 'apps', "I Clicked the Ad", "Claim a prize from a pop-up offer.", { popups: 1 },
+    PIP, "about those pop-ups", [
+      "Yes, the pop-ups are from us. We know they look a little suspicious. The prizes are real though!",
+      "Please do not tell anyone in the office I wrote the copy for the RAM one.",
+    ]),
+  ach('events_popup_25', 'apps', "Prize Winner, Again", "Claim 25 pop-up prizes.", { popups: 25 },
+    REX, "I win prizes too", [
+      "You keep winning those pop-up prizes? I have won 26. Twenty-seven, if you count the one that was just an ad.",
+      "Do not tell Dot.",
+    ]),
+  ach('events_bytes_1gb', 'apps', "Windfall", "Earn 1 GB in total from random events.", { eventBytes: GB },
+    SUP, "A gigabyte of luck", [
+      "You have now earned a full gigabyte from packets and prizes. We checked twice. It is all luck.",
+      "Please keep a little of it for the rest of the street.",
+    ]),
 
   // ------------------------------------------------------------ Secret
   ach('secret_rename', 'secret', 'Hello, My Name Is', 'Change your user name in Settings.', { event: 'rename' },

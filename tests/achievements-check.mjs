@@ -5,7 +5,7 @@ import { PROGRAMS } from '../src/js/data.js';
 const COND_KEYS = new Set([
   'totalLifetime', 'lifetime', 'rate', 'clicks', 'clickBytes', 'owned', 'ownedAll', 'ownedTotal',
   'upgrades', 'reinstalls', 'firmwareTotal', 'osVersion', 'junkDeleted', 'defragRuns', 'bestDefrag',
-  'playTime', 'mailRead', 'achievements', 'event',
+  'playTime', 'mailRead', 'achievements', 'event', 'packets', 'popups', 'eventBytes',
 ]);
 const EVENTS = new Set([
   'rename', 'mute', 'lowQuality', 'fullBin', 'nightOwl', 'speedReinstall', 'noClickInstall',

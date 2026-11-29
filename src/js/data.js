@@ -126,6 +126,24 @@ export const DEFRAG = {
   maxBoost: 2.5,
 };
 
+// Random events: a Lucky Packet floating across the desktop, or a pop-up offer window.
+export const EVENTS = {
+  unlockLifetime: 4 * KB, // events start after this much data in the first install
+  minGapSec: 150,
+  maxGapSec: 420,
+  packetSec: 13, // how long a packet stays on screen
+  popupSec: 45, // pop-up windows close themselves after this
+  popupChance: 0.3,
+  rewards: [
+    { kind: 'burst', weight: 50 }, // instant Bytes
+    { kind: 'surge', weight: 32, mult: 7, seconds: 60 }, // program output boost
+    { kind: 'frenzy', weight: 18, mult: 50, seconds: 15 }, // click power boost
+  ],
+  burstBankShare: 0.15, // at most 15% of current Bytes...
+  burstRateSec: 900, // ...and at most 15 minutes of output
+  burstMinClicks: 30, // but never less than 30 clicks worth
+};
+
 // Recycle Bin junk
 export const JUNK = {
   minGapSec: 45,
@@ -152,6 +170,7 @@ export const APPS = [
   { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
   { id: 'achievements', name: 'Achievements', unlock: { achievements: 1 }, hint: 'Earn your first achievement' },
+  { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
 ];
 

@@ -127,3 +127,23 @@
 .setup-window.window { box-shadow: 3px 3px 8px rgba(0, 0, 0, .4), inset 0 0 0 1px color-mix(in srgb, var(--title-c) 70%, black); }
 /* The vertical volume slider gets a sideways thumb. */
 .volume-pop input[type=range]::-webkit-slider-thumb { transform: rotate(90deg); }
+
+/* ------------------------------------------------------------------ random events */
+.lucky-packet { position: absolute; left: 0; top: 0; z-index: 7000; width: 56px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 80, .9)); animation: packet-pulse 1.2s ease-in-out infinite; }
+.lucky-packet svg { width: 100%; height: 100%; }
+.lucky-packet:hover { filter: drop-shadow(0 0 12px #fff3b0) brightness(1.1); }
+.lucky-packet.popped { animation: packet-pop .35s ease-out forwards; }
+@keyframes packet-pulse { 50% { filter: drop-shadow(0 0 14px rgba(255, 230, 120, 1)); } }
+@keyframes packet-pop { to { opacity: 0; scale: 1.8; } }
+.event-pop { position: fixed; z-index: 9700; pointer-events: none; transform: translate(-50%, -50%); font-weight: 700; font-size: 16px; color: #fff;
+  text-shadow: 1px 1px 0 #000, 0 0 6px #b07a00; animation: event-pop 1.2s ease-out forwards; white-space: nowrap; }
+@keyframes event-pop { to { transform: translate(-50%, -140%); opacity: 0; } }
+.app-popup { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; text-align: center;
+  background: repeating-linear-gradient(45deg, #fff8c6 0 14px, #fff2a0 14px 28px); }
+.popup-flash { font-size: 17px; font-weight: 700; color: #c8102e; text-shadow: 1px 1px 0 #fff; animation: popup-blink 1s steps(2) infinite; }
+@keyframes popup-blink { 50% { color: #1f4aa8; } }
+.popup-text { font-size: 12px; color: #333; }
+.popup-buttons { display: flex; gap: 8px; margin-top: 2px; }
+.popup-claim { font-weight: 700; }
+.popup-small { font-size: 10px; color: #7a6a20; }

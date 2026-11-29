@@ -1,11 +1,13 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS,
 } from './data.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
+export const HISTORY_MAX = 1440; // one sample per minute of play, 24 hours
+export const INSTALL_LOG_MAX = 300;
 
 // OS Upgrade (second prestige layer)
 export const MAX_OS_VERSION = 9;
@@ -23,6 +25,7 @@ function freshInstall() {
     recycle: [],
     junkTimer: 30,
     defrag: { boost: 1, boostLeft: 0, cooldownLeft: 0 },
+    buffs: [], // timed boosts from random events: { kind: 'rate' | 'click', mult, left, total }
     installStart: 0, // playTime when this install began
   };
 }
@@ -45,7 +48,14 @@ export function newState() {
     achievements: [], // { id, at }
     events: [], // one-off things the player did, for secret achievements
     cosmetics: defaultCosmetics(),
-    stats: { junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0 },
+    stats: {
+      junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0,
+      bestRate: 0, fastestReinstall: 0, packets: 0, popups: 0, biggestEvent: 0, eventBytes: 0,
+    },
+    // For the Performance Monitor: one sample per minute of play, and one entry per install.
+    history: [], // { t: Date.now(), p: playTime, r: Bytes/s, l: totalLifetime }
+    installLog: [], // { kind: 'reinstall' | 'os', os, lifetime, seconds, firmware, at }
+    eventTimer: 200,
     settings: { autosaveSec: 10, userName: 'User' },
     startedAt: Date.now(),
     lastSaved: Date.now(),
@@ -66,12 +76,12 @@ export function migrate(raw) {
   s.defrag = { ...base.defrag, ...(raw.defrag || {}) };
   s.fw = raw.fw && typeof raw.fw === 'object' ? { ...raw.fw } : {};
   s.cosmetics = normalizeCosmetics(raw.cosmetics);
-  for (const key of ['upgrades', 'seenUpgrades', 'apps', 'mail', 'recycle', 'achievements', 'events']) {
+  for (const key of ['upgrades', 'seenUpgrades', 'apps', 'mail', 'recycle', 'achievements', 'events', 'buffs', 'history', 'installLog']) {
     if (!Array.isArray(s[key])) s[key] = base[key];
   }
   for (const id of base.apps) if (!s.apps.includes(id)) s.apps.push(id);
   for (const key of ['bytes', 'lifetime', 'totalLifetime', 'clicks', 'clicksInstall', 'playTime',
-    'firmware', 'firmwareTotal', 'reinstalls', 'junkTimer', 'osUpgrades', 'installStart']) {
+    'firmware', 'firmwareTotal', 'reinstalls', 'junkTimer', 'osUpgrades', 'installStart', 'eventTimer']) {
     if (!Number.isFinite(s[key]) || s[key] < 0) s[key] = 0;
   }
   if (!Number.isInteger(s.osVersion) || s.osVersion < 0) s.osVersion = 0;
@@ -132,6 +142,7 @@ export function reinstall(state) {
   state.stats.bestLifetime = Math.max(state.stats.bestLifetime, state.lifetime);
   if (state.playTime - state.installStart < 15 * 60) recordEvent(state, 'speedReinstall');
   if (state.clicksInstall === 0) recordEvent(state, 'noClickInstall');
+  logInstall(state, 'reinstall', gain);
   Object.assign(state, freshInstall());
   state.installStart = state.playTime;
   const qb = fwLevel(state, 'quick_boot');
@@ -140,6 +151,15 @@ export function reinstall(state) {
     state.programs.screensaver = 5 * qb;
   }
   return gain;
+}
+
+function logInstall(state, kind, firmware) {
+  const seconds = Math.max(0, state.playTime - state.installStart);
+  state.installLog.push({ kind, os: state.osVersion, lifetime: state.lifetime, seconds: Math.round(seconds), firmware, at: Date.now() });
+  if (state.installLog.length > INSTALL_LOG_MAX) state.installLog.splice(0, state.installLog.length - INSTALL_LOG_MAX);
+  if (kind === 'reinstall' && (!state.stats.fastestReinstall || seconds < state.stats.fastestReinstall)) {
+    state.stats.fastestReinstall = Math.round(seconds);
+  }
 }
 
 // ---------------------------------------------------------------- OS Upgrade
@@ -158,6 +178,7 @@ export function canOsUpgrade(state) {
 // achievements and all-time stats stay.
 export function osUpgrade(state) {
   if (!canOsUpgrade(state)) return false;
+  logInstall(state, 'os', 0);
   state.osVersion++;
   state.osUpgrades++;
   state.firmware = 0;
@@ -248,8 +269,15 @@ export function defragBoost(state) {
   return state.defrag.boostLeft > 0 ? state.defrag.boost : 1;
 }
 
+// Product of active event boosts of one kind ('rate' or 'click').
+export function buffMultiplier(state, kind) {
+  let m = 1;
+  for (const b of state.buffs) if (b.kind === kind && b.left > 0) m *= b.mult;
+  return m;
+}
+
 export function programMultiplier(state, id) {
-  let m = permanentMultiplier(state) * defragBoost(state);
+  let m = permanentMultiplier(state) * defragBoost(state) * buffMultiplier(state, 'rate');
   for (const e of boughtEffects(state)) {
     if (e.type === 'program' && e.target === id) m *= e.mult;
     if (e.type === 'global') m *= e.mult;
@@ -267,7 +295,7 @@ export function totalRate(state) {
 }
 
 export function clickPower(state) {
-  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state);
+  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state) * buffMultiplier(state, 'click');
   let share = 0;
   for (const e of boughtEffects(state)) {
     if (e.type === 'click') power *= e.mult;
@@ -339,6 +367,9 @@ export function conditionMet(state, cond) {
   if (cond.mailRead !== undefined && mailReadCount(state) < cond.mailRead) return false;
   if (cond.achievements !== undefined && state.achievements.length < cond.achievements) return false;
   if (cond.event !== undefined && !state.events.includes(cond.event)) return false;
+  if (cond.packets !== undefined && state.stats.packets < cond.packets) return false;
+  if (cond.popups !== undefined && state.stats.popups < cond.popups) return false;
+  if (cond.eventBytes !== undefined && state.stats.eventBytes < cond.eventBytes) return false;
   return true;
 }
 
@@ -445,11 +476,72 @@ function stepTimers(state, dtSec) {
   }
 }
 
+// ---------------------------------------------------------------- random events
+export function eventsUnlocked(state) {
+  return state.totalLifetime >= EVENTS.unlockLifetime;
+}
+
+export function nextEventGap(rng = Math.random) {
+  return EVENTS.minGapSec + rng() * (EVENTS.maxGapSec - EVENTS.minGapSec);
+}
+
+export function rollEventReward(rng = Math.random) {
+  const total = EVENTS.rewards.reduce((a, r) => a + r.weight, 0);
+  let x = rng() * total;
+  for (const r of EVENTS.rewards) {
+    x -= r.weight;
+    if (x < 0) return r;
+  }
+  return EVENTS.rewards[0];
+}
+
+// Applies a reward. source is 'packet' or 'popup'. Returns what happened, for the UI.
+export function claimEvent(state, source, reward = rollEventReward()) {
+  if (source === 'packet') state.stats.packets++;
+  if (source === 'popup') state.stats.popups++;
+  if (reward.kind === 'burst') {
+    const rateCap = totalRate(state) * EVENTS.burstRateSec;
+    const bankCap = state.bytes * EVENTS.burstBankShare;
+    const gain = Math.max(Math.min(rateCap, bankCap), clickPower(state) * EVENTS.burstMinClicks);
+    earn(state, gain);
+    state.stats.eventBytes += gain;
+    state.stats.biggestEvent = Math.max(state.stats.biggestEvent, gain);
+    return { kind: 'burst', gain };
+  }
+  const kind = reward.kind === 'surge' ? 'rate' : 'click';
+  const existing = state.buffs.find((b) => b.kind === kind && b.mult === reward.mult);
+  if (existing) {
+    existing.left = Math.max(existing.left, reward.seconds);
+    existing.total = reward.seconds;
+  } else {
+    state.buffs.push({ kind, mult: reward.mult, left: reward.seconds, total: reward.seconds });
+  }
+  return { kind: reward.kind, mult: reward.mult, seconds: reward.seconds };
+}
+
+function stepBuffs(state, dtSec) {
+  for (const b of state.buffs) b.left -= dtSec;
+  if (state.buffs.some((b) => b.left <= 0)) state.buffs = state.buffs.filter((b) => b.left > 0);
+}
+
+// ---------------------------------------------------------------- history
+function recordHistory(state) {
+  const last = state.history[state.history.length - 1];
+  if (last && state.playTime - last.p < 60) return;
+  state.history.push({ t: Date.now(), p: Math.round(state.playTime), r: totalRate(state), l: state.totalLifetime });
+  if (state.history.length > HISTORY_MAX) state.history.splice(0, state.history.length - HISTORY_MAX);
+}
+
 // ---------------------------------------------------------------- time
 export function tick(state, dtSec) {
-  earn(state, totalRate(state) * dtSec);
+  const rate = totalRate(state);
+  earn(state, rate * dtSec);
   state.playTime += dtSec;
+  if (rate > state.stats.bestRate) state.stats.bestRate = rate;
   stepTimers(state, dtSec);
+  stepBuffs(state, dtSec);
+  if (eventsUnlocked(state)) state.eventTimer -= dtSec;
+  recordHistory(state);
 }
 
 export function offlineCap(state) {
@@ -463,9 +555,13 @@ export function applyOffline(state, now = Date.now()) {
   const seconds = Math.min(away, offlineCap(state));
   const d = state.defrag;
   const keepBoost = d.boostLeft;
+  const keepBuffs = state.buffs;
   d.boostLeft = 0;
+  state.buffs = [];
   const gained = totalRate(state) * seconds;
   d.boostLeft = keepBoost;
+  state.buffs = keepBuffs;
+  stepBuffs(state, seconds);
   if (gained > 0) earn(state, gained);
   stepTimers(state, seconds);
   return { away, seconds, gained };

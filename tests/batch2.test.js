@@ -116,7 +116,7 @@ const S = (page, fn) => page.evaluate(fn);
   });
   check(st.fw === 2 && st.n === 1, 'Firmware 2 and 1 reinstall recorded');
   check(st.bytes < 50 && st.progs === 0 && st.ups === 0, 'Bytes, programs and upgrades are reset');
-  check(st.apps === 10 && (await page.locator('.desk-icon').count()) === 10, 'all 10 apps stay unlocked after reinstall');
+  check(st.apps === 11 && (await page.locator('.desk-icon').count()) === 11, 'all 11 apps stay unlocked after reinstall');
   await answerDialogs(page);
   await page.dblclick('.desk-icon[data-app=firmware]');
   await page.click('[data-fw=overclock]');
@@ -200,7 +200,7 @@ const S = (page, fn) => page.evaluate(fn);
   await page.reload();
   await page.waitForSelector('#login:not([hidden])');
   const m = await S(page, () => window.__bytetime.state);
-  check(m.version === 3 && m.clicksInstall === 42 && m.programs.textpad === 3 && m.programs.quantumdrive === 0, 'a v1 save loads and is upgraded to the current version');
+  check(m.version === 4 && m.clicksInstall === 42 && m.programs.textpad === 3 && m.programs.quantumdrive === 0, 'a v1 save loads and is upgraded to the current version');
   check((await page.textContent('.login-user-name')) === 'Old Save', 'user name carries over from the v1 save');
 
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);

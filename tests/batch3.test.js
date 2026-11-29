@@ -223,7 +223,7 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   await page.reload();
   await page.waitForSelector('#login:not([hidden])');
   check((await S(page, () => document.body.dataset.theme)) === THEMES[1].id, 'theme comes back after reload');
-  check((await S(page, () => window.__bytetime.state.version)) === 3, 'save format version 3');
+  check((await S(page, () => window.__bytetime.state.version)) === 4, 'save format version 4');
 
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();

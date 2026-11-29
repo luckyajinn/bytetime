@@ -46,6 +46,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/achievements-check.mjs` validates the achievement list (ids, conditions, text rules).
 - `tests/theme-preview.js` and `tests/cosmetics-preview.js` (`npm run preview`) render the
   themes and cosmetic art to screenshots for review.
+- `tests/batch5.test.js` covers random events, boosts and the Random events setting.
+- `tests/stats.test.js` covers the Performance Monitor, with full and empty saves.
 - `tests/steam.test.js` checks the Steam module with a fake Steam library.
 - `tests/sim.mjs` plays the real game rules with a greedy player and prints timings.
   `node tests/sim.mjs 3 40` runs 40 hours including OS Upgrades.
@@ -78,6 +80,12 @@ the game save.
    Program Store (26 programs in total by Kulfi), and has its own theme, wallpaper
    and logo: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi.
 4. Achievements unlock along the way. Each one sends an email and makes programs 1% faster.
+5. Random events: a Lucky Packet drifts across the desktop now and then, and pop-up offer
+   windows appear. Clicking the packet, or the real claim button in a pop-up, gives bonus
+   Bytes, an output surge (x7 for 60 s) or a click frenzy (x50 for 15 s). They can be
+   turned off in Settings, Gameplay.
+6. Performance Monitor (unlocks at 1 MB): output over time, a chart per install, records
+   and totals, and each program's share of output.
 
 ## Setup and cosmetics
 
@@ -126,6 +134,9 @@ src/js/cosmetics.js     Cosmetics catalog and rules
 src/js/cosmetics-art.js User pictures and extra wallpapers
 src/js/setup.js         The Setup screen after a reinstall, and the cosmetics grid
 src/js/ui-extras.js     Tooltips, the right-click menu
+src/js/events.js        Random events: Lucky Packet and pop-up offers
+src/js/apps-stats.js    Performance Monitor
+src/css/stats.css       Performance Monitor styles
 src/css/components.css  Login, start menu columns, tray volume, balloons, tooltips, Setup window
 src/js/main.js          Boot, login, desktop, start menu, prefs, loop
 ```

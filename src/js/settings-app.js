@@ -38,6 +38,7 @@ export const SETTINGS_TABS = [
     { group: 'gameplay', key: 'notifications', label: 'Tray notifications', type: 'check', hint: 'New mail and new upgrades.' },
     { group: 'gameplay', key: 'confirmReinstall', label: 'Ask before reinstalling', type: 'check' },
     { group: 'gameplay', key: 'offlineReport', label: 'Show "While you were away" report', type: 'check' },
+    { group: 'gameplay', key: 'randomEvents', label: 'Random events', type: 'check', hint: 'Lucky Packets and pop-up offers that give short boosts.' },
     { group: 'game', key: 'autosaveSec', label: 'Autosave every', type: 'select', options: opts([5, 10, 30, 60], (n) => n + ' seconds'), num: true },
   ] },
   { id: 'personalize', label: 'Personalize', icon: 'user', fields: [] },

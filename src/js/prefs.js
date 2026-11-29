@@ -16,7 +16,7 @@ export function defaultPrefs() {
     display: { resolution: '1280x800', mode: 'windowed', uiScale: 100 },
     graphics: { quality: 'high', animations: true, clickPopups: true, uiFps: 10 },
     sound: { master: 70, effects: 80, muted: false },
-    gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true },
+    gameplay: { numberFormat: 'units', notifications: true, confirmReinstall: true, offlineReport: true, randomEvents: true },
   };
 }
 

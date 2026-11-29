@@ -68,8 +68,11 @@ const processor = {
     setText($(body, '[data-k=rate]'), formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
     const boost = $(body, '[data-k=boost]');
-    boost.hidden = s.defrag.boostLeft <= 0;
-    if (!boost.hidden) setText(boost, `Defrag boost x${s.defrag.boost.toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}`);
+    const parts = [];
+    if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
+    for (const b of s.buffs) parts.push(`${b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
+    boost.hidden = parts.length === 0;
+    if (!boost.hidden) setText(boost, parts.join('  |  '));
   },
 };
 

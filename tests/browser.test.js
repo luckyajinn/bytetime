@@ -115,7 +115,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
   check((await page.locator('.start-item:not(.locked)').count()) === 8, 'start menu lists the 8 unlocked apps');
-  check((await page.locator('.start-item.locked').count()) === 2, 'start menu shows 2 locked apps with hints');
+  check((await page.locator('.start-item.locked').count()) === 3, 'start menu shows 3 locked apps with hints');
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
   check(await page.isVisible('.window[data-app=settings]'), 'Settings opens from the start menu');
