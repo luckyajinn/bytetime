@@ -284,7 +284,7 @@ const firmware = {
         return `<div class="fw-item">
           <div class="fw-item-main"><div class="fw-item-name">${esc(u.name)} <span class="fw-level">${lvl}/${u.cost.length}</span></div>
           <div class="fw-item-desc">${esc(u.desc)}</div></div>
-          ${cost === null ? '<span class="fw-maxed">Maxed</span>' : `<button class="btn" data-fw="${u.id}" data-cost="${cost}">${cost} FW</button>`}
+          ${cost === null ? '<span class="fw-maxed">Maxed</span>' : `<button class="btn" data-fw="${u.id}" data-cost="${cost}">Buy (${cost} FW)</button>`}
         </div>`;
       }).join('');
     }
@@ -302,7 +302,7 @@ const firmware = {
     if (!maxed) {
       const need = G.osUpgradeCost(s);
       setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${s.firmwareTotal}). ` +
-        `Wipes everything except apps, mail and achievements. Programs and clicks x${G.OS_MULT} for good.`);
+        `Wipes everything except apps, mail, achievements, cosmetics and Bulk Licensing. Programs and clicks x${G.OS_MULT} for good.`);
       $(body, '[data-k=osprog]').style.width = Math.min(100, (s.firmwareTotal / need) * 100).toFixed(1) + '%';
     } else {
       setText($(body, '[data-k=ostext]'), 'Thanks for using ByteTime OS.');

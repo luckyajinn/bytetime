@@ -3,7 +3,7 @@
 .muted { color: var(--muted); }
 .small { font-size: 11px; }
 .empty { color: var(--muted); padding: 12px; font-style: italic; }
-.section-label { font-weight: 700; color: #1f4aa8; padding: 10px 12px 4px; border-bottom: 1px solid #c9d6ee; margin: 0 8px 6px; }
+.section-label { font-weight: 700; color: var(--title-c); padding: 10px 12px 4px; border-bottom: 1px solid color-mix(in srgb, var(--title-a) 25%, #fff); margin: 0 8px 6px; }
 .section-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
 
 /* ---------------------------------------------------------------- Byte Processor */
@@ -11,26 +11,86 @@
 .proc-readout { text-align: center; padding: 14px 10px 4px; }
 .proc-bytes { font-size: 30px; font-weight: 700; color: #1b2f5c; }
 .proc-rate { color: var(--muted); font-size: 14px; }
-.proc-stage { flex: 1; display: flex; align-items: center; justify-content: center; }
-.proc-button {
-  width: 170px; height: 170px; border-radius: 50%; cursor: pointer;
-  border: 3px solid #b8600f;
-  background: radial-gradient(circle at 38% 30%, #fff0d6 0%, #ffbf73 35%, #f08c2a 70%, #c8641a 100%);
-  box-shadow: 0 8px 0 #9a4e0c, 0 12px 20px rgba(0, 0, 0, .25), inset 0 -6px 14px rgba(120, 50, 0, .3);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  transition: transform .05s;
+.proc-stage { flex: 1; display: flex; min-height: 0; padding: 4px 14px 8px; }
+/* The PROCESS button is the processor itself: a chip with pins on a circuit board in a
+   sunken bay. Every color comes from the theme (title colors for the chip and board,
+   orb colors for the die and lamps), so each OS version restyles it. */
+.proc-board {
+  --pcb: color-mix(in srgb, var(--title-c) 62%, #0d2b22);
+  flex: 1; position: relative; overflow: hidden; padding-bottom: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid; border-color: #8f8a78 #fff #fff #8f8a78; border-radius: 3px;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .16), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px),
+    var(--pcb);
+  box-shadow: inset 1px 1px 0 #55503f, inset 0 3px 8px rgba(0, 0, 0, .35);
+  color: color-mix(in srgb, var(--title-hi) 55%, var(--pcb));
 }
-.proc-button:hover { filter: brightness(1.05); }
-.proc-button:active { transform: translateY(6px); box-shadow: 0 2px 0 #9a4e0c, 0 4px 10px rgba(0, 0, 0, .25), inset 0 -6px 14px rgba(120, 50, 0, .3); }
-.proc-chip { width: 64px; height: 64px; }
-.proc-chip svg { width: 100%; height: 100%; }
-.proc-label { font-weight: 700; font-size: 16px; letter-spacing: 2px; color: #5a2a00; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.proc-traces { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* The button box is the socket with its pins; .proc-cap is the part that moves. */
+.proc-button {
+  position: relative; flex: none; width: 152px; height: 132px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
+}
+.proc-button::before, .proc-button::after { content: ''; position: absolute; border-radius: 1px; }
+.proc-button::before { inset: 0 24px; background: repeating-linear-gradient(90deg, #f4f6fa 0 2px, #aab2c0 2px 6px, #5d6675 6px 8px, transparent 8px 16px); }
+.proc-button::after { inset: 14px 0; background: repeating-linear-gradient(180deg, #f4f6fa 0 2px, #aab2c0 2px 6px, #5d6675 6px 8px, transparent 8px 16px); }
+.proc-cap {
+  position: absolute; inset: 9px 9px 15px; z-index: 1; border-radius: 9px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid color-mix(in srgb, var(--title-c) 65%, #000);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .06) 46%, transparent 48%),
+    linear-gradient(180deg, var(--title-hi) 0, var(--title-a) 9%, var(--title-b) 55%, var(--title-c) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 1px rgba(255, 255, 255, .14),
+    0 6px 0 color-mix(in srgb, var(--title-c) 55%, #000), 0 9px 10px rgba(0, 0, 0, .45);
+  transition: transform .05s, box-shadow .05s;
+}
+/* Pin 1 mark. */
+.proc-cap::before { content: ''; position: absolute; left: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: rgba(0, 0, 0, .28); box-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+/* The die window in the middle: the same warm orb as the start button. */
+.proc-chip {
+  width: 58px; height: 40px; border-radius: 5px; display: grid; place-items: center;
+  font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: 1px; color: color-mix(in srgb, var(--orb-c) 45%, #000);
+  border: 1px solid color-mix(in srgb, var(--orb-c) 60%, #000);
+  background: linear-gradient(180deg, var(--orb-a) 0, var(--orb-b) 55%, color-mix(in srgb, var(--orb-b) 60%, var(--orb-c)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 3px rgba(0, 0, 0, .18);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+}
+.proc-label { font-weight: 700; font-size: 15px; letter-spacing: 2px; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .55); }
+.proc-button:hover .proc-cap {
+  box-shadow:
+    inset 0 0 0 1px #fff0cf, inset 0 0 0 3px #f8b636,
+    0 6px 0 color-mix(in srgb, var(--title-c) 55%, #000), 0 9px 10px rgba(0, 0, 0, .45);
+}
+.proc-button:hover .proc-chip { filter: brightness(1.08); }
+.proc-button:active .proc-cap {
+  transform: translateY(5px);
+  box-shadow: inset 0 0 0 1px #fff0cf, inset 0 0 0 3px #f8b636, 0 1px 0 color-mix(in srgb, var(--title-c) 55%, #000), 0 2px 3px rgba(0, 0, 0, .5);
+}
+.proc-button:active .proc-chip { filter: brightness(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 0 3px rgba(0, 0, 0, .18), 0 0 12px 2px var(--orb-b); }
+.proc-button:focus-visible { outline: 2px dotted #fff; outline-offset: 2px; }
+/* One short pulse per click: the cap dips, the die lights up, the traces carry the signal out. */
+.proc-button.hit .proc-cap { animation: proc-dip .12s ease-out; }
+.proc-button.hit .proc-chip { animation: proc-glow .3s ease-out; }
+.proc-board:has(.proc-button.hit) .proc-traces { animation: proc-trace .3s ease-out; }
+@keyframes proc-dip { 40% { transform: translateY(5px); } }
+@keyframes proc-glow { 30% { filter: brightness(1.25); box-shadow: 0 0 12px 3px var(--orb-b); } }
+@keyframes proc-trace { 30% { color: var(--orb-b); } }
+body.no-flash .proc-button.hit .proc-chip, body.no-flash .proc-board:has(.proc-button.hit) .proc-traces { animation: none; }
+/* Eight lamps, one byte: they count clicks in binary. */
+.proc-bits { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); display: flex; gap: 5px; padding: 3px 6px; border-radius: 2px; background: color-mix(in srgb, var(--pcb) 60%, #000); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .12); }
+.proc-bits i { width: 9px; height: 6px; border-radius: 1px; background: color-mix(in srgb, var(--orb-c) 35%, #101010); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.proc-bits i:nth-child(4) { margin-right: 5px; }
+.proc-bits i.on { background: linear-gradient(180deg, #fff, var(--orb-a) 40%, var(--orb-b)); box-shadow: 0 0 5px 1px var(--orb-b); }
+body.q-low .proc-board { background: var(--pcb); }
+body.q-low .proc-traces { display: none; }
 .proc-goal { margin: 0 14px 8px; font-size: 11px; color: #6b5a3e; text-align: center; }
 .proc-goal-bar { height: 7px; margin: 3px auto 0; max-width: 260px; padding: 1px; border: 1px solid #c9b48e; border-radius: 2px; background: #fff; }
 .proc-goal-bar[hidden] { display: none; }
 .proc-goal-fill { height: 100%; background: linear-gradient(90deg, #ffc27a, #f08c2a); }
 .proc-footer { text-align: center; padding: 8px; border-top: 1px solid #e4d6bd; background: #f3e8d4; }
-.proc-pop { position: absolute; pointer-events: none; font-weight: 700; color: #1f5fd0; text-shadow: 0 1px 0 #fff; transform: translate(-50%, -50%); animation: pop .9s ease-out forwards; }
+.proc-pop { position: absolute; z-index: 2; pointer-events: none; font-weight: 700; font-size: 16px; --ink: color-mix(in srgb, var(--title-c) 55%, #000); color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink), 0 2px 3px rgba(0, 0, 0, .5); transform: translate(-50%, -50%); animation: pop .9s ease-out forwards; }
 @keyframes pop { to { transform: translate(-50%, -70px); opacity: 0; } }
 
 /* ---------------------------------------------------------------- toolbar, lists */
@@ -163,37 +223,52 @@ fieldset.danger legend { color: #b02a10; }
 .defrag-legend i.cell { display: inline-block; width: 12px; height: 12px; min-height: 0; vertical-align: -2px; }
 
 /* ---------------------------------------------------------------- Firmware */
-.app-firmware { background: #141a26; color: #e8ecf4; }
-.fw-head { display: flex; gap: 12px; align-items: center; padding: 12px; background: linear-gradient(90deg, #1f2a40, #2b3a58); border-bottom: 1px solid #ffb45c55; }
-.fw-chip { width: 42px; height: 42px; }
+/* A light utility window like Control Center: a header band in the theme's title colors,
+   white boxes with the list-view border, and segmented progress bars. */
+.app-firmware { background: var(--face); color: var(--text); }
+.fw-head {
+  display: flex; gap: 12px; align-items: center; padding: 10px 12px; color: #fff;
+  background: linear-gradient(90deg, var(--title-b), color-mix(in srgb, var(--title-a) 45%, #fff));
+  border-bottom: 1px solid color-mix(in srgb, var(--title-c) 55%, #fff);
+}
+.fw-chip { width: 40px; height: 40px; flex: 0 0 40px; }
 .fw-chip svg { width: 100%; height: 100%; }
-.fw-title { font-size: 16px; font-weight: 700; color: #ffcf8a; }
-.fw-sub { font-size: 11px; color: #b9c3d6; }
-.fw-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px; }
-.fw-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: #1d2536; border: 1px solid #2d3a54; border-radius: 4px; }
-.fw-stats span { font-size: 11px; color: #9aa6bd; }
-.fw-stats b { font-size: 16px; color: #ffcf8a; }
-.fw-reinstall { margin: 0 12px; padding: 10px 12px; border: 1px solid #ffb45c66; border-radius: 6px; background: #1b2232; display: flex; flex-direction: column; gap: 6px; }
-.fw-gain { font-weight: 700; font-size: 14px; }
-.fw-breakdown { margin: -2px 12px 8px; }
-.fw-tip { color: #c9d2e3; }
+.fw-title { font-size: 15px; font-weight: 700; text-shadow: 1px 1px 1px rgba(0, 0, 0, .3); }
+.fw-sub { font-size: 11px; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+.fw-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 10px 6px; }
+.fw-stats div { display: flex; flex-direction: column; padding: 5px 8px; background: #fff; border: 1px solid #7f9db9; }
+.fw-stats span { font-size: 11px; color: var(--muted); }
+.fw-stats b { font-size: 15px; color: var(--side-text); }
+.fw-breakdown { margin: 0 12px 8px; }
+.fw-reinstall {
+  position: relative; margin: 4px 10px 4px; padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 6px;
+  border: 1px solid #d0d0bf; border-radius: 4px; background: #fcfcfe;
+}
+.fw-reinstall::before { content: 'Reinstall'; position: absolute; left: 8px; top: -8px; padding: 0 3px; font-size: 11.5px; color: var(--title-c); background: var(--face); }
+.fw-gain { font-weight: 700; font-size: 13px; color: var(--side-text); }
+.fw-tip { color: var(--muted); }
+.fw-tip.good { color: #2a7d1e; font-weight: 700; }
 .fw-bank { display: flex; flex-direction: column; gap: 3px; }
-.fw-bank-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: #7bf08a; }
-.fw-bank .fw-bank-fill { background: linear-gradient(90deg, #4fd06a, #2f9e44); }
-.fw-bank.full .fw-progress-fill.fw-bank-fill { background: linear-gradient(90deg, #7bf08a, #3fbf5a); box-shadow: 0 0 6px #7bf08a88; }
-.fw-tip.good { color: #7bf08a; font-weight: 700; }
-.fw-progress { height: 12px; padding: 2px; border: 1px solid #3a4866; border-radius: 3px; background: #0c111b; overflow: hidden; }
-.fw-progress-fill { height: 100%; border-radius: 1px; background: linear-gradient(90deg, #ffc27a, #f08c2a); }
+.fw-bank-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: #2a7d1e; }
+.fw-bank-head .muted { font-weight: 400; }
+/* Era progress bars: white trough, segmented fill. Next point is blue, banked Firmware green. */
+.fw-progress { height: 14px; padding: 2px; border: 1px solid #686868; border-radius: 3px; background: #fff; overflow: hidden; }
+.fw-progress-fill {
+  height: 100%; border-radius: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(90deg, var(--select) 0 8px, transparent 8px 10px);
+}
+.fw-bank .fw-bank-fill { background: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(90deg, #3bc13b 0 8px, transparent 8px 10px); }
+.fw-bank.full .fw-progress-fill.fw-bank-fill { background: linear-gradient(180deg, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%), repeating-linear-gradient(90deg, #2fa82f 0 8px, transparent 8px 10px); }
 .fw-btn { align-self: flex-start; }
-.app-firmware .muted { color: #9aa6bd; }
-.app-firmware .section-label { color: #ffcf8a; border-bottom-color: #2d3a54; }
-.fw-list { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; }
-.fw-item { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #1d2536; border: 1px solid #2d3a54; border-radius: 4px; }
-.fw-item-main { flex: 1; }
+.fw-list { display: flex; flex-direction: column; margin: 0 10px 10px; background: #fff; border: 1px solid #7f9db9; }
+.fw-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-bottom: 1px solid #ece9d8; }
+.fw-item:last-child { border-bottom: 0; }
+.fw-item:hover { background: #eef4fd; }
+.fw-item-main { flex: 1; min-width: 0; }
 .fw-item-name { font-weight: 700; }
-.fw-level { color: #ffcf8a; font-weight: 400; font-size: 11px; margin-left: 4px; }
-.fw-item-desc { font-size: 11px; color: #b9c3d6; }
-.fw-maxed { color: #7bf08a; font-weight: 700; }
+.fw-level { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
+.fw-item-desc { font-size: 11px; color: var(--muted); }
+.fw-maxed { color: #2a7d1e; font-weight: 700; }
 
 /* ---------------------------------------------------------------- Settings tabs */
 .app-settings { display: flex; flex-direction: column; padding: 0; }
@@ -214,11 +289,11 @@ fieldset.danger legend { color: #b02a10; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
 /* ---------------------------------------------------------------- OS Upgrade (in Firmware) */
-.fw-os { display: flex; gap: 12px; align-items: center; margin: 0 12px 14px; padding: 10px 12px; border: 1px solid #7bb8ff66; border-radius: 6px; background: #18223a; }
+.fw-os { display: flex; gap: 12px; align-items: center; margin: 0 10px 12px; padding: 10px 12px; background: #fff; border: 1px solid #7f9db9; }
 .fw-os-logo { width: 64px; height: 64px; flex: 0 0 64px; }
 .fw-os-logo svg { width: 100%; height: 100%; }
 .fw-os-main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.fw-os-title { font-weight: 700; font-size: 14px; color: #bcdcff; }
+.fw-os-title { font-weight: 700; font-size: 13px; color: var(--side-text); }
 .fw-os-text { font-size: 11px; }
 
 /* ---------------------------------------------------------------- Achievements */

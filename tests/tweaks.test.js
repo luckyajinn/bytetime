@@ -26,6 +26,23 @@ async function closeDialogs(page) {
   await page.waitForSelector('.window[data-app=processor]');
   await S(page, () => { window.__bytetime.state.eventTimer = 1e9; });
 
+  // ---------------------------------------------------------------- the PROCESS chip
+  check(await page.isVisible('.proc-board .proc-button .proc-cap'), 'PROCESS is a chip on a circuit board');
+  for (let i = 0; i < 5; i++) await page.click('[data-k=process]');
+  const lamps = await S(page, () => [...document.querySelectorAll('[data-k=bits] i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join(''));
+  check(lamps === '00000101', `the eight lamps count clicks in binary (5 clicks shows ${lamps})`);
+  check(await S(page, () => document.querySelector('[data-k=process]').classList.contains('hit')), 'each click plays the hit pulse');
+  await page.focus('[data-k=process]');
+  await page.keyboard.press('Enter');
+  const lamps2 = await S(page, () => [...document.querySelectorAll('[data-k=bits] i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join(''));
+  check(lamps2 === '00000110', 'a keyboard press counts and pulses too');
+  const chipColor = await S(page, () => getComputedStyle(document.querySelector('.proc-cap')).backgroundImage);
+  await S(page, () => window.__bytetime.applyTheme(3));
+  await page.waitForTimeout(200);
+  const chipColor2 = await S(page, () => getComputedStyle(document.querySelector('.proc-cap')).backgroundImage);
+  check(chipColor !== chipColor2, 'the chip takes its colors from the OS theme');
+  await S(page, () => window.__bytetime.applyTheme(0));
+
   // ---------------------------------------------------------------- manual clicks in the reports
   await S(page, () => { window.__bytetime.give(300 * 1024); window.__bytetime.state.programs.textpad = 1; });
   await page.waitForTimeout(600);
@@ -87,6 +104,12 @@ async function closeDialogs(page) {
   check(!bank.hidden && bank.text.includes(`+${gainNow} Firmware`) && bank.text.includes('Doubles at +5'), `a green bar above the next point bar shows the Firmware banked so far (${bank.text})`);
   check(Math.abs(parseFloat(bank.w) - Math.min(100, (gainNow / 5) * 100)) < 0.1, `it fills toward doubling your Firmware (${bank.w})`);
   await shot(page, '101-firmware-bank.png');
+  const light = await S(page, () => {
+    const c = getComputedStyle(document.querySelector('.window[data-app=firmware] .app-firmware')).backgroundColor.match(/\d+/g).map(Number);
+    return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  });
+  check(light > 0.8, `the Firmware app uses the light window face, not a dark panel (luminance ${light.toFixed(2)})`);
+  check((await page.textContent('.window[data-app=firmware] [data-fw]')).startsWith('Buy ('), 'Firmware upgrade buttons read Buy (N FW)');
   await S(page, () => { window.__bytetime.state.lifetime = 1024; });
   await page.waitForTimeout(400);
   check(await S(page, () => document.querySelector('.window[data-app=firmware] [data-k=bank]').hidden), 'with nothing banked the green bar hides');

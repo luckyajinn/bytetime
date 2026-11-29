@@ -17,7 +17,7 @@ ByteTime is an idle game played inside ByteTime OS, a made-up desktop from the e
 
 (229 words)
 
-Welcome to ByteTime OS, version Apricot. Your new computer has one job: turn data into Bytes. Click the big orange Process button, buy a Text Pad, and watch the numbers climb from bytes to kilobytes, megabytes and far beyond.
+Welcome to ByteTime OS, version Apricot. Your new computer has one job: turn data into Bytes. Press the big Process chip, buy a Text Pad, and watch the numbers climb from bytes to kilobytes, megabytes and far beyond.
 
 Everything happens on a cozy retro desktop. Apps arrive on the desktop as you grow. The Program Store sells 26 programs, from a humble Text Pad to a Quantum Drive and much stranger things. The Control Center has upgrades. Mail brings notes from your neighbors and from the OS team, the Task Manager shows where your Bytes come from, the Recycle Bin fills with junk files worth a small bonus, and Defrag is a quick click game that speeds everything up for a while.
 

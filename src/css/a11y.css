@@ -120,8 +120,8 @@ body:is(.cv-redgreen, .cv-blueyellow) .mail-item.unread .mail-from::before {
 
 /* Done states that were green text next to amber or red text. */
 body:is(.cv-redgreen, .cv-blueyellow) .ach-got,
-body:is(.cv-redgreen, .cv-blueyellow) .setup-maxed { color: var(--cv-done-text); }
-body:is(.cv-redgreen, .cv-blueyellow) .fw-maxed { color: var(--cv-done-text-dark); }
+body:is(.cv-redgreen, .cv-blueyellow) .setup-maxed,
+body:is(.cv-redgreen, .cv-blueyellow) .fw-maxed { color: var(--cv-done-text); }
 
 /* ================================================================== text size */
 /* Text grows by --ts. Window sizes stay, so rows, buttons and grids are allowed to

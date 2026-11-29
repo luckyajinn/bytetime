@@ -48,10 +48,27 @@ const processor = {
         <div class="proc-rate" data-k="rate">0 B/s</div>
       </div>
       <div class="proc-stage">
-        <button class="proc-button" data-k="process" aria-label="Process data">
-          <span class="proc-chip">${ICONS.processor}</span>
-          <span class="proc-label">PROCESS</span>
-        </button>
+        <div class="proc-board">
+          <svg class="proc-traces" viewBox="0 0 340 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M94 50H62L46 34H22M94 82H34M94 114H58L42 130H22M94 146H74L56 164H30"/>
+              <path d="M246 50h32l16-16h24M246 82h60M246 114h36l16 16h20M246 146h20l18 18h26"/>
+              <path d="M138 32V20H100L84 4V-30M170 32V-30M202 32V20h38l16-16V-30"/>
+              <path d="M154 164v60M186 164v60"/>
+            </g>
+            <g fill="currentColor">
+              <circle cx="22" cy="34" r="3.5"/><circle cx="34" cy="82" r="3.5"/><circle cx="22" cy="130" r="3.5"/><circle cx="30" cy="164" r="3.5"/>
+              <circle cx="318" cy="34" r="3.5"/><circle cx="306" cy="82" r="3.5"/><circle cx="318" cy="130" r="3.5"/><circle cx="310" cy="164" r="3.5"/>
+            </g>
+          </svg>
+          <button class="proc-button" data-k="process" aria-label="Process data">
+            <span class="proc-cap">
+              <span class="proc-chip">01</span>
+              <span class="proc-label">PROCESS</span>
+            </span>
+          </button>
+          <div class="proc-bits" data-k="bits" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
       <div class="proc-boost" data-k="boost" hidden></div>
       <div class="proc-goal" data-k="goal"><span data-k="goaltext"></span><div class="proc-goal-bar"><div class="proc-goal-fill" data-k="goalfill"></div></div></div>
@@ -61,10 +78,19 @@ const processor = {
     btn.addEventListener('keydown', (e) => {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
     });
+    const bits = [...$(body, '[data-k=bits]').children];
+    let count = 0;
     btn.addEventListener('click', (e) => {
       const gain = ctx.act.click();
       play('click');
       popText(body, e, '+' + formatBytes(gain));
+      // Cosmetic: the eight lamps count clicks in binary (eight bits, one byte).
+      count = (count + 1) & 255;
+      bits.forEach((b, i) => b.classList.toggle('on', !!(count & (128 >> i))));
+      // Restart the short "hit" animation so every click (mouse, key or controller) shows.
+      btn.classList.remove('hit');
+      void btn.offsetWidth;
+      btn.classList.add('hit');
     });
   },
   update(body, ctx) {
