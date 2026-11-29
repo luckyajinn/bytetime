@@ -13,7 +13,11 @@ async function answerDialogs(page, open = null) {
       return;
     }
     const text = await dlg.textContent();
-    if (open && text.includes(open)) await dlg.locator('.btn[data-i="0"]').click();
+    if (open && text.includes(open)) {
+      // Apps that unlock together share a dialog with an "Open <name>" button each.
+      const named = dlg.locator('.btn', { hasText: `Open ${open}` });
+      await ((await named.count()) ? named.first() : dlg.locator('.btn[data-i="0"]')).click();
+    }
     else await dlg.locator('.btn').last().click();
   }
 }

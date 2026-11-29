@@ -60,7 +60,7 @@ async function closeDialogs(page) {
   check((await S(page, () => document.activeElement?.textContent)) === 'Cancel', 'and puts focus back on Cancel');
   const before = await S(page, () => window.__bytetime.state.clicks);
   await page.keyboard.press('Enter');
-  await page.waitForSelector('.dialog:has-text("has been added to your desktop")', { timeout: 3000 });
+  await page.waitForSelector('.dialog:has-text("added to your desktop")', { timeout: 3000 });
   check((await S(page, () => window.__bytetime.state.clicks)) === before && before >= 30, 'Enter on Cancel keeps the progress');
   check(!(await page.isVisible('.dialog:has-text("Erase all progress")')), 'the question closed, then the waiting new app dialog opened');
   check((await page.locator('.modal-overlay').count()) === 1, 'only one dialog is open at a time');

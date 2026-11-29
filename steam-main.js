@@ -23,6 +23,16 @@ function configuredAppId() {
   }
 }
 
+// The Steam overlay needs two Chromium switches, and switches only work when set before
+// the app is ready. initSteam runs after ready, so main.js calls this at load time.
+// Windows builds only (the Steam Deck runs the Windows build too).
+function prepareSteamOverlay(app) {
+  if (process.env.BYTETIME_NO_STEAM || process.platform !== 'win32' || !configuredAppId()) return false;
+  app.commandLine.appendSwitch('in-process-gpu');
+  app.commandLine.appendSwitch('disable-direct-composition');
+  return true;
+}
+
 // Call once, before the first window is created.
 function initSteam({ packaged }) {
   if (process.env.BYTETIME_NO_STEAM) {
@@ -87,4 +97,4 @@ function registerSteamIpc(ipcMain) {
   ipcMain.handle('steam:sync', (_e, ids) => sync(ids));
 }
 
-module.exports = { initSteam, registerSteamIpc, apiName };
+module.exports = { initSteam, registerSteamIpc, apiName, prepareSteamOverlay };

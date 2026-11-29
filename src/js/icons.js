@@ -156,6 +156,17 @@ export const ICONS = {
      <circle cx="16" cy="16" r="3.5" fill="#fff" stroke="#5a6678"/>
      <path d="M19 6v12.5a3 3 0 1 1-2-2.8V8.5l7-2v3.2z" fill="#f08c2a" stroke="#9a4e0c" stroke-width=".8"/>`
   ),
+  // Help and Controls: a blue manual with a yellow question badge.
+  help: svg(
+    `${grad('hb', '#8fbcff', '#2a5fc4')}
+     <path d="M7 4h15.5a2.5 2.5 0 0 1 2.5 2.5V24H9.5A2.5 2.5 0 0 0 7 26.5z" fill="url(#hb)" stroke="#173f84"/>
+     <path d="M7 26.5A2.5 2.5 0 0 1 9.5 24H25v4H9.5A1.5 1.5 0 0 1 7 26.5z" fill="#f4f6fa" stroke="#173f84"/>
+     <path d="M10 25.6h13" stroke="#b8c4d8" stroke-width=".8"/>
+     <path d="M10 4v20" stroke="#173f84" stroke-width=".8" opacity=".55"/>
+     <circle cx="17.5" cy="13.5" r="6" fill="#ffd23a" stroke="#9a6a00"/>
+     <path d="M15.3 11.9a2.3 2.3 0 1 1 3.3 2c-.8.4-1.1.8-1.1 1.6" fill="none" stroke="#5a3d00" stroke-width="1.7" stroke-linecap="round"/>
+     <circle cx="17.5" cy="17.6" r="1" fill="#5a3d00"/>`
+  ),
   info: svg(
     `${grad('ig', '#8fc3ff', '#2463c9')}
      <circle cx="16" cy="16" r="13" fill="url(#ig)" stroke="#173f84"/>

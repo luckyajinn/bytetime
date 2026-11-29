@@ -17,7 +17,11 @@ async function answerDialogs(page, open = null) {
       return;
     }
     const text = await dlg.textContent();
-    if (open && text.includes(open)) await dlg.locator('.btn[data-i="0"]').click();
+    if (open && text.includes(open)) {
+      // Apps that unlock together share a dialog with an "Open <name>" button each.
+      const named = dlg.locator('.btn', { hasText: `Open ${open}` });
+      await ((await named.count()) ? named.first() : dlg.locator('.btn[data-i="0"]')).click();
+    }
     else await dlg.locator('.btn').last().click();
   }
 }
@@ -116,15 +120,17 @@ const S = (page, fn) => page.evaluate(fn);
   });
   check(st.fw === 2 && st.n === 1, 'Firmware 2 and 1 reinstall recorded');
   check(st.bytes < 50 && st.progs === 0 && st.ups === 0, 'Bytes, programs and upgrades are reset');
-  check(st.apps === 13 && (await page.locator('.desk-icon').count()) === 13, 'all 13 apps stay unlocked after reinstall');
+  check(st.apps === 14 && (await page.locator('.desk-icon').count()) === 14, 'all 14 apps stay unlocked after reinstall (Help and Controls included)');
   await answerDialogs(page);
   await page.dblclick('.desk-icon[data-app=firmware]');
   await page.click('[data-fw=overclock]');
   const fw = await S(page, () => ({ lvl: window.__bytetime.state.fw.overclock, left: window.__bytetime.state.firmware }));
   check(fw.lvl === 1 && fw.left === 1, 'bought Overclock level 1 with Firmware');
   const nAch = await S(page, () => window.__bytetime.state.achievements.length);
-  const want = 'x' + (1.06 * 1.5 * (1 + 0.01 * nAch)).toFixed(2);
-  check((await page.textContent('[data-k=bonus]')) === want, `permanent bonus is ${want} (2 Firmware at 3%, Overclock x1.5, ${nAch} achievements at 1%)`);
+  const short = (m) => 'x' + Number(m.toFixed(2));
+  check((await page.textContent('[data-k=bonus]')) === short(1.06 * 1.5), 'Firmware bonus is x1.59 (2 Firmware at 3%, Overclock x1.5)');
+  const want = short(1.06 * 1.5 * (1 + 0.01 * nAch));
+  check((await page.textContent('[data-k=breakdown]')).includes(`All programs ${want} in total`), `the breakdown gives the total ${want} (${nAch} achievements at 1% on top)`);
   await S(page, () => document.querySelectorAll('.window .tb-close').forEach((b) => b.click()));
 
   // ---------------------------------------------------------------- start menu quick settings

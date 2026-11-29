@@ -37,7 +37,7 @@ const STEPS = [
   {
     id: 'tray',
     title: 'Mail and saving',
-    text: 'News and achievements arrive as mail down here. Your progress saves by itself every few seconds.',
+    text: 'News and achievements arrive as mail down here once you have processed 1 KB. Your progress saves by itself every few seconds.',
     target: ['#tray-mail:not([hidden])', '#tray-save'],
     next: true,
   },

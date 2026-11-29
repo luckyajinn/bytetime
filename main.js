@@ -4,11 +4,12 @@
 const { app, BrowserWindow, ipcMain, Menu, screen, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { initSteam, registerSteamIpc } = require('./steam-main');
+const { initSteam, registerSteamIpc, prepareSteamOverlay } = require('./steam-main');
 
 app.setName('ByteTime');
 // Tests point this at a temp folder so they never touch real saves.
 if (process.env.BYTETIME_USER_DATA) app.setPath('userData', process.env.BYTETIME_USER_DATA);
+prepareSteamOverlay(app);
 
 // ---------------------------------------------------------------- log file
 // userData/logs/bytetime.log, for playtest bug reports. Kept under about 1 MB, with one

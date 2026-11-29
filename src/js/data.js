@@ -87,7 +87,7 @@ export const UPGRADES = [
   { id: 'dual_core', name: 'Dual Core CPU', desc: 'All programs +50%.', cost: 2 * MB,
     effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 1 * MB } },
   { id: 'gaming_mouse', name: 'Gaming Mouse', desc: 'Click power x3.', cost: 600 * KB,
-    effect: { type: 'click', mult: 3 }, unlock: { clicksInstall: 1000 } },
+    effect: { type: 'click', mult: 3 }, unlock: { clicksInstall: 1000, lifetime: 300 * KB } },
   { id: 'cache_hits_2', name: 'Bigger Cache', desc: 'Each click also adds 3% more of your Bytes/s.', cost: 6 * MB,
     effect: { type: 'clickFromRate', share: 0.03 }, unlock: { lifetime: 4 * MB } },
   { id: 'defrag_scheduler', name: 'Defrag Scheduler', desc: 'Defrag boosts last 60 seconds longer.', cost: 3 * MB,
@@ -110,7 +110,7 @@ export const FIRMWARE_UPGRADES = [
   { id: 'turbo_click', name: 'Turbo Clicks', desc: 'Click power x3 per level.', cost: [1, 4, 10] },
   { id: 'quick_boot', name: 'Quick Boot', desc: 'Start each install with 10 Text Pads and 5 Screensavers per level.', cost: [2, 6] },
   { id: 'long_sleep', name: 'Long Sleep', desc: 'Offline progress cap +4 hours per level.', cost: [2, 5, 10] },
-  { id: 'bulk_buy', name: 'Bulk Licensing', desc: 'Adds x100 and Max buttons to the Program Store.', cost: [3] },
+  { id: 'bulk_buy', name: 'Bulk Licensing', desc: 'Adds x100 and Max buttons to the Program Store. Kept through OS Upgrades.', cost: [3] },
   { id: 'cheap_licenses', name: 'Cheap Licenses', desc: 'Programs cost 5% less per level.', cost: [4, 9, 18] },
   { id: 'defrag_pro', name: 'Defrag Pro', desc: 'Each block fixed in Defrag is worth 50% more boost.', cost: [3] },
 ];
@@ -139,9 +139,8 @@ export const EVENTS = {
     { kind: 'surge', weight: 32, mult: 7, seconds: 60 }, // program output boost
     { kind: 'frenzy', weight: 18, mult: 50, seconds: 15 }, // click power boost
   ],
-  burstBankShare: 0.15, // at most 15% of current Bytes...
-  burstRateSec: 900, // ...and at most 15 minutes of output
-  burstMinClicks: 30, // but never less than 30 clicks worth
+  burstRateSec: 240, // a burst pays 4 minutes of output...
+  burstMinClicks: 30, // ...but never less than 30 clicks worth
 };
 
 // Packet Sorter mini-game: sort packets into the right bins before time runs out.
@@ -180,9 +179,10 @@ export const APPS = [
   { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
   { id: 'sorter', name: 'Packet Sorter', unlock: { lifetime: 4 * MB }, hint: 'Process 4 MB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
-  { id: 'achievements', name: 'Achievements', unlock: { achievements: 1 }, hint: 'Earn your first achievement' },
+  { id: 'achievements', name: 'Achievements', unlock: { lifetime: KB }, hint: 'Process 1 KB' },
   { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
   { id: 'music', name: 'Music', unlock: null, hint: '' },
+  { id: 'help', name: 'Help and Controls', unlock: null, hint: '' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
 ];
 

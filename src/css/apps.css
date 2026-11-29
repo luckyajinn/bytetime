@@ -4,6 +4,7 @@
 .small { font-size: 11px; }
 .empty { color: var(--muted); padding: 12px; font-style: italic; }
 .section-label { font-weight: 700; color: #1f4aa8; padding: 10px 12px 4px; border-bottom: 1px solid #c9d6ee; margin: 0 8px 6px; }
+.section-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; }
 
 /* ---------------------------------------------------------------- Byte Processor */
 .app-processor { display: flex; flex-direction: column; background: linear-gradient(180deg, #fffaf2, #f6eddc); overflow: hidden; }
@@ -24,6 +25,10 @@
 .proc-chip { width: 64px; height: 64px; }
 .proc-chip svg { width: 100%; height: 100%; }
 .proc-label { font-weight: 700; font-size: 16px; letter-spacing: 2px; color: #5a2a00; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.proc-goal { margin: 0 14px 8px; font-size: 11px; color: #6b5a3e; text-align: center; }
+.proc-goal-bar { height: 7px; margin: 3px auto 0; max-width: 260px; padding: 1px; border: 1px solid #c9b48e; border-radius: 2px; background: #fff; }
+.proc-goal-bar[hidden] { display: none; }
+.proc-goal-fill { height: 100%; background: linear-gradient(90deg, #ffc27a, #f08c2a); }
 .proc-footer { text-align: center; padding: 8px; border-top: 1px solid #e4d6bd; background: #f3e8d4; }
 .proc-pop { position: absolute; pointer-events: none; font-weight: 700; color: #1f5fd0; text-shadow: 0 1px 0 #fff; transform: translate(-50%, -50%); animation: pop .9s ease-out forwards; }
 @keyframes pop { to { transform: translate(-50%, -70px); opacity: 0; } }
@@ -166,6 +171,9 @@ fieldset.danger legend { color: #b02a10; }
 .fw-stats b { font-size: 16px; color: #ffcf8a; }
 .fw-reinstall { margin: 0 12px; padding: 10px 12px; border: 1px solid #ffb45c66; border-radius: 6px; background: #1b2232; display: flex; flex-direction: column; gap: 6px; }
 .fw-gain { font-weight: 700; font-size: 14px; }
+.fw-breakdown { margin: -2px 12px 8px; }
+.fw-tip { color: #c9d2e3; }
+.fw-tip.good { color: #7bf08a; font-weight: 700; }
 .fw-progress { height: 12px; padding: 2px; border: 1px solid #3a4866; border-radius: 3px; background: #0c111b; overflow: hidden; }
 .fw-progress-fill { height: 100%; border-radius: 1px; background: linear-gradient(90deg, #ffc27a, #f08c2a); }
 .fw-btn { align-self: flex-start; }

@@ -14,7 +14,7 @@ import { WindowManager } from './wm.js';
 import { APP_IMPLS } from './registry.js';
 import { SETTINGS_TABS } from './settings-app.js';
 import { ICONS, installIconDefs } from './icons.js';
-import { formatBytes, formatRate, formatClock, formatDuration, setNumberFormat } from './format.js';
+import { formatBytes, formatRate, formatClock, formatDuration, formatMult, setNumberFormat } from './format.js';
 import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
 import { play, setSoundPack, audioBus, updateBus } from './sound.js';
 import { createMusic, TRACKS } from './music.js';
@@ -174,18 +174,36 @@ async function freeSlot() {
 }
 
 // Loads an account's save into memory (or starts it fresh) without signing in.
-async function useSlot(slot, fresh = null) {
-  if (slot !== currentSlot() || fresh) {
-    setSlot(slot);
-    const loaded = fresh ? { state: null } : await loadSave(slot);
+// A save that cannot be loaded is never written over: the account starts fresh but is
+// not saved, and the player is told, so the file can go with a bug report.
+let brokenSlot = null;
+
+async function loadInto(slot, fresh) {
+  pendingOffline = null;
+  if (brokenSlot === slot) brokenSlot = null;
+  let loaded = { state: null, source: 'none' };
+  try {
+    loaded = fresh ? { state: null, source: 'none' } : await loadSave(slot);
     state = loaded.state || fresh || G.newState();
-    pendingOffline = null;
     if (loaded.state) {
       const o = G.applyOffline(state);
       if (o.gained > 0 && o.away > 60) pendingOffline = o;
     }
-    if (DEBUG && !params.has('tour')) state.tutorial.done = true;
     checkUnlocksQuietly();
+  } catch (err) {
+    logError(`save ${slot} could not be loaded`, err);
+    brokenSlot = slot;
+    state = G.newState();
+    loaded = { state: null, source: 'broken' };
+  }
+  return loaded;
+}
+
+async function useSlot(slot, fresh = null) {
+  if (slot !== currentSlot() || fresh) {
+    setSlot(slot);
+    await loadInto(slot, fresh);
+    if (DEBUG && !params.has('tour')) state.tutorial.done = true;
     lastSaveAt = performance.now();
     if (host?.steamSync) host.steamSync(state.achievements.map((a) => a.id)).catch(() => {});
   }
@@ -291,8 +309,16 @@ async function logIn() {
   showScreen('desktop');
   buildDesktopIcons();
   updateTray();
-  wm.open(APP_IMPLS.processor, ctx);
-  wm.open(APP_IMPLS.store, ctx);
+  reopenWindows();
+  if (brokenSlot === currentSlot()) {
+    await wm.dialog({
+      title: 'Save could not be loaded',
+      icon: 'warn',
+      message: 'The save for this account could not be read, so you are on a fresh start that will not be saved. ' +
+        'The file is kept as it was. Please send a bug report (Settings, Account) and the save file (Open save and log folder). ' +
+        'To start this account over for good, use Erase all progress in Settings, Account.',
+    });
+  }
   if (pendingOsUpgrade) {
     pendingOsUpgrade = false;
     const t = TRACKS.find((x) => x.os === state.osVersion);
@@ -306,7 +332,8 @@ async function logIn() {
       icon: 'info',
       html: true,
       message: `Upgrade complete. You are now running <b>ByteTime OS ${OS_VERSIONS[state.osVersion]}</b>.<br>` +
-        `Programs and clicks are x${G.osMultiplier(state)} for good.`,
+        `Programs and clicks are x${G.osMultiplier(state)} for good. Firmware starts over: reinstall to earn it again, ` +
+        `and save up ${G.osUpgradeCost(state)} Firmware for the next version.`,
     });
   }
   if (pendingOffline) {
@@ -515,7 +542,12 @@ async function handleUnlocks(events) {
     const got = events.achievements;
     play('unlock');
     if (got.length > 3) notify(`${got.length} achievements unlocked`, got.map((a) => a.name).join(', '), 'achievements', true, null, true);
-    else for (const a of got) notify('Achievement unlocked', `${a.name}. Check your Mail.`, 'mail', true, ACH_MAIL_PREFIX + a.id, true);
+    else if (state.apps.includes('mail') && !events.apps.includes('mail')) {
+      for (const a of got) notify('Achievement unlocked', `${a.name}. Check your Mail.`, 'mail', true, ACH_MAIL_PREFIX + a.id, true);
+    } else {
+      // Before Mail exists (the first 1 KB) the balloon only names the achievement.
+      for (const a of got) notify('Achievement unlocked', `${a.name}.`, null, true, null, true);
+    }
   }
   if (events.mail.length) {
     updateTray();
@@ -551,18 +583,22 @@ async function showAppUnlocks() {
         appQueue.length = 0;
         break;
       }
-      const id = appQueue.shift();
-      const app = APPS.find((a) => a.id === id);
-      if (!app) continue;
+      // Apps that unlock together share one dialog (Mail and Achievements at 1 KB).
+      const apps = appQueue.splice(0, 3).map((id) => APPS.find((a) => a.id === id)).filter(Boolean);
+      if (!apps.length) continue;
       play('unlock');
+      const names = apps.map((a) => `<b>${a.name}</b>`);
+      const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
       const open = await wm.dialog({
-        title: 'New program installed',
+        title: apps.length > 1 ? 'New apps installed' : 'New app installed',
         icon: 'info',
         html: true,
-        message: `<b>${app.name}</b> has been added to your desktop.`,
-        buttons: [{ label: 'Open', value: true }, { label: 'Later', value: false }],
+        message: `${list} ${apps.length > 1 ? 'have' : 'has'} been added to your desktop.`,
+        buttons: apps.length > 1
+          ? [...apps.map((a) => ({ label: `Open ${a.name}`, value: a.id })), { label: 'Later', value: false }]
+          : [{ label: 'Open', value: apps[0].id }, { label: 'Later', value: false }],
       });
-      if (open && loggedIn) openApp(id);
+      if (open && loggedIn) openApp(open);
     }
   } finally {
     appQueueRunning = false;
@@ -572,8 +608,34 @@ async function showAppUnlocks() {
 // ---------------------------------------------------------------- saving
 let saving = false;
 
+// The open windows and their places are saved, and reopened at the next sign in.
+function rememberWindows() {
+  if (!loggedIn) return;
+  state.windows = wm.snapshot().filter((w) => APP_IMPLS[w.id] && state.apps.includes(w.id)).slice(0, 16);
+}
+
+function reopenWindows() {
+  const saved = (state.windows || []).filter((w) => APP_IMPLS[w.id] && state.apps.includes(w.id));
+  if (!saved.length || !saved.some((w) => !w.min)) {
+    wm.open(APP_IMPLS.processor, ctx);
+    wm.open(APP_IMPLS.store, ctx);
+    return;
+  }
+  for (const w of saved) {
+    wm.open(APP_IMPLS[w.id], ctx, w);
+    if (w.min) wm.minimize(w.id);
+  }
+  const top = [...saved].reverse().find((w) => !w.min);
+  if (top) wm.focus(top.id);
+}
+
 async function save(manual = false) {
   if (saving || shuttingDown) return;
+  if (brokenSlot === currentSlot()) {
+    if (manual) notify('Not saved', 'This account\'s save could not be loaded, so it is kept as it was.', null);
+    return;
+  }
+  rememberWindows();
   saving = true;
   const disk = $('#tray-save');
   disk.classList.add('active');
@@ -602,11 +664,14 @@ async function hardReset() {
   });
   if (!ok) return;
   await deleteSave();
+  if (brokenSlot === currentSlot()) brokenSlot = null;
   replaceState(G.newState(), false);
 }
 
 function replaceState(next, persist = true) {
   state = next;
+  // An import or an erase replaces a save that could not be loaded, so saving is fine again.
+  if (brokenSlot === currentSlot()) brokenSlot = null;
   applyLook();
   state.lastSaved = Date.now();
   wm.closeAll();
@@ -632,6 +697,7 @@ async function reinstall() {
   events?.clear();
   tutorial?.hide();
   stopAudio();
+  rememberWindows();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -648,12 +714,19 @@ async function reinstall() {
 async function osUpgrade() {
   if (!G.canOsUpgrade(state)) return;
   const next = OS_VERSIONS[state.osVersion + 1];
+  const now = G.permanentMultiplier(state);
+  const after = G.permanentAfterOsUpgrade(state);
+  const unspent = state.firmware > 0
+    ? `<br><br><b>You have ${state.firmware} unspent Firmware.</b> It is lost in the upgrade. To spend it on cosmetics, reinstall first and use the Setup shop, then upgrade.`
+    : '';
   const ok = await wm.dialog({
     title: 'Upgrade to ByteTime OS ' + next,
     icon: 'warn',
     html: true,
-    message: `This wipes your Bytes, programs, upgrades, <b>all Firmware and Firmware upgrades</b>.<br>` +
-      `Apps, mail and achievements stay. In return, programs and clicks get x${G.OS_MULT} for good.`,
+    message: `This wipes your Bytes, programs, upgrades, <b>all Firmware and Firmware upgrades</b> (Bulk Licensing stays).<br>` +
+      `Apps, mail, achievements and cosmetics stay, and programs and clicks get x${G.OS_MULT} more for good.<br><br>` +
+      `Your permanent bonus goes from <b>x${formatMult(now)}</b> now to <b>x${formatMult(after)}</b> right after the upgrade. ` +
+      `The first installs feel slower until your Firmware builds up again.` + unspent,
     buttons: [{ label: 'Upgrade', value: true }, { label: 'Cancel', value: false }],
   });
   if (!ok) return;
@@ -661,6 +734,7 @@ async function osUpgrade() {
   events?.clear();
   tutorial?.hide();
   stopAudio();
+  rememberWindows();
   wm.closeAll();
   loggedIn = false;
   play('reinstall');
@@ -1017,18 +1091,27 @@ function wire() {
       toggleFullscreen();
     }
   });
+  // F1 opens Help and Controls, as on the desktops of the era.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'F1') return;
+    e.preventDefault();
+    if (loggedIn && !document.querySelector('.modal-overlay')) openApp('help');
+  });
   document.addEventListener('contextmenu', (e) => {
     if (!e.target.closest('textarea, input')) e.preventDefault();
   });
   window.addEventListener('beforeunload', () => {
-    if (loggedIn && !shuttingDown) writeSaveNow(state);
+    if (loggedIn && !shuttingDown && brokenSlot !== currentSlot()) {
+      rememberWindows();
+      writeSaveNow(state);
+    }
   });
 
   wm = new WindowManager($('#windows'), $('#task-list'));
   tutorial = createTutorial({
     getState: () => state,
     onFinish: (skipped) => {
-      if (!skipped) notify('Tour complete', 'You can replay it any time from Settings, Account.', null);
+      notify(skipped ? 'Tour skipped' : 'Tour complete', 'You can replay it any time from Settings, Account. Help and Controls explains the rest.', null);
     },
   });
   events = createEvents({
@@ -1065,13 +1148,7 @@ async function start() {
   let first = Number(prefs.session.lastSlot) || 1;
   if (known.length && !known.some((a) => a.slot === first)) first = known[0].slot;
   setSlot(first);
-  const loaded = await loadSave();
-  if (loaded.state) {
-    state = loaded.state;
-    const o = G.applyOffline(state);
-    if (o.gained > 0 && o.away > 60) pendingOffline = o;
-    checkUnlocksQuietly();
-  }
+  const loaded = await loadInto(first, null);
   lastSaveAt = performance.now();
   // Automated tests run without the tour unless they ask for it with ?tour=1.
   if (DEBUG && !params.has('tour')) state.tutorial.done = true;
@@ -1089,6 +1166,7 @@ async function start() {
       },
       save: () => save(),
       rate: () => G.totalRate(state),
+      game: G,
       dialog: (o) => wm.dialog(o),
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),

@@ -2,6 +2,7 @@
 // Firmware is spent on permanent upgrades and on cosmetics. Also exports the
 // cosmetics grid that the Settings Personalize tab reuses.
 import { FIRMWARE_UPGRADES, OS_VERSIONS } from './data.js';
+import { formatMult } from './format.js';
 import * as G from './game.js';
 import {
   COSMETICS, KIND_LABELS, cosmeticStatus, buyCosmetic, equipCosmetic, useVersionDefault,
@@ -98,7 +99,7 @@ export function runSetup(root, state, { gained, onChange }) {
           You can switch between owned items any time in Settings, Personalize.</p>${cosmeticsGridHtml(state, 'shop')}`;
       } else {
         body = `<h2>Setup is complete</h2><p>ByteTime OS is ready. You have <b>${state.firmware} Firmware</b> left, which you can still spend in the Firmware app.</p>
-          <p class="muted">Programs start ${G.permanentMultiplier(state).toFixed(2)}x faster than on a fresh machine.</p>`;
+          <p class="muted">Firmware makes every program x${formatMult(G.firmwareMultiplier(state))} faster. With your OS version and achievements, programs run x${formatMult(G.permanentMultiplier(state))} faster than on a fresh machine.</p>`;
       }
       root.innerHTML = `
         <div class="window active setup-window">

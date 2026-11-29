@@ -27,7 +27,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   await page.waitForSelector('#desktop:not([hidden])');
   check(await page.isVisible('.window[data-app=processor]'), 'Byte Processor window opens on login');
   check(await page.isVisible('.window[data-app=store]'), 'Program Store window opens on login');
-  check((await page.locator('.desk-icon').count()) === 4, 'desktop starts with 4 icons (Processor, Store, Music, Settings)');
+  check((await page.locator('.desk-icon').count()) === 5, 'desktop starts with 5 icons (Processor, Store, Music, Help and Controls, Settings)');
 
   // Core loop: click to earn bytes
   for (let i = 0; i < 15; i++) await page.click('[data-k=process]');
@@ -79,14 +79,12 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check((await page.textContent('.mail-view')).includes('Welcome to ByteTime OS'), 'reading the welcome mail');
   check(await page.evaluate(() => window.__bytetime.state.mail.find((m) => m.id === 'welcome').read), 'reading marks the welcome mail as read');
 
-  // Task Manager unlocks at 50 KB (the Recycle Bin at 8 KB unlocks on the way)
+  // Task Manager unlocks at 50 KB (the Recycle Bin at 8 KB unlocks on the way). Apps that
+  // unlock together share one dialog, with a button for each.
   await page.evaluate(() => window.__bytetime.give(50 * 1024));
-  await page.waitForSelector('.dialog');
-  check((await page.textContent('.dialog')).includes('Recycle Bin'), 'Recycle Bin unlock dialog shows first');
-  await page.locator('.dialog .btn', { hasText: 'Later' }).click();
-  await page.waitForSelector('.dialog:has-text("Task Manager")');
-  check(true, 'then the Task Manager unlock dialog shows');
-  await page.click('.dialog .btn[data-i="0"]');
+  await page.waitForSelector('.dialog:has-text("Recycle Bin and Task Manager")');
+  check(true, 'Recycle Bin and Task Manager arrive in one unlock dialog');
+  await page.click('.dialog .btn:has-text("Open Task Manager")');
   await page.waitForSelector('.window[data-app=taskmgr]');
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(SHOTS, '04-desktop-apps.png') });
@@ -114,7 +112,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   // Start menu
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
-  check((await page.locator('.start-item:not(.locked)').count()) === 9, 'start menu lists the 9 unlocked apps');
+  check((await page.locator('.start-item:not(.locked)').count()) === 10, 'start menu lists the 10 unlocked apps (Help and Controls is new)');
   check((await page.locator('.start-item.locked').count()) === 4, 'start menu shows 4 locked apps with hints');
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
@@ -154,7 +152,7 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check(away.includes('While you were away') && away.includes('1h 0m'), 'offline dialog reports 1 hour away');
   await page.screenshot({ path: path.join(SHOTS, '06-offline.png') });
   await page.click('.dialog .btn[data-i="0"]');
-  check((await page.locator('.desk-icon').count()) === 9, 'all 9 unlocked desktop icons come back after reload');
+  check((await page.locator('.desk-icon').count()) === 10, 'all 10 unlocked desktop icons come back after reload');
 
   // Import the earlier export
   await page.click('#start-button');

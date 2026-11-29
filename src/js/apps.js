@@ -3,7 +3,7 @@
 import { PROGRAMS, UPGRADES, OS_VERSIONS } from './data.js';
 import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
-import { formatBytes, formatRate, formatNumber, formatDuration } from './format.js';
+import { formatBytes, formatRate, formatNumber, formatDuration, formatMult } from './format.js';
 import { ICONS, programIcon } from './icons.js';
 import { prefs } from './prefs.js';
 import { play } from './sound.js';
@@ -54,8 +54,13 @@ const processor = {
         </button>
       </div>
       <div class="proc-boost" data-k="boost" hidden></div>
+      <div class="proc-goal" data-k="goal"><span data-k="goaltext"></span><div class="proc-goal-bar"><div class="proc-goal-fill" data-k="goalfill"></div></div></div>
       <div class="proc-footer">Each click: <b data-k="power">1 B</b></div>`;
     const btn = $(body, '[data-k=process]');
+    // Holding Enter or Space must not act as a free auto-clicker: key repeats are ignored.
+    btn.addEventListener('keydown', (e) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
     btn.addEventListener('click', (e) => {
       const gain = ctx.act.click();
       play('click');
@@ -67,6 +72,11 @@ const processor = {
     setText($(body, '[data-k=bytes]'), formatBytes(s.bytes));
     setText($(body, '[data-k=rate]'), formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
+    const goal = G.nextGoal(s);
+    setText($(body, '[data-k=goaltext]'), goal.at ? `${goal.text} at ${formatBytes(goal.at)}` : goal.text);
+    const bar = $(body, '[data-k=goalfill]');
+    bar.parentElement.hidden = goal.progress == null;
+    if (goal.progress != null) bar.style.width = (goal.progress * 100).toFixed(1) + '%';
     const boost = $(body, '[data-k=boost]');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
@@ -183,7 +193,7 @@ const control = {
         <div><div class="panel-head-title">System Upgrades</div>
         <div class="panel-head-sub">Tune your machine. Upgrades last until the next reinstall.</div></div>
       </div>
-      <div class="section-label">Available</div>
+      <div class="section-label section-label-row">Available <button class="btn small-btn" data-k="buyall">Buy all I can afford</button></div>
       <div class="upgrade-grid" data-k="avail"></div>
       <div class="section-label">Installed <span data-k="count"></span></div>
       <div class="installed" data-k="owned"></div>`;
@@ -191,6 +201,14 @@ const control = {
     $(body, '[data-k=avail]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-buy]');
       if (b && ctx.act.buyUpgrade(b.dataset.buy)) play('upgrade');
+    });
+    // Cheapest first, until nothing else is affordable.
+    $(body, '[data-k=buyall]').addEventListener('click', () => {
+      let bought = 0;
+      for (const u of G.visibleUpgrades(ctx.state).sort((a, b) => a.cost - b.cost)) {
+        if (ctx.state.bytes >= u.cost && ctx.act.buyUpgrade(u.id)) bought++;
+      }
+      if (bought) play('upgrade');
     });
   },
   update(body, ctx) {
@@ -206,7 +224,7 @@ const control = {
           <div class="upgrade" data-id="${u.id}">
             <div class="upgrade-icon">${u.icon !== undefined ? programIcon(u.icon) : ICONS.processor}</div>
             <div class="upgrade-main"><div class="upgrade-name">${esc(u.name)}</div><div class="upgrade-desc">${esc(u.desc)}</div></div>
-            <button class="btn" data-buy="${u.id}">${formatBytes(u.cost)}</button>
+            <button class="btn" data-buy="${u.id}">Buy (${formatBytes(u.cost)})</button>
           </div>`
             )
             .join('')
@@ -217,6 +235,7 @@ const control = {
         : '<div class="empty">Nothing installed yet.</div>';
       setText($(body, '[data-k=count]'), `(${owned.length})`);
     }
+    $(body, '[data-k=buyall]').disabled = !avail.some((u) => s.bytes >= u.cost);
     body.querySelectorAll('[data-buy]').forEach((b) => {
       const u = UPGRADES.find((x) => x.id === b.dataset.buy);
       b.disabled = s.bytes < u.cost;
@@ -361,8 +380,8 @@ const taskmgr = {
     setText($(body, '[data-k=life]'), formatBytes(s.lifetime));
     setText($(body, '[data-k=total]'), formatBytes(s.totalLifetime));
     setText($(body, '[data-k=time]'), formatDuration(s.playTime));
-    setText($(body, '[data-k=os]'), `ByteTime OS ${OS_VERSIONS[s.osVersion]}`);
-    setText($(body, '[data-k=fw]'), `x${G.permanentMultiplier(s).toFixed(2)}`);
+    setText($(body, '[data-k=os]'), `ByteTime OS ${OS_VERSIONS[s.osVersion]} (x${formatMult(G.osMultiplier(s))})`);
+    setText($(body, '[data-k=fw]'), `x${formatMult(G.firmwareMultiplier(s))}`);
     setText($(body, '[data-k=reinstalls]'), String(s.reinstalls));
     setText($(body, '[data-k=ach]'), `${s.achievements.length} (+${s.achievements.length}%)`);
   },

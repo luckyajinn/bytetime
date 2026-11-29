@@ -18,7 +18,8 @@ export class WindowManager {
     this.cascade = 0;
   }
 
-  open(app, ctx) {
+  // place: { x, y, w, h } to reopen a window where the player left it.
+  open(app, ctx, place = null) {
     const existing = this.windows.get(app.id);
     if (existing) {
       if (existing.minimized) this.restore(app.id);
@@ -41,12 +42,12 @@ export class WindowManager {
       <div class="window-body"></div>`;
 
     const rect = this.desktop.getBoundingClientRect();
-    const w = Math.min(app.width || 420, rect.width - 40);
-    const h = Math.min(app.height || 360, rect.height - 40);
-    const offset = (this.cascade++ % 6) * 28;
+    const w = Math.min(place?.w || app.width || 420, rect.width - 40);
+    const h = Math.min(place?.h || app.height || 360, rect.height - 40);
+    const spot = place ? { x: place.x, y: place.y } : app.x !== undefined ? { x: app.x, y: app.y } : this.freeSpot(w, h, rect);
     // Keep every window on screen, also at high UI scales and small resolutions.
-    const left = Math.max(10, Math.min(rect.width - w - 10, app.x ?? 220 + offset));
-    const top = Math.max(10, Math.min(rect.height - h - 10, app.y ?? 40 + offset));
+    const left = Math.max(10, Math.min(rect.width - w - 10, spot.x));
+    const top = Math.max(10, Math.min(rect.height - h - 10, spot.y));
     Object.assign(win.style, { width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px' });
 
     const btn = el('button', 'task-btn', `<span class="task-icon">${ICONS[app.icon || app.id] || ''}</span><span class="task-label">${app.title}</span>`);
@@ -84,6 +85,44 @@ export class WindowManager {
     win.classList.add('opening');
     setTimeout(() => win.classList.remove('opening'), 180);
     return entry;
+  }
+
+  // Where a new window covers the least of the open ones (and never the desktop icon
+  // column if it can help it). Ties go to the spot nearest the top left.
+  freeSpot(w, h, rect) {
+    const open = [...this.windows.values()].filter((e) => !e.minimized).map((e) => ({
+      x: e.win.offsetLeft, y: e.win.offsetTop, w: e.win.offsetWidth, h: e.win.offsetHeight,
+      // Covering the Byte Processor (and its PROCESS button) counts double.
+      weight: e.app.id === 'processor' ? 2 : 1,
+    }));
+    const overlap = (x, y) => open.reduce((sum, o) => {
+      const ox = Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x));
+      const oy = Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y, o.y));
+      // Never exactly on top of another window, so the one below still shows its title.
+      const same = Math.abs(x - o.x) < 20 && Math.abs(y - o.y) < 20 ? w * h : 0;
+      return sum + ox * oy * o.weight + same;
+    }, 0);
+    // Keep clear of the desktop icons (one column or more) when there is room.
+    let iconsRight = 0;
+    for (const icon of document.querySelectorAll('.desk-icon')) iconsRight = Math.max(iconsRight, icon.getBoundingClientRect().right - rect.left);
+    const want = Math.ceil(iconsRight) + 10;
+    const minX = rect.width - w - 10 > want ? want : 10;
+    let best = { x: 220 + (this.cascade % 6) * 28, y: 40 + (this.cascade % 6) * 28, score: Infinity };
+    for (let y = 10; y <= rect.height - h - 10; y += 24) {
+      for (let x = minX; x <= rect.width - w - 10; x += 24) {
+        const score = overlap(x, y) + (x + y) * 0.5;
+        if (score < best.score) best = { x, y, score };
+      }
+    }
+    this.cascade++;
+    return best;
+  }
+
+  // Open windows and where they are, for reopening them after a reinstall or sign in.
+  snapshot() {
+    return [...this.windows.values()].filter((e) => !e.app.transient).map((e) => ({
+      id: e.app.id, x: e.win.offsetLeft, y: e.win.offsetTop, w: e.win.offsetWidth, h: e.win.offsetHeight, min: !!e.minimized,
+    }));
   }
 
   makeDraggable(win, handle) {

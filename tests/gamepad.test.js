@@ -263,12 +263,14 @@ function fakePad() {
   await S(() => window.__bytetime.give(1100));
   await page.waitForSelector('.modal-overlay .dialog', { timeout: 3000 });
   await S(() => (window.__bytetime.state.eventTimer = 1e9));
-  check((await S(() => document.activeElement?.textContent)) === 'Open', 'the dialog starts with focus on its first button');
+  check((await S(() => document.activeElement?.textContent)) === 'Open Mail', 'the dialog starts with focus on its first button');
   await tap(B.RIGHT);
-  check((await S(() => document.activeElement?.textContent)) === 'Later', 'D-pad right moves to the next dialog button');
+  check((await S(() => document.activeElement?.textContent)) === 'Open Achievements', 'D-pad right moves to the next dialog button');
   await tap(B.LEFT);
-  check((await S(() => document.activeElement?.textContent)) === 'Open', 'D-pad left moves back');
+  check((await S(() => document.activeElement?.textContent)) === 'Open Mail', 'D-pad left moves back');
   await tap(B.RIGHT);
+  await tap(B.RIGHT);
+  check((await S(() => document.activeElement?.textContent)) === 'Later', 'and on to Later');
   await page.keyboard.press('Enter');
   await wait(100);
   check(!(await page.isVisible('.window[data-app=mail]')), 'keyboard Enter presses the dialog button picked with the arrows (Later)');
@@ -318,7 +320,7 @@ function fakePad() {
     await wait(80);
   }
   await S(() => (window.__bytetime.state.eventTimer = 1e9));
-  check(answered >= 3 && !(await page.isVisible('.modal-overlay')), `B answered ${answered} unlock dialogs`);
+  check(answered >= 1 && !(await page.isVisible(".modal-overlay")), `B answered ${answered} unlock dialogs (apps that unlock together share one)`);
 
   // ---------------------------------------------------------------- right stick scrolls a long list
   await moveToSel('.desk-icon[data-app=achievements]');

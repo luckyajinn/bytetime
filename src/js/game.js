@@ -3,6 +3,7 @@ import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
   FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER,
 } from './data.js';
+import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
 
 export const SAVE_VERSION = 4;
@@ -59,6 +60,7 @@ export function newState() {
     installLog: [], // { kind: 'reinstall' | 'os', os, lifetime, seconds, firmware, at }
     eventTimer: 200,
     tutorial: { step: 0, done: false }, // the skippable tour for new players
+    windows: [], // open windows at the last save: { id, x, y, w, h, min }
     settings: { autosaveSec: 10, userName: 'User' },
     startedAt: Date.now(),
     lastSaved: Date.now(),
@@ -86,14 +88,13 @@ export function migrate(raw) {
     if (!Array.isArray(s[key])) s[key] = base[key];
   }
   for (const id of base.apps) if (!s.apps.includes(id)) s.apps.push(id);
-  for (const key of ['bytes', 'lifetime', 'totalLifetime', 'clicks', 'clicksInstall', 'playTime',
-    'firmware', 'firmwareTotal', 'reinstalls', 'junkTimer', 'osUpgrades', 'installStart', 'eventTimer']) {
-    if (!Number.isFinite(s[key]) || s[key] < 0) s[key] = 0;
-  }
-  if (!Number.isInteger(s.osVersion) || s.osVersion < 0) s.osVersion = 0;
-  s.osVersion = Math.min(s.osVersion, MAX_OS_VERSION);
+  s.windows = (Array.isArray(raw.windows) ? raw.windows : [])
+    .filter((w) => w && typeof w.id === 'string' && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(w[k])))
+    .map((w) => ({ id: w.id, x: w.x, y: w.y, w: Math.max(200, w.w), h: Math.max(120, w.h), min: !!w.min }))
+    .slice(0, 16);
   s.version = SAVE_VERSION;
-  return s;
+  // Numbers, lists and records are repaired in sanitize.js (bad imports, hand edits, old bugs).
+  return sanitizeState(s);
 }
 
 // ---------------------------------------------------------------- firmware levels
@@ -121,6 +122,24 @@ export const FIRMWARE_VERSION_SCALE = 300;
 
 function firmwareBase(state) {
   return FIRMWARE_BASE * Math.pow(FIRMWARE_VERSION_SCALE, state.osVersion);
+}
+
+// The next thing to aim for, shown in the Byte Processor: { text, at (Bytes processed this
+// install, optional), progress 0..1 or null }.
+export function nextGoal(state) {
+  const pct = (now, at) => Math.max(0, Math.min(1, now / at));
+  if (!Object.values(state.programs).some((n) => n > 0)) return { text: 'Next: buy your first program in the Program Store', progress: null };
+  const locked = APPS.filter((a) => !state.apps.includes(a.id) && a.unlock && a.unlock.lifetime !== undefined && Object.keys(a.unlock).length === 1)
+    .sort((a, b) => a.unlock.lifetime - b.unlock.lifetime)[0];
+  if (locked) return { text: `Next: ${locked.name}`, at: locked.unlock.lifetime, progress: pct(state.lifetime, locked.unlock.lifetime) };
+  if (canOsUpgrade(state)) return { text: 'Next: OS Upgrade is ready (Firmware app)', progress: 1 };
+  const gain = firmwareGain(state);
+  const nextAt = nextFirmwareAt(state);
+  const prevAt = currentFirmwareAt(state);
+  const prog = Math.max(0, Math.min(1, (state.lifetime - prevAt) / (nextAt - prevAt)));
+  if (gain < 1) return { text: 'Next: first Firmware point', at: nextAt, progress: prog };
+  if (gain >= Math.max(1, state.firmwareTotal)) return { text: `Next: reinstall for +${gain} Firmware`, progress: 1 };
+  return { text: `Next: Firmware +${gain + 1}`, at: nextAt, progress: prog };
 }
 
 export function firmwareGain(state) {
@@ -189,7 +208,9 @@ export function osUpgrade(state) {
   state.osUpgrades++;
   state.firmware = 0;
   state.firmwareTotal = 0;
-  state.fw = {};
+  // Bulk Licensing is kept, so a new version does not start without x100 and Max.
+  const bulk = fwLevel(state, 'bulk_buy');
+  state.fw = bulk ? { bulk_buy: bulk } : {};
   Object.assign(state, freshInstall());
   state.installStart = state.playTime;
   return true;
@@ -266,6 +287,28 @@ function boughtEffects(state) {
 }
 
 // Multiplier on every program from Firmware and Defrag.
+// The parts of the permanent bonus, for honest labels in the UI.
+export function bonusBreakdown(state) {
+  return {
+    firmware: 1 + FIRMWARE_BONUS_EACH * state.firmwareTotal,
+    overclock: Math.pow(1.5, fwLevel(state, 'overclock')),
+    os: osMultiplier(state),
+    achievements: achievementMultiplier(state),
+  };
+}
+
+// Firmware and Overclock only: what a reinstall carries over.
+export function firmwareMultiplier(state) {
+  const b = bonusBreakdown(state);
+  return b.firmware * b.overclock;
+}
+
+// The permanent bonus right after an OS Upgrade: Firmware and Overclock start over,
+// the version bonus grows, achievements stay.
+export function permanentAfterOsUpgrade(state) {
+  return Math.pow(OS_MULT, state.osVersion + 1) * achievementMultiplier(state);
+}
+
 export function permanentMultiplier(state) {
   return (1 + FIRMWARE_BONUS_EACH * state.firmwareTotal) * Math.pow(1.5, fwLevel(state, 'overclock')) *
     osMultiplier(state) * achievementMultiplier(state);
@@ -300,14 +343,15 @@ export function totalRate(state) {
   return PROGRAMS.reduce((sum, p) => sum + programRate(state, p.id), 0);
 }
 
+// A click boost (frenzy) multiplies the whole click, the Cache Hits share included.
 export function clickPower(state) {
-  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state) * buffMultiplier(state, 'click');
+  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state);
   let share = 0;
   for (const e of boughtEffects(state)) {
     if (e.type === 'click') power *= e.mult;
     if (e.type === 'clickFromRate') share += e.share;
   }
-  return power + totalRate(state) * share;
+  return (power + totalRate(state) * share) * buffMultiplier(state, 'click');
 }
 
 function earn(state, amount) {
@@ -532,9 +576,7 @@ export function claimEvent(state, source, reward = rollEventReward()) {
   if (source === 'packet') state.stats.packets++;
   if (source === 'popup') state.stats.popups++;
   if (reward.kind === 'burst') {
-    const rateCap = totalRate(state) * EVENTS.burstRateSec;
-    const bankCap = state.bytes * EVENTS.burstBankShare;
-    const gain = Math.max(Math.min(rateCap, bankCap), clickPower(state) * EVENTS.burstMinClicks);
+    const gain = Math.max(totalRate(state) * EVENTS.burstRateSec, clickPower(state) * EVENTS.burstMinClicks);
     earn(state, gain);
     state.stats.eventBytes += gain;
     state.stats.biggestEvent = Math.max(state.stats.biggestEvent, gain);

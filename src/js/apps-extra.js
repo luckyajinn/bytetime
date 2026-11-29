@@ -3,7 +3,7 @@ import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS } from './d
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from './achv.js';
 import { themeLogo } from './theme.js';
 import * as G from './game.js';
-import { formatBytes, formatDuration } from './format.js';
+import { formatBytes, formatDuration, formatMult } from './format.js';
 import { ICONS, badgeIcon } from './icons.js';
 import { play } from './sound.js';
 import { $, esc, setText, popText } from './apps.js';
@@ -187,11 +187,13 @@ const firmware = {
       <div class="fw-stats">
         <div><span>Firmware</span><b data-k="fw"></b></div>
         <div><span>Earned in total</span><b data-k="total"></b></div>
-        <div><span>Permanent bonus</span><b data-k="bonus"></b></div>
+        <div><span>Firmware bonus</span><b data-k="bonus"></b></div>
         <div><span>Reinstalls</span><b data-k="count"></b></div>
       </div>
+      <div class="fw-breakdown muted small" data-k="breakdown"></div>
       <div class="fw-reinstall">
         <div class="fw-gain" data-k="gain"></div>
+        <div class="fw-tip small" data-k="tip"></div>
         <div class="fw-next muted" data-k="next"></div>
         <div class="fw-progress"><div class="fw-progress-fill" data-k="prog"></div></div>
         <button class="btn fw-btn" data-k="reinstall">Reinstall ByteTime OS...</button>
@@ -222,9 +224,19 @@ const firmware = {
     const gain = G.firmwareGain(s);
     setText($(body, '[data-k=fw]'), String(s.firmware));
     setText($(body, '[data-k=total]'), String(s.firmwareTotal));
-    setText($(body, '[data-k=bonus]'), `x${G.permanentMultiplier(s).toFixed(2)}`);
+    const b = G.bonusBreakdown(s);
+    setText($(body, '[data-k=bonus]'), `x${formatMult(G.firmwareMultiplier(s))}`);
+    setText($(body, '[data-k=breakdown]'), `All programs x${formatMult(G.permanentMultiplier(s))} in total: Firmware points x${formatMult(b.firmware)}, ` +
+      `Overclock x${formatMult(b.overclock)}, OS ${OS_VERSIONS[s.osVersion]} x${formatMult(b.os)}, achievements x${formatMult(b.achievements)}.`);
     setText($(body, '[data-k=count]'), String(s.reinstalls));
-    setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware.` : 'Not enough data for Firmware yet.');
+    const faster = (1 + FIRMWARE_BONUS_EACH * (s.firmwareTotal + gain)) / (1 + FIRMWARE_BONUS_EACH * s.firmwareTotal);
+    setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware. Your next install runs about x${formatMult(faster)} faster.` : 'Not enough data for Firmware yet.');
+    const tip = $(body, '[data-k=tip]');
+    const good = gain > 0 && gain >= Math.max(1, s.firmwareTotal);
+    tip.classList.toggle('good', good);
+    setText(tip, gain <= 0 ? '' : good
+      ? 'Good time to reinstall: this at least doubles your Firmware.'
+      : `Tip: a reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
     const nextAt = G.nextFirmwareAt(s);
     const prevAt = G.currentFirmwareAt(s);
     setText($(body, '[data-k=next]'), `Next point at ${formatBytes(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);

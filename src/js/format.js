@@ -31,6 +31,15 @@ export function formatNumber(n) {
   return n.toExponential(2).replace('e+', 'e');
 }
 
+// Multipliers: "1.15", "14.3", "1,240", "7.08e5". Short at any size.
+export function formatMult(m) {
+  if (!Number.isFinite(m)) return 'huge';
+  if (m < 10) return String(Number(m.toFixed(2)));
+  if (m < 100) return String(Number(m.toFixed(1)));
+  if (m < 1e5) return Math.round(m).toLocaleString('en-US');
+  return m.toExponential(2).replace('e+', 'e');
+}
+
 export function formatDuration(sec) {
   sec = Math.floor(sec);
   const h = Math.floor(sec / 3600);

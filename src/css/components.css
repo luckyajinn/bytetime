@@ -134,7 +134,7 @@
   filter: drop-shadow(0 0 8px rgba(255, 214, 80, .9)); animation: packet-pulse 1.2s ease-in-out infinite; }
 .lucky-packet svg { width: 100%; height: 100%; }
 .lucky-packet:hover { filter: drop-shadow(0 0 12px #fff3b0) brightness(1.1); }
-.lucky-packet.popped { animation: packet-pop .35s ease-out forwards; }
+.lucky-packet.popped { animation: packet-pop .35s ease-out forwards; pointer-events: none; }
 @keyframes packet-pulse { 50% { filter: drop-shadow(0 0 14px rgba(255, 230, 120, 1)); } }
 @keyframes packet-pop { to { opacity: 0; scale: 1.8; } }
 .event-pop { position: fixed; z-index: 9700; pointer-events: none; transform: translate(-50%, -50%); font-weight: 700; font-size: 16px; color: #fff;

@@ -69,7 +69,9 @@ export function createEvents({ getState, wm, desktop, notify, onClaim, debug }) 
       packetAnim = requestAnimationFrame(step);
     };
     packetAnim = requestAnimationFrame(step);
+    // A packet pays once, however fast it is clicked.
     el.addEventListener('click', (e) => {
+      if (el.classList.contains('popped')) return;
       const r = claim('packet', e);
       el.classList.add('popped');
       el.dataset.reward = rewardText(r);
