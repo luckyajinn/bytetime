@@ -722,7 +722,7 @@ const LOGOS = {
   ),
   // A sugared churro ring, ridges running round it, around a pool of chocolate dip.
   churro: logoSvg(
-    `<circle cx="16" cy="16" r="10.4" fill="none" stroke="url(#logo-churro-a)" stroke-width="6.4"/>
+    `<g transform="translate(0.96 0.96) scale(0.94)"><circle cx="16" cy="16" r="10.4" fill="none" stroke="url(#logo-churro-a)" stroke-width="6.4"/>
      <circle cx="16" cy="16" r="9.3" fill="none" stroke="#8a4418" stroke-width="0.7" opacity="0.6"/>
      <circle cx="16" cy="16" r="11.5" fill="none" stroke="#8a4418" stroke-width="0.7" opacity="0.6"/>
      <path d="M4.35 11.76 A12.4 12.4 0 0 1 20.24 4.35" fill="none" stroke="#ffe6bc" stroke-width="0.9" stroke-linecap="round" opacity="0.8"/>
@@ -731,7 +731,7 @@ const LOGOS = {
      <ellipse cx="12.6" cy="12.4" rx="2.2" ry="1" transform="rotate(-40 12.6 12.4)" fill="#ffffff" opacity="0.28"/>
      <g fill="#fffaf0"><circle cx="25.96" cy="19.63" r="0.6"/><circle cx="18.54" cy="25.47" r="0.6"/><circle cx="8.93" cy="24.43" r="0.6"/><circle cx="6.34" cy="18.59" r="0.6"/><circle cx="7.15" cy="9.81" r="0.6"/><circle cx="15.16" cy="6.44" r="0.6"/><circle cx="24.43" cy="8.93" r="0.6"/></g>
      <path d="M16 16 V11.2 M16 16 L19.5 18" stroke="#fff4e0" stroke-width="2" stroke-linecap="round"/>
-     <circle cx="16" cy="16" r="1.5" fill="#fff4e0"/>`
+     <circle cx="16" cy="16" r="1.5" fill="#fff4e0"/></g>`
   ),
   // Three dango balls on a skewer.
   dango: logoSvg(
@@ -765,14 +765,14 @@ const LOGOS = {
   ),
   // A round of halva with rose marbling, pistachio bits and one slice pulled out.
   halva: logoSvg(
-    `<path d="M17 15 L5.41 18.11 A12 12 0 1 1 11.93 25.88 Z" fill="url(#logo-halva-a)" stroke="#7a5a3a" stroke-width="1" stroke-linejoin="round"/>
+    `<g transform="translate(-0.4 0.7)"><path d="M17 15 L5.41 18.11 A12 12 0 1 1 11.93 25.88 Z" fill="url(#logo-halva-a)" stroke="#7a5a3a" stroke-width="1" stroke-linejoin="round"/>
      <path d="M17 15 L11.93 25.88 A12 12 0 0 1 5.41 18.11 Z" transform="translate(-2 1.7)" fill="url(#logo-halva-a)" stroke="#7a5a3a" stroke-width="1" stroke-linejoin="round"/>
      <path d="M9.6 8.2 C13 5.4 17.5 10.6 23 7.4" fill="none" stroke="#e8a8b6" stroke-width="1.6" stroke-linecap="round"/>
      <path d="M15.5 21 C18.5 18 22 23.2 27 19" fill="none" stroke="#d47a90" stroke-width="2.2" stroke-linecap="round"/>
      <path d="M6.4 22.6 C7.6 21.2 9 22.6 10.2 21.4" fill="none" stroke="#d47a90" stroke-width="1.6" stroke-linecap="round"/>
      <g fill="#7ea848"><ellipse cx="23.4" cy="12.4" rx="0.7" ry="1.1" transform="rotate(35 23.4 12.4)"/><ellipse cx="10.4" cy="12.6" rx="0.7" ry="1.1" transform="rotate(-30 10.4 12.6)"/><ellipse cx="20.4" cy="24.4" rx="0.7" ry="1.1" transform="rotate(-50 20.4 24.4)"/></g>
      <path d="M17 15 V9 M17 15 L21.4 17.6" stroke="#5a2e1e" stroke-width="2.2" stroke-linecap="round"/>
-     <circle cx="17" cy="15" r="1.7" fill="#5a2e1e"/>`
+     <circle cx="17" cy="15" r="1.7" fill="#5a2e1e"/></g>`
   ),
   // A golden bun with pink icing and a cherry on top.
   icedbun: logoSvg(
@@ -788,12 +788,12 @@ const LOGOS = {
   ),
   // A coil of jalebi with a loose tail, glazed with golden syrup.
   jalebi: logoSvg(
-    `<circle cx="15.6" cy="16.6" r="10.6" fill="#ffd978"/>
+    `<g transform="translate(-0.8 -0.8) scale(1.05)"><circle cx="15.6" cy="16.6" r="10.6" fill="#ffd978"/>
      <path d="M11 17 A5 5 0 0 0 21 17 A7.5 7.5 0 0 0 6 17 A10 10 0 0 0 26 17 A12.5 12.5 0 0 0 13.5 4.5" fill="none" stroke="#8a2a02" stroke-width="4" stroke-linecap="round"/>
      <path d="M11 17 A5 5 0 0 0 21 17 A7.5 7.5 0 0 0 6 17 A10 10 0 0 0 26 17 A12.5 12.5 0 0 0 13.5 4.5" fill="none" stroke="url(#logo-jalebi-a)" stroke-width="2.2" stroke-linecap="round"/>
      <path d="M16 17 V11 M16 17 L20.4 19.6" stroke="#5a1400" stroke-width="3.6" stroke-linecap="round" opacity="0.5"/>
      <path d="M16 17 V11 M16 17 L20.4 19.6" stroke="#fffaf0" stroke-width="2" stroke-linecap="round"/>
-     <circle cx="16" cy="17" r="1.5" fill="#fffaf0"/>`
+     <circle cx="16" cy="17" r="1.5" fill="#fffaf0"/></g>`
   ),
   // A kulfi on a stick with pistachio and saffron on top.
   kulfi: logoSvg(

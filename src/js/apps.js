@@ -53,8 +53,8 @@ const processor = {
             <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M94 50H62L46 34H22M94 82H34M94 114H58L42 130H22M94 146H74L56 164H30"/>
               <path d="M246 50h32l16-16h24M246 82h60M246 114h36l16 16h20M246 146h20l18 18h26"/>
-              <path d="M138 32V20H100L84 4V-30M170 32V-30M202 32V20h38l16-16V-30"/>
-              <path d="M154 164v60M186 164v60"/>
+              <path d="M138 32V20H100L84 4V-2000M170 32V-2000M202 32V20h38l16-16V-2000"/>
+              <path d="M154 164v2000M186 164v2000"/>
             </g>
             <g fill="currentColor">
               <circle cx="22" cy="34" r="3.5"/><circle cx="34" cy="82" r="3.5"/><circle cx="22" cy="130" r="3.5"/><circle cx="30" cy="164" r="3.5"/>

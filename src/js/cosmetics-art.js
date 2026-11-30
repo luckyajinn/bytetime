@@ -30,8 +30,8 @@ export const AVATARS = [
     id: 'apricot',
     name: 'Apricot',
     svg: avatar('#f08c2a',
-      `<circle cx="32" cy="25" r="10" fill="#fff8ee"/>
-       <path d="M14 54a18 15 0 0 1 36 0z" fill="#fff8ee"/>`),
+      `<circle cx="32" cy="22" r="10" fill="#fff8ee"/>
+       <path d="M14 51a18 15 0 0 1 36 0z" fill="#fff8ee"/>`),
   },
   {
     id: 'cat',
@@ -96,7 +96,7 @@ export const AVATARS = [
     id: 'cupcake',
     name: 'Cupcake',
     svg: avatar('#ff86b4',
-      `<path d="M16 36h32l-4.5 21.5h-23z" fill="#4fbfb0" stroke="#226e64" stroke-width="1.5" stroke-linejoin="round"/>
+      `<g transform="translate(0 1.5)"><path d="M16 36h32l-4.5 21.5h-23z" fill="#4fbfb0" stroke="#226e64" stroke-width="1.5" stroke-linejoin="round"/>
        <path d="M24 39l1.5 17M32 39v17M40 39l-1.5 17" stroke="#226e64" stroke-width="1.4" opacity=".55"/>
        <g fill="#fff4f0" stroke="#c45a82" stroke-width="1.5">
          <ellipse cx="32" cy="33" rx="21" ry="7.5"/><ellipse cx="32" cy="25.5" rx="15.5" ry="6.5"/><ellipse cx="32" cy="19" rx="10" ry="5.5"/>
@@ -106,7 +106,7 @@ export const AVATARS = [
        <g stroke-width="2.4" stroke-linecap="round">
          <path d="M16.5 33l2.6 1.2M40 35.5l2.8 -.6M26 26l1.8 1.8M37 19.5l2.4 .6" stroke="#5a8ee8"/>
          <path d="M27 36l2.8 .6M46 32l1.6 -2M39.5 27l2 -1.6M27.5 20l1.8 -1.6" stroke="#ffb02e"/>
-         <path d="M22 31l1.4 -2.2M34 35.5l2 -1.8M21.5 26.5l2.4 .8M32 27.5l2.6 0" stroke="#ff6fa5"/>
+         <path d="M22 31l1.4 -2.2M34 35.5l2 -1.8M21.5 26.5l2.4 .8M32 27.5l2.6 0" stroke="#ff6fa5"/></g>
        </g>`),
   },
   {

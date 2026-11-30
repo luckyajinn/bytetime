@@ -66,7 +66,7 @@ export const ICONS = {
      <rect x="6.5" y="6.5" width="19" height="19" rx="2" fill="url(#ic-blue)" stroke="${NAVY}"/>
      <path d="M8 8.5h16" stroke="#fff" stroke-opacity=".55"/>
      <rect x="10.5" y="10.5" width="11" height="11" rx="1" fill="#eaf3ff" stroke="${NAVY}"/>
-     ${bits(16, 13, NAVY)}`
+     <g transform="translate(16 16) scale(.76) translate(-16 -16.2)">${bits(16, 13, NAVY, 1.75)}</g>`
   ),
   store: svg(
     `${grad('ic-bag', '#ffe6a8', '#f0a630')}
@@ -191,7 +191,7 @@ export const ICONS = {
      <circle cx="16" cy="16" r="13" fill="#ffe680" opacity=".35"/>
      <rect x="6.5" y="8.5" width="19" height="15" rx="2.5" fill="url(#ic-pkt)" stroke="${BRASS}"/>
      <path d="M7.3 9.8L16 16.5l8.7-6.7" fill="none" stroke="${BRASS}" stroke-width="1.3" stroke-linejoin="round"/>
-     ${bits(16, 16.5, '#5a3d00', 1.3).replace(/height="6"/, 'height="5"').replace(/v6\.4/, 'v5.4')}`
+     <g transform="translate(16 19.8) scale(.8) translate(-16 -19.2)">${bits(16, 16.5, '#5a3d00', 1.5).replace(/height="6"/, 'height="5"').replace(/v6\.4/, 'v5.4')}</g>`
   ),
   // Packet Sorter: one packet dropping toward three colored bins.
   sorter: svg(
@@ -212,8 +212,8 @@ export const ICONS = {
     `<circle cx="16" cy="16" r="12.5" fill="url(#ic-paper)" stroke="#5a6678"/>
      <circle cx="16" cy="16" r="9" fill="none" stroke="#9fb7e6" stroke-width="5" opacity=".45"/>
      <path d="M6 12.5a10.5 10.5 0 0 1 6.5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-     <circle cx="16" cy="16" r="3.5" fill="#fff" stroke="#5a6678"/>
-     <path d="M19 6v12.5a3 3 0 1 1-2-2.8V8.5l7-2v3.2z" fill="#f08c2a" stroke="#9a4e0c" stroke-width=".8" stroke-linejoin="round"/>`
+     <path d="M16.6 7.6v11.6a3.2 2.6 -20 1 1-1.9-2.4V7.6z" fill="#f08c2a" stroke="#9a4e0c" stroke-width=".8" stroke-linejoin="round"/>
+     <path d="M16.6 7.6c.4 2.2 2.4 3.1 3.9 4.4 1.5 1.3 2 3.2 1.2 5.2-.3-2-1.6-3.2-3.4-4-.7-.3-1.2-.6-1.7-1z" fill="#f08c2a" stroke="#9a4e0c" stroke-width=".8" stroke-linejoin="round"/>`
   ),
   // Help and Controls: a blue manual with a yellow question badge.
   help: svg(
@@ -221,9 +221,9 @@ export const ICONS = {
      <path d="M6.5 27a2.5 2.5 0 0 1 3-2.5H25.5v4H9a2 2 0 0 1-2.5-1.5z" fill="#f4f6fa" stroke="#173f84" stroke-linejoin="round"/>
      <path d="M10 26.5h14" stroke="#b8c4d8"/>
      <path d="M9.5 5v19" stroke="#173f84" stroke-opacity=".5"/>
-     <circle cx="17.5" cy="14" r="6" fill="#ffd23a" stroke="#9a6a00"/>
-     <path d="M15.3 12.4a2.3 2.3 0 1 1 3.3 2c-.8.4-1.1.8-1.1 1.6" fill="none" stroke="#5a3d00" stroke-width="1.7" stroke-linecap="round"/>
-     <circle cx="17.5" cy="18.1" r="1" fill="#5a3d00"/>`
+     <circle cx="16.5" cy="14" r="6" fill="#ffd23a" stroke="#9a6a00"/>
+     <path d="M14.3 12.4a2.3 2.3 0 1 1 3.3 2c-.8.4-1.1.8-1.1 1.6" fill="none" stroke="#5a3d00" stroke-width="1.7" stroke-linecap="round"/>
+     <circle cx="16.5" cy="18.1" r="1" fill="#5a3d00"/>`
   ),
   info: svg(
     `<circle cx="16" cy="16" r="12.5" fill="url(#ic-blue)" stroke="#173f84"/>
@@ -295,7 +295,7 @@ const PROGRAM_ART = [
   // 9 Neural Net: linked nodes
   ['#c2339b', (w) => `<path d="M10 11l12 10M10 21l12-10M10 11v10M22 11v10" ${S(w, 1.3)}/><circle cx="10" cy="11" r="2.2" fill="${w}"/><circle cx="10" cy="21" r="2.2" fill="${w}"/><circle cx="22" cy="11" r="2.2" fill="${w}"/><circle cx="22" cy="21" r="2.2" fill="${w}"/><circle cx="16" cy="16" r="2.6" fill="${w}"/>`],
   // 10 Data Lake: waves
-  ['#0f8f9e', (w) => `<path d="M8 11.5q2-2.5 4 0t4 0 4 0 4 0M8 16.5q2-2.5 4 0t4 0 4 0 4 0M8 21.5q2-2.5 4 0t4 0 4 0 4 0" ${S(w)}/>`],
+  ['#0f8f9e', (w) => `<path d="M8 11q2-2.5 4 0t4 0 4 0 4 0M8 16q2-2.5 4 0t4 0 4 0 4 0M8 21q2-2.5 4 0t4 0 4 0 4 0" ${S(w)}/>`],
   // 11 Fractal Engine: a triangle made of triangles
   ['#5c940d', (w, c) => `<path d="M16 8.5l8 14H8z" fill="${w}" stroke="${w}" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.3 16h7.4L16 22z" fill="${c}"/>`],
   // 12 Hologram Server: a projector beam with a floating shape
@@ -305,21 +305,21 @@ const PROGRAM_ART = [
   // 14 Fusion Core: two bytes merging into one
   ['#f03e3e', (w) => `<circle cx="12.5" cy="16" r="5.5" ${S(w, 1.8)}/><circle cx="19.5" cy="16" r="5.5" ${S(w, 1.8)}/><path d="M16 11.76a5.5 5.5 0 0 1 0 8.48a5.5 5.5 0 0 1 0-8.48z" fill="${w}"/>`],
   // 15 Swarm Bots: a tiny robot
-  ['#2b8a6e', (w, c) => `<path d="M16 12V9" ${S(w, 1.6)}/><circle cx="16" cy="8.5" r="1.5" fill="${w}"/><rect x="9.5" y="12" width="13" height="10.5" rx="2.5" fill="${w}"/><path d="M8 16v3M24 16v3" ${S(w, 1.6)}/><circle cx="13.3" cy="16.5" r="1.5" fill="${c}"/><circle cx="18.7" cy="16.5" r="1.5" fill="${c}"/><path d="M13.5 20h5" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/>`],
+  ['#2b8a6e', (w, c) => `<g transform="translate(0 .75)"><path d="M16 12V9" ${S(w, 1.6)}/><circle cx="16" cy="8.5" r="1.5" fill="${w}"/><rect x="9.5" y="12" width="13" height="10.5" rx="2.5" fill="${w}"/><path d="M8 16v3M24 16v3" ${S(w, 1.6)}/><circle cx="13.3" cy="16.5" r="1.5" fill="${c}"/><circle cx="18.7" cy="16.5" r="1.5" fill="${c}"/><path d="M13.5 20h5" stroke="${c}" stroke-width="1.2" stroke-linecap="round"/></g>`],
   // 16 Dyson Array: a star ringed by panels
   ['#d97706', (w) => `<circle cx="16" cy="16" r="3.5" fill="${w}"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="${w}" stroke-width="2.6" stroke-dasharray="3.89 2" transform="rotate(-22 16 16)"/>`],
   // 17 Wormhole Router: a funnel
   ['#862e9c', (w) => `<ellipse cx="16" cy="10.5" rx="8" ry="3" ${S(w, 1.8)}/><path d="M11 15.5a5 2 0 0 0 10 0M13.5 19.5a2.5 1.3 0 0 0 5 0" ${S(w, 1.8)}/><circle cx="16" cy="23.5" r="1.3" fill="${w}"/>`],
   // 18 Star Forge: an anvil and a spark
-  ['#9c3d1b', (w) => `<path d="M8.5 15h15v2.5c-3 0-4.5 1-5 3h2.5v3h-10v-3H13.5c-.5-2-2-3-5-3z" fill="${w}"/><path d="M16 6.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="${w}"/>`],
+  ['#9c3d1b', (w) => `<g transform="translate(0 .75)"><path d="M8.5 15h15v2.5c-3 0-4.5 1-5 3h2.5v3h-10v-3H13.5c-.5-2-2-3-5-3z" fill="${w}"/><path d="M16 6.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="${w}"/></g>`],
   // 19 Dream Compiler: a moon and a z
-  ['#364fc7', (w) => `<path d="M15.5 9a7.5 7.5 0 1 0 8 10.5A6.5 6.5 0 0 1 15.5 9z" fill="${w}" stroke="${w}" stroke-linejoin="round"/><path d="M19.5 8.5h4.5l-4.5 5h4.5" ${S(w, 1.6)}/>`],
+  ['#364fc7', (w) => `<g transform="translate(-.7 0)"><path d="M15.5 9a7.5 7.5 0 1 0 8 10.5A6.5 6.5 0 0 1 15.5 9z" fill="${w}" stroke="${w}" stroke-linejoin="round"/><path d="M19.5 8.5h4.5l-4.5 5h4.5" ${S(w, 1.6)}/></g>`],
   // 20 Galaxy Cluster: a group of stars
-  ['#1f3a7a', (w) => `<path d="${burst(13, 13, 5.5, 1.7, 4)}" fill="${w}"/><path d="${burst(21.5, 19.5, 4, 1.3, 4)}" fill="${w}"/><path d="${burst(12, 22.5, 2.6, .9, 4)}" fill="${w}"/><circle cx="21.5" cy="10" r="1.1" fill="${w}"/>`],
+  ['#1f3a7a', (w) => `<g transform="translate(-.5 -.3)"><path d="${burst(13, 13, 5.5, 1.7, 4)}" fill="${w}"/><path d="${burst(21.5, 19.5, 4, 1.3, 4)}" fill="${w}"/><path d="${burst(12, 22.5, 2.6, .9, 4)}" fill="${w}"/><circle cx="21.5" cy="10" r="1.1" fill="${w}"/></g>`],
   // 21 Entropy Reverser: an hourglass
   ['#9a7b1c', (w, c) => `<path d="M11.5 9.5c0 4 3 5 3 6.5s-3 2.5-3 6.5h9c0-4-3-5-3-6.5s3-2.5 3-6.5z" fill="${w}"/><path d="M10 8.5h12M10 23.5h12" ${S(w)}/><path d="M13.8 11.5h4.4l-2.2 3z" fill="${c}"/>`],
   // 22 Multiverse Mirror: a shape and its reflection
-  ['#ae3ec9', (w) => `<path d="M13.5 10v12h-6z" fill="${w}" stroke="${w}" stroke-linejoin="round"/><path d="M18.5 10v12h6z" ${S(w, 1.5)}/><path d="M16 7.5v17" ${S(w, 1.4)} stroke-dasharray="2 2.5"/>`],
+  ['#ae3ec9', (w) => `<path d="M13.5 10v12h-6z" fill="${w}" stroke="${w}" stroke-linejoin="round"/><path d="M18.5 10v12h6z" ${S(w, 1.5)}/><path d="M16 8.25v15.5" ${S(w, 1.4)} stroke-dasharray="2 2.5"/>`],
   // 23 Reality Kernel: a core inside a shell
   ['#2b3445', (w) => `<path d="M16 8l7 4v8l-7 4-7-4v-8z" ${S(w)}/><path d="M16 12.5l3 1.75v3.5L16 19.5l-3-1.75v-3.5z" fill="${w}"/>`],
   // 24 Infinite Loop: infinity
@@ -380,11 +380,11 @@ const BADGE_COLORS = {
 const BS = 'fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const BADGE_MARKS = {
   // bytes: the bits 1 and 0
-  bytes: `<path d="M11.5 17l1.5-1.5v7" ${BS}/><rect x="16" y="15.5" width="4.5" height="7" rx="2.25" ${BS}/>`,
+  bytes: `<g transform="translate(16 19) scale(.8) translate(-16 -19)"><path d="M11.5 17l1.5-1.5v7" ${BS}/><rect x="16" y="15.5" width="4.5" height="7" rx="2.25" ${BS}/></g>`,
   // rate: a rising line
-  rate: `<path d="M11 22.5l3.5-3.5 2.5 2 4-5" ${BS}/><path d="M18 15.5h3.5V19" ${BS}/>`,
+  rate: `<g transform="translate(-.6 0)"><path d="M11 22.5l3.5-3.5 2.5 2 4-5" ${BS}/><path d="M18 15.5h3.5V19" ${BS}/></g>`,
   // clicks: a pointer
-  clicks: '<path d="M13 13.5v10.5l2.8-2.4 1.7 3.6 1.9-.9-1.7-3.6h3.6z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/>',
+  clicks: '<path d="M13 12.9v10.5l2.8-2.4 1.7 3.6 1.9-.9-1.7-3.6h3.6z" fill="#fff" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/>',
   // programs: a window
   programs: '<path d="M11 14.5h10v9H11z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 14.5h10v3H11z" fill="#fff"/>',
   // upgrades: double chevron up

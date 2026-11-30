@@ -17,7 +17,7 @@
    orb colors for the die and lamps), so each OS version restyles it. */
 .proc-board {
   --pcb: color-mix(in srgb, var(--title-c) 62%, #0d2b22);
-  flex: 1; position: relative; overflow: hidden; padding-bottom: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1; position: relative; overflow: hidden; --proc-lift: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   border: 1px solid; border-color: #8f8a78 #fff #fff #8f8a78; border-radius: 3px;
   background:
     radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .16), transparent 62%),
@@ -26,7 +26,7 @@
   box-shadow: inset 1px 1px 0 #55503f, inset 0 3px 8px rgba(0, 0, 0, .35);
   color: color-mix(in srgb, var(--title-hi) 55%, var(--pcb));
 }
-.proc-traces { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.proc-traces { position: absolute; left: calc(50% - 170px); top: calc(50% - 93px - var(--proc-lift, 12px)); width: 340px; height: 220px; overflow: visible; pointer-events: none; }
 /* The button box is the socket with its pins; .proc-cap is the part that moves. */
 .proc-button {
   position: relative; flex: none; width: 152px; height: 132px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
@@ -35,7 +35,7 @@
 .proc-button::before { inset: 0 24px; background: repeating-linear-gradient(90deg, #f4f6fa 0 2px, #aab2c0 2px 6px, #5d6675 6px 8px, transparent 8px 16px); }
 .proc-button::after { inset: 19px 0 25px; background: repeating-linear-gradient(180deg, #f4f6fa 0 2px, #aab2c0 2px 6px, #5d6675 6px 8px, transparent 8px 16px); }
 .proc-cap {
-  position: absolute; inset: 9px 9px 15px; z-index: 1; border-radius: 9px;
+  position: absolute; inset: 9px 9px 15px; z-index: 1; padding-top: 4px; border-radius: 9px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
   border: 1px solid color-mix(in srgb, var(--title-c) 65%, #000);
   background:
@@ -50,7 +50,7 @@
 .proc-cap::before { content: ''; position: absolute; left: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: rgba(0, 0, 0, .28); box-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
 /* The die window in the middle: the same warm orb as the start button. */
 .proc-chip {
-  width: 58px; height: 40px; border-radius: 5px; display: grid; place-items: center;
+  width: 58px; height: 40px; padding: 0 0 2px 2px; border-radius: 5px; display: grid; place-items: center;
   font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: 1px; color: color-mix(in srgb, var(--orb-c) 45%, #000);
   border: 1px solid color-mix(in srgb, var(--orb-c) 60%, #000);
   background: linear-gradient(180deg, var(--orb-a) 0, var(--orb-b) 55%, color-mix(in srgb, var(--orb-b) 60%, var(--orb-c)) 100%);
@@ -79,7 +79,7 @@
 @keyframes proc-trace { 30% { color: var(--orb-b); } }
 body.no-flash .proc-button.hit .proc-chip, body.no-flash .proc-board:has(.proc-button.hit) .proc-traces { animation: none; }
 /* Eight lamps, one byte: they count clicks in binary. */
-.proc-bits { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); display: flex; gap: 5px; padding: 3px 6px; border-radius: 2px; background: color-mix(in srgb, var(--pcb) 60%, #000); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .12); }
+.proc-bits { position: relative; flex: none; margin-top: 14px; display: flex; gap: 5px; padding: 3px 6px; border-radius: 2px; background: color-mix(in srgb, var(--pcb) 60%, #000); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .12); }
 .proc-bits i { width: 9px; height: 6px; border-radius: 1px; background: color-mix(in srgb, var(--orb-c) 35%, #101010); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
 .proc-bits i:nth-child(4) { margin-right: 5px; }
 .proc-bits i.on { background: linear-gradient(180deg, #fff, var(--orb-a) 40%, var(--orb-b)); box-shadow: 0 0 5px 1px var(--orb-b); }
@@ -290,9 +290,11 @@ fieldset.danger legend { color: #b02a10; }
 .set-row { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: start; padding: 6px 0; border-bottom: 1px dotted #d9d6cc; }
 .set-row:last-child { border-bottom: 0; }
 .set-row label { padding-top: 2px; }
+.set-row:has(select, input[type=text]) label { padding-top: 3px; }
 .set-row.disabled label { color: #a19e93; }
 .set-row select, .set-row input[type=text] { min-width: 180px; }
 .set-row input[type=range] { width: 200px; vertical-align: middle; }
+.set-row input[type=checkbox] { top: 2px; }
 .range-val { margin-left: 8px; }
 .set-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
