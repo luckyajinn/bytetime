@@ -92,6 +92,8 @@ const S = (page, fn) => page.evaluate(fn);
   check(d.cooldownLeft > 0, 'Defrag goes on cooldown after a run');
   await page.click('.dialog .btn[data-i="0"]');
   check(await page.isDisabled('[data-k=start]'), 'Start button is disabled during cooldown');
+  // A big run can earn the fourth achievement, which installs the Achievements app.
+  await answerDialogs(page);
   await page.click('.window[data-app=defrag] .tb-close');
   await page.dblclick('.desk-icon[data-app=processor]');
   check(await page.isVisible('[data-k=boost]'), 'Byte Processor shows the active Defrag boost');

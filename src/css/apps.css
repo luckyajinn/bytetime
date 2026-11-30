@@ -218,6 +218,10 @@ fieldset.danger legend { color: #b02a10; }
 .app-defrag .defrag-grid .cell.miss { animation: cell-miss .4s ease-out; }
 @keyframes cell-miss { from { transform: scale(1.25); } to { transform: scale(1); } }
 .app-defrag.running .cell.bad { animation: cell-in .2s ease-out; }
+.app-defrag.full .defrag-grid { animation: defrag-full 1.6s ease-out; }
+@keyframes defrag-full { 0%, 60% { box-shadow: 0 0 0 3px #ffd54a, 0 0 18px #ffd54a; } 100% { box-shadow: none; } }
+.app-defrag .defrag-grid .cell.fixed.chain { animation: cell-chain .35s ease-out; }
+@keyframes cell-chain { from { background: #8fb4ff; transform: scale(1.2); } to { transform: scale(1); } }
 @keyframes cell-in { from { transform: scale(.4); } }
 .defrag-bar { height: 14px; flex: 0 0 14px; }
 .defrag-bar-fill { width: 0; }

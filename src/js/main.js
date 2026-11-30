@@ -68,7 +68,7 @@ const ctx = {
       refresh();
       return gain;
     },
-    finishDefrag: (fixed) => G.finishDefrag(state, fixed),
+    finishDefrag: (fixed, full) => G.finishDefrag(state, fixed, full),
   },
   shell: {
     saveNow: () => save(true),
@@ -770,6 +770,10 @@ async function osUpgrade() {
   const next = OS_VERSIONS[state.osVersion + 1];
   const now = G.permanentMultiplier(state);
   const after = G.permanentAfterOsUpgrade(state);
+  const pending = G.firmwareGain(state);
+  const counted = pending > 0
+    ? `<br><br>The <b>${pending} Firmware</b> this install would give counts toward the upgrade, so you do not need to reinstall first.`
+    : '';
   const unspent = state.firmware > 0
     ? `<br><br><b>You have ${state.firmware} unspent Firmware.</b> It is lost in the upgrade. To spend it on cosmetics, reinstall first and use the Setup shop, then upgrade.`
     : '';
@@ -780,7 +784,7 @@ async function osUpgrade() {
     message: `This wipes your Bytes, programs, upgrades, <b>all Firmware and Firmware upgrades</b> (Bulk Licensing stays).<br>` +
       `Apps, mail, achievements and cosmetics stay, and programs and clicks get x${G.OS_MULT} more for good.<br><br>` +
       `Your permanent bonus goes from <b>x${formatMult(now)}</b> now to <b>x${formatMult(after)}</b> right after the upgrade. ` +
-      `The first installs feel slower until your Firmware builds up again.` + unspent,
+      `The first installs feel slower until your Firmware builds up again.` + counted + unspent,
     buttons: [{ label: 'Upgrade', value: true }, { label: 'Cancel', value: false }],
   });
   if (!ok) return;

@@ -126,7 +126,7 @@ export const HELP_TOPICS = [
     html: () => `
       <p>An <b>OS Upgrade</b> is a bigger reset that moves you to the next version of ByteTime OS. The button is in the Firmware app, under OS Upgrade.</p>
       <h3>Cost</h3>
-      <p>You need <b>${num(osCostFor(0))} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Later versions need more; the table below has every cost. Spent Firmware still counts, because it is Firmware earned that matters.</p>
+      <p>You need <b>${num(osCostFor(0))} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Later versions need more; the table below has every cost. Spent Firmware still counts, because it is Firmware earned that matters, and so does the Firmware your current install would give: you do not need to reinstall first.</p>
       <h3>What it wipes</h3>
       <ul><li>Bytes, programs and upgrades</li><li>All Firmware and Firmware upgrades${bulk ? ` (except ${esc(bulk.name)}, which stays)` : ''}</li></ul>
       <h3>What it keeps</h3>
@@ -142,7 +142,7 @@ export const HELP_TOPICS = [
     icon: 'packet',
     html: () => `
       <h3>Defrag</h3>
-      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Clicking a block that is not red is a miss and undoes ${DEFRAG.missPenalty} fixed blocks, so aim. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
+      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Each fix also repairs ${DEFRAG.chain} more red block nearby (up to ${DEFRAG.chain + (fwUp('defrag_sweep')?.cost.length || 0)} with ${esc(fwUp('defrag_sweep')?.name || 'upgrades')}). Clicking a block that is not red is a miss and takes ${DEFRAG.missPenalty} off your fixed count, so aim; the other blocks are not touched. The boost tops out at x${DEFRAG.maxBoost}, but fix every block on the drive in one run and the round ends at once with <b>x${DEFRAG.fullBoost}</b>. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
       <h3>Packet Sorter</h3>
       <p>Drop each packet into the bin of its color. Every correct sort is a point, and a wrong bin costs a point. Points pay out as Bytes when the ${SORTER.roundSec} second round ends. The sorter cools down for ${Math.round(SORTER.cooldownSec / 60)} minutes after each round.</p>
       <h3>Lucky Packets and pop-up offers</h3>

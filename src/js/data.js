@@ -123,6 +123,7 @@ export const FIRMWARE_UPGRADES = [
   { id: 'bulk_buy', name: 'Bulk Licensing', desc: 'Adds x100 and Max buttons to the Program Store. Kept through OS Upgrades.', cost: [3] },
   { id: 'cheap_licenses', name: 'Cheap Licenses', desc: 'Programs cost 5% less per level.', cost: [4, 9, 18] },
   { id: 'defrag_pro', name: 'Defrag Pro', desc: 'Each block fixed in Defrag is worth 50% more boost.', cost: [3] },
+  { id: 'defrag_sweep', name: 'Defrag Sweep', desc: 'Each fix in Defrag also fixes 1 more nearby fragmented block per level (up to 3).', cost: [2, 5] },
 ];
 
 // New mouse: in an account's very first install, clicks count x2 for the first 10 minutes
@@ -139,7 +140,11 @@ export const DEFRAG = {
   cooldownSec: 180,
   boostPerBlock: 0.03,
   maxBoost: 2.5,
-  missPenalty: 3, // clicking a block that is not fragmented undoes this many fixed blocks
+  fullBoost: 5, // fixing every block on the grid in one round (the round ends at once)
+  spawnPerTick: 3, // new red blocks every 0.35 s, enough that the whole grid can turn red in time
+  missPenalty: 3, // clicking a block that is not fragmented takes this many off the score
+  chain: 1, // a fix also repairs this many fragmented blocks nearby (more with Defrag Sweep)
+  chainRange: 2, // "nearby": up to this many cells away, closest first
 };
 
 // Random events: a Lucky Packet floating across the desktop, or a pop-up offer window.

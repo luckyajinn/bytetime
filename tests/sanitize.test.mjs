@@ -336,7 +336,7 @@ broken('cosmetics equipped but not owned', (r) => {
   !('junk' in s.cosmetics.equipped) && s.cosmetics.toggles.clock24 === false && !('nope' in s.cosmetics.toggles)]);
 broken('osVersion 50', (r) => { r.osVersion = 50; }, (s) => ['clamped to 9', s.osVersion === 9]);
 broken('stats and defrag junk', (r) => { r.stats = { clickBytes: 'x', packets: -5, bestRate: {} }; r.defrag = { boost: 1e9, boostLeft: -1, cooldownLeft: '20' }; },
-  (s) => ['repaired', s.stats.clickBytes === 0 && s.stats.packets === 0 && s.defrag.boost === 2.5 && s.defrag.cooldownLeft === 20 && s.stats.junkDeleted === 0]);
+  (s) => ['repaired', s.stats.clickBytes === 0 && s.stats.packets === 0 && s.defrag.boost === 5 && s.defrag.cooldownLeft === 20 && s.stats.junkDeleted === 0]);
 broken('programs as a string', (r) => { r.programs = 'lots'; }, (s) => ['every program back at 0', PROGRAMS.every((p) => s.programs[p.id] === 0)]);
 broken('whole lists replaced by objects', (r) => { for (const k of ['mail', 'achievements', 'apps', 'upgrades', 'history', 'buffs', 'recycle']) r[k] = { a: 1 }; });
 

@@ -119,7 +119,7 @@ const processor = {
     const then = $(body, '[data-k=goalthen]');
     const showThen = s.firmwareTotal > 0 && s.osVersion < OS_VERSIONS.length - 1 && !G.canOsUpgrade(s);
     then.hidden = !showThen;
-    if (showThen) setText(then, `Then: ByteTime OS ${OS_VERSIONS[s.osVersion + 1]} at ${G.osUpgradeCost(s)} Firmware (${s.firmwareTotal} so far)`);
+    if (showThen) setText(then, `Then: ByteTime OS ${OS_VERSIONS[s.osVersion + 1]} at ${G.osUpgradeCost(s)} Firmware (${G.osProgress(s)} so far)`);
     const boost = $(body, '[data-k=boost]');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);

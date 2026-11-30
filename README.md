@@ -82,6 +82,8 @@ the game save.
 2. Reinstall (Firmware app) to trade this install for Firmware, which boosts everything
    for good and buys permanent upgrades.
 3. OS Upgrade (Firmware app) to trade all Firmware for the next ByteTime OS version.
+   The Firmware the current install would give counts toward the cost, so there is no
+   need to reinstall first.
    Each version multiplies programs and clicks by 3, adds two new programs to the
    Program Store (26 programs in total by Kulfi), and has its own theme, wallpaper
    and logo: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi.
@@ -90,9 +92,14 @@ the game save.
    windows appear. Clicking the packet, or the real claim button in a pop-up, gives bonus
    Bytes, an output surge (x7 for 60 s) or a click frenzy (x50 for 15 s). They can be
    turned off in Settings, Gameplay.
-6. Performance Monitor (unlocks at 1 MB): output over time, a chart per install, records
+6. Performance Monitor (unlocks at 2 MB): output over time, a chart per install, records
    and totals, and each program's share of output.
-7. Packet Sorter (unlocks at 4 MB): a 30 second mini-game. Sort packets from a conveyor belt
+7. Defrag (unlocks at 64 KB): a 20 second click game. Each red block you click is fixed,
+   along with the closest red block nearby (up to 3 nearby with the Defrag Sweep Firmware
+   upgrade). Clicking a block that is not red takes 3 off your fixed count and changes
+   nothing else. More fixed blocks give a bigger timed boost, up to x2.5. Fix every block
+   on the grid in one run and the round ends at once with x5.
+8. Packet Sorter (unlocks at 4 MB): a 30 second mini-game. Sort packets from a conveyor belt
    into the red, green or blue bin with the mouse, 1 2 3, or the arrow keys. Each point is
    worth about 6 seconds of output. 4 minute cooldown.
 
@@ -102,7 +109,8 @@ The per-version numbers live in `BALANCE` in `src/js/data.js`:
 
 - `firmwareScale`: how many times more data a Firmware point needs than in Apricot.
   x300 a version up to Fudge, then x225 a version.
-- `osCost`: Firmware earned in a version that the OS Upgrade out of it costs.
+- `osCost`: Firmware earned in a version (plus what the current install would give)
+  that the OS Upgrade out of it costs.
   50, 150, 450, 1,350, 4,050, then x1.5 a version up to 20,502 for Kulfi.
 
 Times from a greedy balance sim. The active player clicks 3 times a second and runs Defrag

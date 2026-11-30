@@ -136,7 +136,7 @@ export function sanitizeState(s) {
 
   numberGroup(s, 'stats', STATS, STAT_LIMITS);
   numberGroup(s, 'defrag', { boost: 1, boostLeft: 0, cooldownLeft: 0 }, {
-    boost: [DEFRAG.maxBoost, false], boostLeft: [DEFRAG_MAX_SEC, false], cooldownLeft: [DEFRAG.cooldownSec, false],
+    boost: [Math.max(DEFRAG.maxBoost, DEFRAG.fullBoost), false], boostLeft: [DEFRAG_MAX_SEC, false], cooldownLeft: [DEFRAG.cooldownSec, false],
   });
   if (s.defrag.boost < 1) s.defrag.boost = 1;
   numberGroup(s, 'sorter', { cooldownLeft: 0 }, { cooldownLeft: [SORTER.cooldownSec, false] });

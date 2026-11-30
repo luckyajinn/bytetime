@@ -246,15 +246,22 @@ export function osUpgradeCost(state) {
   return osCostFor(state.osVersion);
 }
 
+// Firmware earned in this version, counting what the current install would give, so an
+// upgrade never needs a reinstall first just to bank the last points.
+export function osProgress(state) {
+  return state.firmwareTotal + firmwareGain(state);
+}
+
 export function canOsUpgrade(state) {
-  return state.osVersion < MAX_OS_VERSION && state.firmwareTotal >= osUpgradeCost(state);
+  return state.osVersion < MAX_OS_VERSION && osProgress(state) >= osUpgradeCost(state);
 }
 
 // Wipes the install and all Firmware, moves to the next sweet. Apps, mail,
 // achievements and all-time stats stay.
 export function osUpgrade(state) {
   if (!canOsUpgrade(state)) return false;
-  logInstall(state, 'os', 0);
+  state.stats.bestLifetime = Math.max(state.stats.bestLifetime, state.lifetime);
+  logInstall(state, 'os', firmwareGain(state));
   rollSplits(state, false);
   state.osVersion++;
   state.osUpgrades++;
@@ -554,9 +561,17 @@ export function defragBoostSeconds(state) {
   return sec;
 }
 
-export function finishDefrag(state, fixed) {
+// How many more fragmented blocks near a clicked one a fix also repairs: 1, up to 3 with
+// Defrag Sweep.
+export function defragChain(state) {
+  return DEFRAG.chain + fwLevel(state, 'defrag_sweep');
+}
+
+// full: every block on the grid was fixed, which pays DEFRAG.fullBoost.
+export function finishDefrag(state, fixed, full = false) {
   if (!defragReady(state)) return null;
-  const boost = defragBoostFor(state, fixed);
+  const boost = full ? DEFRAG.fullBoost : defragBoostFor(state, fixed);
+  if (full) recordEvent(state, 'fullDefrag');
   state.defrag = { boost, boostLeft: fixed > 0 ? defragBoostSeconds(state) : 0, cooldownLeft: DEFRAG.cooldownSec };
   state.stats.defragRuns++;
   state.stats.bestDefrag = Math.max(state.stats.bestDefrag, fixed);

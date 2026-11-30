@@ -129,32 +129,87 @@ async function closeDialogs(page) {
   check((await page.textContent('.window[data-app=control] [data-k=buyall]')).trim() === 'Buy All', 'the Control Center button reads Buy All');
   await S(page, () => document.querySelector('.window[data-app=control] .tb-close').click());
 
-  // ---------------------------------------------------------------- Defrag misses cost 3 fixed blocks
+  // ---------------------------------------------------------------- Defrag: chain fixes, and misses cost score only
   await closeDialogs(page);
   await page.dblclick('.desk-icon[data-app=defrag]');
   await page.waitForSelector('.window[data-app=defrag]');
-  await S(page, () => { window.__bytetime.state.defrag.cooldownLeft = 0; });
+  await S(page, () => { window.__bytetime.state.defrag.cooldownLeft = 0; window.__bytetime.state.fw.defrag_sweep = 0; });
   await page.click('.window[data-app=defrag] [data-k=start]');
   await page.waitForTimeout(200);
-  for (let i = 0; i < 5; i++) {
-    await page.locator('.window[data-app=defrag] [data-k=grid] .cell.bad').first().dispatchEvent('pointerdown');
-  }
-  await page.waitForTimeout(250);
-  const r0 = await S(page, () => document.querySelector('.window[data-app=defrag] [data-k=score]').textContent);
-  check(r0.startsWith('Fixed: 5'), `five clicks on red blocks fix five (${r0})`);
-  await page.locator('.window[data-app=defrag] [data-k=grid] .cell:not(.bad):not(.fixed)').first().dispatchEvent('pointerdown');
-  await page.waitForTimeout(250);
-  const r1 = await S(page, () => document.querySelector('.window[data-app=defrag] [data-k=score]').textContent);
-  check(r1.startsWith('Fixed: 2') && r1.includes('Missed: 1'), `a click on a healthy block undoes 3 fixed blocks (${r1})`);
-  check((await page.locator('.window[data-app=defrag] [data-k=grid] .cell.fixed').count()) === 2, 'and three blue blocks turn red again');
-  await shot(page, '100-defrag-miss.png');
-  for (let i = 0; i < 3; i++) await page.locator('.window[data-app=defrag] [data-k=grid] .cell:not(.bad):not(.fixed)').nth(i + 3).dispatchEvent('pointerdown');
-  await page.waitForTimeout(250);
-  const r2 = await S(page, () => document.querySelector('.window[data-app=defrag] [data-k=score]').textContent);
-  check(r2.startsWith('Fixed: 0'), `fixed blocks never go below zero (${r2})`);
+  // Each step lays out its own red blocks and clicks inside one evaluate, so the round's
+  // random spawns cannot land in between. The grid is 16 wide: index = row * 16 + col.
+  const step = (arg) => S(page, ({ bad, click, sweep }) => {
+    const cells = [...document.querySelectorAll('.window[data-app=defrag] [data-k=grid] .cell')];
+    if (sweep !== undefined) window.__bytetime.state.fw.defrag_sweep = sweep;
+    if (bad) {
+      cells.forEach((c) => c.classList.contains('bad') && c.classList.remove('bad'));
+      for (const i of bad) cells[i].classList.add('bad');
+    }
+    const before = { fixed: cells.filter((c) => c.classList.contains('fixed')).length, bad: cells.filter((c) => c.classList.contains('bad')).length };
+    for (const i of click) cells[i].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    return {
+      before,
+      fixed: cells.filter((c) => c.classList.contains('fixed')).length,
+      bad: cells.filter((c) => c.classList.contains('bad')).map((c) => Number(c.dataset.i)),
+    };
+  }, arg);
+  const score = async () => { await page.waitForTimeout(250); return S(page, () => document.querySelector('.window[data-app=defrag] [data-k=score]').textContent); };
+  // Base: a fix repairs the closest red block nearby too (35 is next to 34, 51 is diagonal).
+  const c1 = await step({ bad: [34, 35, 51, 140], click: [34] });
+  check(c1.fixed === 2 && c1.bad.includes(51) && c1.bad.includes(140) && !c1.bad.includes(35), `one click fixes the block and the closest red one nearby (${c1.fixed} fixed, red left: ${c1.bad.join(' ')})`);
+  check((await score()).startsWith('Fixed: 2'), 'and both count');
+  // Defrag Sweep 2: up to 3 nearby, closest first, never more than 2 cells away.
+  const c2 = await step({ bad: [100, 101, 102, 116, 117, 20], click: [100], sweep: 2 });
+  check(c2.fixed === 6 && c2.bad.includes(102) && c2.bad.includes(20), `with Defrag Sweep a fix repairs up to 3 more nearby (${c2.fixed} fixed, red left: ${c2.bad.join(' ')})`);
+  check((await score()).startsWith('Fixed: 6'), 'all of them count');
+  await shot(page, '100-defrag-chain.png');
+  // A miss takes 3 off the score and changes no other block.
+  const c3 = await step({ click: [0] });
+  check(c3.fixed === c3.before.fixed && c3.bad.length === c3.before.bad, `a miss leaves every other block as it was (${c3.fixed} blue, ${c3.bad.length} red before and after)`);
+  const r1 = await score();
+  check(r1.startsWith('Fixed: 3') && r1.includes('Missed: 1'), `a miss takes 3 off the fixed count (${r1})`);
+  await step({ click: [0, 1, 2] });
+  const r2 = await score();
+  check(r2.startsWith('Fixed: 0'), `the fixed count never goes below zero (${r2})`);
+  check((await S(page, () => window.__bytetime.game.defragChain(window.__bytetime.state))) === 3, 'Defrag Sweep tops out at 3 nearby blocks');
+  await S(page, () => { window.__bytetime.state.fw.defrag_sweep = 0; });
   await page.waitForSelector('.dialog:has-text("Defrag complete")', { timeout: 8000 });
   check((await page.textContent('.modal-overlay .dialog-message')).includes('missed click'), 'the result names the missed clicks');
   await closeDialogs(page);
+
+  // ---------------------------------------------------------------- a full drive pays x5
+  const fullRules = await S(page, () => {
+    const g = window.__bytetime.game;
+    const s = g.newState();
+    const capped = g.finishDefrag(s, 144);
+    s.defrag.cooldownLeft = 0;
+    const full = g.finishDefrag(s, 144, true);
+    return { capped, full, event: s.events.includes('fullDefrag') };
+  });
+  check(fullRules.capped === 2.5 && fullRules.full === 5 && fullRules.event, `a normal run tops out at x2.5, a full drive pays x5 (${fullRules.capped}, ${fullRules.full})`);
+  await S(page, () => { window.__bytetime.state.defrag.cooldownLeft = 0; window.__bytetime.state.defrag.boostLeft = 0; });
+  await page.waitForTimeout(300);
+  check((await page.textContent('.window[data-app=defrag] [data-k=status]')).includes('Fix every block in one run for x5'), 'the Defrag window says what a full drive pays');
+  await page.click('.window[data-app=defrag] [data-k=start]');
+  await page.waitForTimeout(100);
+  // Turn every block blue but one red, then fix that last one.
+  const fullRun = await S(page, () => {
+    const cells = [...document.querySelectorAll('.window[data-app=defrag] [data-k=grid] .cell')];
+    cells.forEach((c, i) => { c.className = i === 70 ? 'cell bad' : 'cell fixed'; });
+    cells[70].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    return { boost: window.__bytetime.state.defrag.boost, left: window.__bytetime.state.defrag.boostLeft };
+  });
+  check(fullRun.boost === 5 && fullRun.left > 0, `fixing the last block ends the round at once with x5 (x${fullRun.boost})`);
+  await page.waitForSelector('.dialog:has-text("Drive fully defragmented")', { timeout: 3000 });
+  check((await page.textContent('.modal-overlay .dialog-message')).includes('x5.00'), 'the result dialog names the x5 boost');
+  await shot(page, '100-defrag-full.png');
+  await closeDialogs(page);
+  check((await page.textContent('[data-k=boost]')).includes('Defrag x5.00'), 'the Byte Processor shows the x5 Defrag boost');
+  await S(page, () => { const d = window.__bytetime.state.defrag; d.boostLeft = 0; d.boost = 1; });
+  // Enough red blocks spawn in a round that the whole grid can be reached.
+  const { DEFRAG } = await import(require('url').pathToFileURL(require('path').join(__dirname, '../src/js/data.js')).href);
+  const spawned = DEFRAG.spawnPerTick * (6 + Math.floor((DEFRAG.roundSec * 1000) / 350));
+  check(spawned >= DEFRAG.cols * DEFRAG.rows, `a ${DEFRAG.roundSec} second round spawns enough red blocks to fill the grid (${spawned} for ${DEFRAG.cols * DEFRAG.rows})`);
 
   // ---------------------------------------------------------------- Setup keeps its scroll position
   await S(page, () => {
@@ -191,6 +246,50 @@ async function closeDialogs(page) {
   await page.click('[data-setup=next]');
   await page.click('[data-setup=finish]');
   await page.waitForSelector('#login:not([hidden])');
+
+  // ---------------------------------------------------------------- OS Upgrade without a reinstall first
+  const os = await S(page, () => {
+    const g = window.__bytetime.game;
+    const s = g.newState();
+    s.firmwareTotal = 40;
+    s.lifetime = 1000 * 16 * 1048576; // +10 Firmware pending
+    const out = { pending: g.firmwareGain(s), progress: g.osProgress(s), can: g.canOsUpgrade(s) };
+    s.lifetime = 729 * 16 * 1048576; // +9: one short
+    out.short = g.canOsUpgrade(s);
+    s.lifetime = 1000 * 16 * 1048576;
+    out.done = g.osUpgrade(s);
+    out.os = s.osVersion;
+    out.firmware = s.firmwareTotal;
+    out.reinstalls = s.reinstalls;
+    out.goal = (() => { const t = g.newState(); t.firmwareTotal = 40; t.lifetime = 1000 * 16 * 1048576; t.programs.textpad = 1; t.apps = t.apps.concat(['control', 'mail', 'recycle', 'taskmgr', 'defrag', 'sorter', 'firmware', 'achievements', 'perfmon']); return g.nextGoal(t).text; })();
+    return out;
+  });
+  check(os.pending === 10 && os.progress === 50 && os.can && !os.short, `40 Firmware earned plus 10 from this install is enough for Baklava, 49 is not (${os.progress}, ${os.can}, ${os.short})`);
+  check(os.done && os.os === 1 && os.firmware === 0 && os.reinstalls === 0, 'the upgrade goes through with no reinstall first');
+  check(os.goal.startsWith('Next: OS Upgrade is ready'), `the Byte Processor says the upgrade is ready (${os.goal})`);
+  await page.click('#login-user');
+  await page.waitForSelector('.window[data-app=processor]');
+  await closeDialogs(page);
+  await S(page, () => {
+    const s = window.__bytetime.state;
+    if (!s.apps.includes('firmware')) s.apps.push('firmware');
+    s.osVersion = 0;
+    s.firmwareTotal = 40;
+    s.firmware = 0;
+    s.lifetime = 1000 * 16 * 1048576;
+    s.bytes = 0;
+  });
+  await page.dblclick('.desk-icon[data-app=firmware]');
+  await page.waitForSelector('.window[data-app=firmware]');
+  await page.waitForTimeout(400);
+  const osText = await page.textContent('.window[data-app=firmware] [data-k=ostext]');
+  check(osText.includes('you have 40 + 10 from this install') && osText.includes('no reinstall needed'), `the Firmware app counts this install toward the upgrade ("${osText.slice(0, 90)}")`);
+  check(await page.isEnabled('.window[data-app=firmware] [data-k=osupgrade]'), 'and the Upgrade button is on without a reinstall');
+  await page.click('.window[data-app=firmware] [data-k=osupgrade]');
+  await page.waitForSelector('.dialog:has-text("Upgrade to ByteTime OS Baklava")');
+  check((await page.textContent('.modal-overlay .dialog-message')).includes('do not need to reinstall first'), 'the upgrade dialog says no reinstall is needed');
+  await shot(page, '101-os-upgrade-no-reinstall.png');
+  await page.locator('.modal-overlay .dialog .btn', { hasText: 'Cancel' }).click();
 
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();

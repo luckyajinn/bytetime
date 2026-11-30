@@ -202,6 +202,8 @@ body.no-flash .tray-mail.has-unread { animation: none; }
 body.no-flash .desk-icon.new .desk-icon-img { animation: none; filter: drop-shadow(0 0 4px #ffd59a) drop-shadow(1px 2px 2px rgba(0, 0, 0, .45)); }
 body.no-flash .tray-save.active { animation: none; }
 body.no-flash .app-defrag.running .cell.bad { animation: none; }
+body.no-flash .app-defrag .defrag-grid .cell.fixed.chain { animation: none; }
+body.no-flash .app-defrag.full .defrag-grid { animation: none; outline: 3px solid #ffd54a; }
 /* Sorter: no flash or shake. The bin gets a steady colored frame for the short time it
    shows the result. */
 body.no-flash .sorter-bin.bad { animation: none; }

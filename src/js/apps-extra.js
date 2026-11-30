@@ -90,7 +90,7 @@ const defrag = {
       <div class="defrag-legend">
         <span><i class="cell bad"></i> Fragmented: click it</span>
         <span><i class="cell fixed"></i> Fixed</span>
-        <span><i class="cell miss"></i> Missed: undoes ${DEFRAG.missPenalty}</span>
+        <span><i class="cell miss"></i> Missed: -${DEFRAG.missPenalty} fixed</span>
         <span class="toolbar-spacer"></span>
         <span data-k="score"></span>
       </div>`;
@@ -99,19 +99,33 @@ const defrag = {
       const cell = e.target.closest('.cell');
       if (!cell || !this.round) return;
       if (cell.classList.contains('bad')) {
-        cell.classList.remove('bad');
-        cell.classList.add('fixed');
-        this.round.fixed++;
+        // A fix also repairs the closest fragmented blocks nearby (1, up to 3 with Defrag Sweep).
+        const grid = [...$(body, '[data-k=grid]').children];
+        const i = Number(cell.dataset.i);
+        const x = i % DEFRAG.cols, y = Math.floor(i / DEFRAG.cols);
+        const near = grid.filter((c) => c !== cell && c.classList.contains('bad')).map((c) => {
+          const j = Number(c.dataset.i);
+          const dx = Math.abs((j % DEFRAG.cols) - x), dy = Math.abs(Math.floor(j / DEFRAG.cols) - y);
+          return { c, d: Math.max(dx, dy), e: dx * dx + dy * dy };
+        }).filter((n) => n.d <= DEFRAG.chainRange).sort((a, b) => a.e - b.e).slice(0, G.defragChain(ctx.state));
+        for (const c of [cell, ...near.map((n) => n.c)]) {
+          c.classList.remove('bad', 'chain');
+          c.classList.add('fixed');
+          this.round.fixed++;
+        }
+        for (const n of near) {
+          void n.c.offsetWidth; // restart the flash
+          n.c.classList.add('chain');
+        }
         play('fix');
+        // Every block fixed: the drive is fully defragmented, and the round ends with the big boost.
+        if (grid.every((c) => c.classList.contains('fixed'))) this.finish(body, ctx, true);
         return;
       }
-      // Clicking anything else is a miss: the last fixed blocks fragment again, so
-      // clicking all over the grid costs more than it pays.
+      // Clicking anything else is a miss: it takes blocks off the score (no other block
+      // changes), so clicking all over the grid costs more than it pays.
       this.round.misses++;
-      const fixed = [...$(body, '[data-k=grid]').querySelectorAll('.cell.fixed')].filter((c) => c !== cell);
-      const undo = Math.min(DEFRAG.missPenalty, this.round.fixed, fixed.length);
-      for (let k = 0; k < undo; k++) fixed.splice(Math.floor(Math.random() * fixed.length), 1)[0].classList.replace('fixed', 'bad');
-      this.round.fixed -= undo;
+      this.round.fixed = Math.max(0, this.round.fixed - DEFRAG.missPenalty);
       cell.classList.remove('miss');
       void cell.offsetWidth; // restart the flash
       cell.classList.add('miss');
@@ -129,7 +143,7 @@ const defrag = {
     body.classList.add('running');
     const spawn = () => {
       const free = cells.filter((c) => !c.classList.contains('bad') && !c.classList.contains('fixed') && !c.classList.contains('miss'));
-      for (let k = 0; k < 2 && free.length; k++) free.splice(Math.floor(Math.random() * free.length), 1)[0].classList.add('bad');
+      for (let k = 0; k < DEFRAG.spawnPerTick && free.length; k++) free.splice(Math.floor(Math.random() * free.length), 1)[0].classList.add('bad');
     };
     for (let k = 0; k < 6; k++) spawn();
     this.round.timer = setInterval(() => {
@@ -138,22 +152,27 @@ const defrag = {
     }, 350);
     this.update(body, ctx);
   },
-  finish(body, ctx) {
+  finish(body, ctx, full = false) {
     const r = this.round;
     clearInterval(r.timer);
     this.round = null;
     body.classList.remove('running');
-    const boost = ctx.act.finishDefrag(r.fixed);
+    const boost = ctx.act.finishDefrag(r.fixed, full);
     $(body, '[data-k=grid]').querySelectorAll('.cell.bad').forEach((c) => c.classList.replace('bad', 'used'));
-    play(r.fixed > 0 ? 'upgrade' : 'error');
+    play(full ? 'fanfare' : r.fixed > 0 ? 'upgrade' : 'error');
+    this.update(body, ctx); // the round can end early, so the status line catches up now
+    if (full) body.classList.add('full');
+    setTimeout(() => body.classList.remove('full'), 1600);
     ctx.wm.dialog({
-      title: 'Defrag complete',
+      title: full ? 'Drive fully defragmented' : 'Defrag complete',
       icon: 'info',
       html: true,
-      message: (r.fixed > 0
+      message: full
+        ? `Every block on the drive is fixed!<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
+        : (r.fixed > 0
         ? `Fixed <b>${r.fixed}</b> blocks.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
         : 'No blocks were fixed, so there is no boost this time.') +
-        (r.misses ? `<br><span class="muted">${r.misses} missed click${r.misses === 1 ? '' : 's'} undid up to ${DEFRAG.missPenalty} blocks each.</span>` : ''),
+        (r.misses ? `<br><span class="muted">${r.misses} missed click${r.misses === 1 ? '' : 's'} took up to ${DEFRAG.missPenalty} blocks each off the score.</span>` : ''),
     });
   },
   unmount() {
@@ -178,7 +197,7 @@ const defrag = {
     setText($(body, '[data-k=score]'), s.stats.bestDefrag ? `Best run: ${s.stats.bestDefrag} blocks` : '');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Boost active: x${s.defrag.boost.toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}.`);
-    parts.push(G.defragReady(s) ? 'Drive is ready to defragment.' : `Cooling down: ${formatDuration(s.defrag.cooldownLeft)}.`);
+    parts.push(G.defragReady(s) ? `Drive is ready to defragment. Fix every block in one run for x${DEFRAG.fullBoost}.` : `Cooling down: ${formatDuration(s.defrag.cooldownLeft)}.`);
     setText($(body, '[data-k=status]'), parts.join(' '));
   },
 };
@@ -302,9 +321,11 @@ const firmware = {
     }
     if (!maxed) {
       const need = G.osUpgradeCost(s);
-      setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${s.firmwareTotal}). ` +
+      const pending = G.firmwareGain(s);
+      const have = pending > 0 ? `${s.firmwareTotal} + ${pending} from this install` : `${s.firmwareTotal}`;
+      setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${have}; no reinstall needed). ` +
         `Wipes everything except apps, mail, achievements, cosmetics and Bulk Licensing. Programs and clicks x${G.OS_MULT} for good.`);
-      $(body, '[data-k=osprog]').style.width = Math.min(100, (s.firmwareTotal / need) * 100).toFixed(1) + '%';
+      $(body, '[data-k=osprog]').style.width = Math.min(100, (G.osProgress(s) / need) * 100).toFixed(1) + '%';
     } else {
       setText($(body, '[data-k=ostext]'), 'Thanks for using ByteTime OS.');
       $(body, '[data-k=osprog]').style.width = '100%';
