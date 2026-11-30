@@ -30,7 +30,7 @@ body.gp-mode, body.gp-mode * { cursor: none !important; }
 .mail-item.gp-hover:not(.selected) { background: var(--row-hover); }
 .mail-folder.gp-hover { border-color: var(--face-dark); }
 .login-user.gp-hover { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent); }
-.login-user.gp-hover .login-user-icon { box-shadow: 0 0 0 2px var(--login-c), 1px 2px 3px rgba(0, 0, 0, .35); }
+.login-user.gp-hover .login-user-icon { box-shadow: 0 0 6px 2px var(--login-c), 1px 2px 3px rgba(0, 0, 0, .35); }
 .login-shutdown.gp-hover { background: rgba(255, 255, 255, .12); }
 .desk-icon.gp-hover:not(.selected) .desk-icon-label { background: rgba(255, 255, 255, .14); }
 

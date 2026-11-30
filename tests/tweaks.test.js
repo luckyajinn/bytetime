@@ -138,9 +138,11 @@ async function closeDialogs(page) {
   await page.waitForTimeout(200);
   // Each step lays out its own red blocks and clicks inside one evaluate, so the round's
   // random spawns cannot land in between. The grid is 16 wide: index = row * 16 + col.
-  const step = (arg) => S(page, ({ bad, click, sweep }) => {
+  const step = (arg) => S(page, ({ bad, click, sweep, clear }) => {
     const cells = [...document.querySelectorAll('.window[data-app=defrag] [data-k=grid] .cell')];
     if (sweep !== undefined) window.__bytetime.state.fw.defrag_sweep = sweep;
+    // A miss step first makes sure the blocks it clicks are not red (random spawns land anywhere).
+    for (const i of clear || []) cells[i].classList.remove('bad');
     if (bad) {
       cells.forEach((c) => c.classList.contains('bad') && c.classList.remove('bad'));
       for (const i of bad) cells[i].classList.add('bad');
@@ -164,11 +166,11 @@ async function closeDialogs(page) {
   check((await score()).startsWith('Fixed: 6'), 'all of them count');
   await shot(page, '100-defrag-chain.png');
   // A miss takes 3 off the score and changes no other block.
-  const c3 = await step({ click: [0] });
+  const c3 = await step({ click: [0], clear: [0] });
   check(c3.fixed === c3.before.fixed && c3.bad.length === c3.before.bad, `a miss leaves every other block as it was (${c3.fixed} blue, ${c3.bad.length} red before and after)`);
   const r1 = await score();
   check(r1.startsWith('Fixed: 3') && r1.includes('Missed: 1'), `a miss takes 3 off the fixed count (${r1})`);
-  await step({ click: [0, 1, 2] });
+  await step({ click: [0, 1, 2], clear: [0, 1, 2] });
   const r2 = await score();
   check(r2.startsWith('Fixed: 0'), `the fixed count never goes below zero (${r2})`);
   check((await S(page, () => window.__bytetime.game.defragChain(window.__bytetime.state))) === 3, 'Defrag Sweep tops out at 3 nearby blocks');
