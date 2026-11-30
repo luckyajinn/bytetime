@@ -263,13 +263,14 @@ function fakePad() {
   await S(() => window.__bytetime.give(1100));
   await page.waitForSelector('.modal-overlay .dialog', { timeout: 3000 });
   await S(() => (window.__bytetime.state.eventTimer = 1e9));
-  check((await S(() => document.activeElement?.textContent)) === 'Open Mail', 'the dialog starts with focus on its first button');
+  const firstBtn = await S(() => document.activeElement?.textContent);
+  check(/^Open/.test(firstBtn), `the dialog starts with focus on its first button (${firstBtn})`);
   await tap(B.RIGHT);
-  check((await S(() => document.activeElement?.textContent)) === 'Open Achievements', 'D-pad right moves to the next dialog button');
+  const secondBtn = await S(() => document.activeElement?.textContent);
+  check(secondBtn !== firstBtn && !!secondBtn, `D-pad right moves to the next dialog button (${secondBtn})`);
   await tap(B.LEFT);
-  check((await S(() => document.activeElement?.textContent)) === 'Open Mail', 'D-pad left moves back');
-  await tap(B.RIGHT);
-  await tap(B.RIGHT);
+  check((await S(() => document.activeElement?.textContent)) === firstBtn, 'D-pad left moves back');
+  for (let i = 0; i < 3 && (await S(() => document.activeElement?.textContent)) !== 'Later'; i++) await tap(B.RIGHT);
   check((await S(() => document.activeElement?.textContent)) === 'Later', 'and on to Later');
   await page.keyboard.press('Enter');
   await wait(100);
@@ -323,6 +324,18 @@ function fakePad() {
   check(answered >= 1 && !(await page.isVisible(".modal-overlay")), `B answered ${answered} unlock dialogs (apps that unlock together share one)`);
 
   // ---------------------------------------------------------------- right stick scrolls a long list
+  // The Achievements app opens at 4 achievements: add a few programs and clicks for them.
+  await S(() => {
+    const s = window.__bytetime.state;
+    s.programs.textpad = Math.max(2, s.programs.textpad);
+    s.programs.screensaver = Math.max(1, s.programs.screensaver);
+    s.clicks += 120;
+  });
+  await page.waitForSelector('.desk-icon[data-app=achievements]', { timeout: 3000 });
+  for (let i = 0; i < 6 && (await page.isVisible('.modal-overlay')); i++) {
+    await tap(B.B);
+    await wait(120);
+  }
   await moveToSel('.desk-icon[data-app=achievements]');
   await tap(B.A, 50);
   await tap(B.A, 50);

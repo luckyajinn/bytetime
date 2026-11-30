@@ -39,6 +39,11 @@ let lastSaveAt = performance.now();
 let loggedIn = false;
 let shuttingDown = false;
 
+function afterBuy(ok) {
+  if (ok) refresh();
+  return !!ok;
+}
+
 // ---------------------------------------------------------------- context passed to apps
 const ctx = {
   get state() {
@@ -49,9 +54,10 @@ const ctx = {
   },
   act: {
     click: () => G.click(state),
-    buyProgram: (id, n) => G.buyProgram(state, id, n) && refresh(),
-    buyUpgrade: (id) => G.buyUpgrade(state, id) && refresh(),
-    buyFirmware: (id) => G.buyFirmware(state, id) && refresh(),
+    // Each returns whether the purchase happened, so apps can play the right sound.
+    buyProgram: (id, n) => afterBuy(G.buyProgram(state, id, n)),
+    buyUpgrade: (id) => afterBuy(G.buyUpgrade(state, id)),
+    buyFirmware: (id) => afterBuy(G.buyFirmware(state, id)),
     deleteJunk: (id) => {
       const gain = G.deleteJunk(state, id);
       refresh();
@@ -490,24 +496,67 @@ function updateTray() {
 const balloonQueue = [];
 let balloonTimer = null;
 
+// Balloons of the same kind that arrive within this many seconds become one ("3 new mails").
+const BALLOON_MERGE_SEC = 10;
+const MERGED_TITLE = { 'New mail': (n) => `${n} new mails`, 'Achievement unlocked': (n) => `${n} achievements unlocked` };
+let shownBalloon = null;
+
+function balloonTitle(item) {
+  const n = item.texts.length;
+  return n > 1 ? (MERGED_TITLE[item.title] || ((k) => `${item.title} (${k})`))(n) : item.title;
+}
+
+function balloonText(item) {
+  const n = item.texts.length;
+  if (n === 1) return item.texts[0];
+  const more = n > 3 ? ` and ${n - 3} more` : '';
+  if (item.title === 'Achievement unlocked') {
+    // "Dear Diary, Two Bytes and Byte Me. Check your Mail."
+    const mail = item.texts.some((t) => t.includes('Check your Mail'));
+    const names = item.texts.map((t) => t.replace(/\s*Check your Mail\.$/, '').replace(/\.$/, ''));
+    const list = names.slice(0, 3);
+    const joined = list.length > 1 && !more ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list.join(', ');
+    return `${joined}${more}.${mail ? ' Check your Mail.' : ''}`;
+  }
+  return item.texts.slice(0, 3).join('; ') + (more ? `; ${more.trim()}.` : '');
+}
+
 function notify(title, text, appId, gameplay = false, mailId = null, silent = false) {
   if (gameplay && !prefs.gameplay.notifications) return;
   if (gameplay && !silent) play('notify');
+  const now = performance.now();
+  const recent = (it) => it && it.title === title && now - it.at < BALLOON_MERGE_SEC * 1000;
+  // Merge into the balloon on screen, or one waiting in the queue, when it is the same kind.
+  const into = recent(shownBalloon) ? shownBalloon : balloonQueue.find(recent);
+  if (into && MERGED_TITLE[title]) {
+    into.texts.push(text);
+    into.mailId = null; // several mails: open the inbox
+    if (into === shownBalloon) {
+      const b = $('#balloon');
+      b.querySelector('.balloon-title').textContent = balloonTitle(into);
+      b.querySelector('.balloon-text').textContent = balloonText(into);
+      b.dataset.mail = '';
+      clearTimeout(balloonTimer);
+      balloonTimer = setTimeout(nextBalloon, 5000);
+    }
+    return;
+  }
   // Keep the queue short when lots happen at once.
   if (balloonQueue.length >= 4) balloonQueue.splice(0, balloonQueue.length - 3);
-  balloonQueue.push({ title, text, appId, mailId });
+  balloonQueue.push({ title, texts: [text], appId, mailId, at: now });
   if (!balloonTimer) nextBalloon();
 }
 
 function nextBalloon() {
   const b = $('#balloon');
   const item = balloonQueue.shift();
+  shownBalloon = item || null;
   if (!item) {
     b.hidden = true;
     balloonTimer = null;
     return;
   }
-  b.querySelector('.balloon-title').textContent = item.title;
+  b.querySelector('.balloon-title').textContent = balloonTitle(item);
   const isAch = item.title.toLowerCase().includes('achievement');
   b.querySelector('.balloon-icon').innerHTML = isAch ? ICONS.achievements : ICONS.info;
   // Point the tail at the tray icon the news belongs to.
@@ -516,7 +565,7 @@ function nextBalloon() {
   const ar = anchor && !anchor.hidden ? anchor.getBoundingClientRect() : null;
   const right = ar ? bar.right - (ar.left + ar.width / 2) - 12 - 8 : 40;
   b.style.setProperty('--tail-right', Math.max(8, right) + 'px');
-  b.querySelector('.balloon-text').textContent = item.text;
+  b.querySelector('.balloon-text').textContent = balloonText(item);
   b.dataset.app = item.appId || '';
   b.dataset.mail = item.mailId || '';
   b.classList.toggle('balloon-ach', item.title.toLowerCase().includes('achievement'));
@@ -540,7 +589,12 @@ async function handleUnlocks(events) {
   if (events.achievements.length) {
     updateTray();
     const got = events.achievements;
-    play('unlock');
+    // Reaching 1 KB/s closes the opening with a small fanfare and a taskbar glow.
+    if (got.some((a) => a.id === 'rate_1kb')) {
+      play('fanfare');
+      document.body.classList.add('milestone');
+      setTimeout(() => document.body.classList.remove('milestone'), 2400);
+    } else play('unlock');
     if (got.length > 3) notify(`${got.length} achievements unlocked`, got.map((a) => a.name).join(', '), 'achievements', true, null, true);
     else if (state.apps.includes('mail') && !events.apps.includes('mail')) {
       for (const a of got) notify('Achievement unlocked', `${a.name}. Check your Mail.`, 'mail', true, ACH_MAIL_PREFIX + a.id, true);
@@ -878,6 +932,13 @@ function loop() {
     lastUnlockCheck = now;
     const events = checkAll();
     if (events.apps.length || events.mail.length || events.upgrades.length || events.achievements.length) handleUnlocks(events);
+    // Split times: how this install compares with the last one at each milestone.
+    for (const sp of G.checkSplits(state)) {
+      if (sp.lastSec === undefined || sp.lastSec < 0) continue;
+      const d = sp.lastSec - sp.sec;
+      const how = Math.abs(d) < 5 ? 'about the same as' : d > 0 ? `${formatDuration(d)} faster than` : `${formatDuration(-d)} slower than`;
+      notify('Split time', `${formatBytes(sp.at)} at ${formatDuration(sp.sec)}, ${how} your last install.`, null, true, null, true);
+    }
   }
   if (loggedIn && !document.hidden && now - lastUi > 1000 / prefs.graphics.uiFps) {
     lastUi = now;
@@ -890,8 +951,11 @@ function loop() {
     }
     tutorial.update(!$('#desktop').hidden);
     if (state.eventTimer <= 0) {
-      state.eventTimer = G.nextEventGap();
-      if (prefs.gameplay.randomEvents && !saver && !document.hidden && !document.querySelector('.modal-overlay')) events.spawn();
+      if (!prefs.gameplay.randomEvents) state.eventTimer = G.nextEventGap(Math.random, state);
+      else if (!saver && !document.hidden && !document.querySelector('.modal-overlay') && !events.active()) {
+        events.spawn(G.firstEventPending(state) ? 'packet' : undefined);
+        state.eventTimer = G.nextEventGap(Math.random, state);
+      } else state.eventTimer = 5; // a dialog, the screensaver or another event is up: try again shortly
     }
     if (new Date().getHours() < 4) G.recordEvent(state, 'nightOwl');
   }
@@ -1168,6 +1232,7 @@ async function start() {
       rate: () => G.totalRate(state),
       game: G,
       dialog: (o) => wm.dialog(o),
+      notify: (title, text, appId = null) => notify(title, text, appId),
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),
       music: () => musicPlayer,

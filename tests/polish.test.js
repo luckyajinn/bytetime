@@ -38,7 +38,7 @@ async function closeDialogs(page, label = 'Later') {
   await page.waitForTimeout(600);
   check((await page.locator('.modal-overlay').count()) === 1, 'the first program brings one dialog, not two');
   check((await page.textContent('.modal-overlay .dialog-message')).includes('Control Center'), 'that dialog is for Control Center');
-  check(!(await S(page, () => window.__bytetime.state.apps.includes('achievements'))), 'Achievements does not unlock before Mail');
+  check(!(await S(page, () => window.__bytetime.state.apps.includes('achievements'))), 'Achievements is not unlocked by the first program (it needs 4 achievements)');
   const balloon = await page.textContent('#balloon').catch(() => '');
   check(!balloon.includes('Check your Mail'), `no balloon asks to check Mail before Mail exists (${balloon.replace(/\s+/g, ' ').trim().slice(0, 60)})`);
   await closeDialogs(page);
@@ -53,16 +53,18 @@ async function closeDialogs(page, label = 'Later') {
   const c1 = await S(page, () => window.__bytetime.state.clicks);
   check(c1 - c0 === 1, `holding Enter counts as one click (${c1 - c0})`);
 
-  await S(page, () => window.__bytetime.give(1100));
-  await page.waitForSelector('.dialog:has-text("Mail and Achievements")', { timeout: 3000 });
-  check((await page.locator('.modal-overlay').count()) === 1, 'Mail and Achievements arrive in one dialog');
-  check((await page.locator('.modal-overlay .btn').allTextContents()).join('|') === 'Open Mail|Open Achievements|Later', 'with a button to open each');
+  // Mail (1 KB) and Recycle Bin (4 KB) unlock in the same jump here, so they share one dialog.
+  await S(page, () => window.__bytetime.give(4200));
+  await page.waitForSelector('.dialog:has-text("Recycle Bin")', { timeout: 3000 });
+  const btns = await page.locator('.modal-overlay .btn').allTextContents();
+  check((await page.locator('.modal-overlay').count()) === 1 && (await page.textContent('.modal-overlay .dialog-message')).includes('Mail'), 'apps that unlock together arrive in one dialog');
+  check(btns.includes('Open Mail') && btns.includes('Open Recycle Bin') && btns[btns.length - 1] === 'Later', `with a button to open each (${btns.join(', ')})`);
   await page.click('.modal-overlay .btn:has-text("Open Mail")');
   await page.waitForSelector('.window[data-app=mail]');
 
   // ---------------------------------------------------------------- new windows leave PROCESS visible
   await closeDialogs(page);
-  for (const id of ['achievements', 'music', 'settings']) {
+  for (const id of ['help', 'music', 'settings']) {
     await page.dblclick(`.desk-icon[data-app=${id}]`);
     await page.waitForSelector(`.window[data-app=${id}]`);
   }
@@ -157,7 +159,7 @@ async function closeDialogs(page, label = 'Later') {
   check((await page.textContent('.window[data-app=firmware] [data-k=bonus]')) === 'x1', 'with no Firmware the Firmware bonus is x1, not the achievement bonus');
   check((await page.textContent('.window[data-app=firmware] [data-k=breakdown]')).includes('achievements x'), 'the breakdown names each part of the total bonus');
   check((await page.textContent('.window[data-app=firmware] [data-k=gain]')).includes('faster'), 'the reinstall line says how much faster the next install runs');
-  check((await page.textContent('.window[data-app=firmware] [data-k=tip]')).includes('doubles'), 'and a tip says when a reinstall pays best');
+  check((await page.textContent('.window[data-app=firmware] [data-k=tip]')).includes('at least +2'), 'and a tip says when a reinstall pays best (the first one at +2 or more)');
   await shot(page, '96-firmware-labels.png');
 
   // ---------------------------------------------------------------- OS Upgrade clarity

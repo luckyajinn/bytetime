@@ -112,8 +112,10 @@ const { serve, check, results, SHOTS } = require('./helpers');
   // Start menu
   await page.click('#start-button');
   check(await page.isVisible('#start-menu'), 'start menu opens');
-  check((await page.locator('.start-item:not(.locked)').count()) === 10, 'start menu lists the 10 unlocked apps (Help and Controls is new)');
-  check((await page.locator('.start-item.locked').count()) === 4, 'start menu shows 4 locked apps with hints');
+  const appsNow = await page.evaluate(() => window.__bytetime.state.apps.length);
+  check((await page.locator('.start-item:not(.locked)').count()) === appsNow, `start menu lists every unlocked app (${appsNow})`);
+  const lockedNow = await page.locator('.start-item.locked').count();
+  check(lockedNow >= 3 && (await page.locator('.start-item.locked').first().textContent()).includes('Process'), `start menu shows the locked apps with hints (${lockedNow})`);
   await page.screenshot({ path: path.join(SHOTS, '05-start-menu.png') });
   await page.click('.start-item[data-app=settings]');
   check(await page.isVisible('.window[data-app=settings]'), 'Settings opens from the start menu');
@@ -152,7 +154,8 @@ const { serve, check, results, SHOTS } = require('./helpers');
   check(away.includes('While you were away') && away.includes('1h 0m'), 'offline dialog reports 1 hour away');
   await page.screenshot({ path: path.join(SHOTS, '06-offline.png') });
   await page.click('.dialog .btn[data-i="0"]');
-  check((await page.locator('.desk-icon').count()) === 10, 'all 10 unlocked desktop icons come back after reload');
+  const appsAfter = await page.evaluate(() => window.__bytetime.state.apps.length);
+  check((await page.locator('.desk-icon').count()) === appsAfter && appsAfter >= 9, `all ${appsAfter} unlocked desktop icons come back after reload`);
 
   // Import the earlier export
   await page.click('#start-button');

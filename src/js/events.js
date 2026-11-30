@@ -53,7 +53,11 @@ export function createEvents({ getState, wm, desktop, notify, onClaim, debug }) 
     const h = desktop.clientHeight - 30;
     const fromLeft = Math.random() < 0.5;
     const y0 = 80 + Math.random() * Math.max(40, h - 220);
-    const dur = (debug ? 6 : EVENTS.packetSec) * 1000;
+    const first = G.firstEventPending(getState());
+    // The first packet drifts a little longer and introduces itself.
+    const dur = (debug ? 6 : EVENTS.packetSec + (first ? 5 : 0)) * 1000;
+    play('packet');
+    if (first) notify('Something shiny', 'A Lucky Packet is floating across your desktop. Click it to see what is inside. If you miss it, another one comes by soon.');
     const start = performance.now();
     const step = (now) => {
       if (!packetEl) return;

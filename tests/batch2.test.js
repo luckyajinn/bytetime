@@ -47,7 +47,7 @@ const S = (page, fn) => page.evaluate(fn);
   await S(page, () => window.__bytetime.give(307200));
   await answerDialogs(page);
   const apps = await S(page, () => window.__bytetime.state.apps);
-  check(['control', 'mail', 'recycle', 'taskmgr', 'defrag', 'achievements'].every((a) => apps.includes(a)), 'Control Center, Mail, Recycle Bin, Task Manager, Defrag and Achievements unlocked by 300 KB');
+  check(['control', 'mail', 'recycle', 'taskmgr', 'defrag'].every((a) => apps.includes(a)), 'Control Center, Mail, Recycle Bin, Task Manager and Defrag unlocked by 300 KB');
   await S(page, () => document.querySelectorAll('.window .tb-close').forEach((b) => b.click()));
 
   // ---------------------------------------------------------------- Recycle Bin

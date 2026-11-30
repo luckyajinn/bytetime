@@ -115,6 +115,11 @@ export const FIRMWARE_UPGRADES = [
   { id: 'defrag_pro', name: 'Defrag Pro', desc: 'Each block fixed in Defrag is worth 50% more boost.', cost: [3] },
 ];
 
+// New mouse: in an account's very first install, clicks count x2 for the first 10 minutes
+// of play, then ease back to x1 by minute 15. Clicks only (programs are not boosted, so the
+// economy and the first reinstall barely move). Play time only, so it waits while away.
+export const FRESH = { mult: 2, fullSec: 600, endSec: 900 };
+
 // Defrag mini-game
 export const DEFRAG = {
   cols: 16,
@@ -129,7 +134,11 @@ export const DEFRAG = {
 
 // Random events: a Lucky Packet floating across the desktop, or a pop-up offer window.
 export const EVENTS = {
-  unlockLifetime: 4 * KB, // events start after this much data in the first install
+  unlockLifetime: 1 * KB, // events start after this much data in the first install
+  // An account's first events come sooner: the first is always a Lucky Packet with a
+  // Burst (about a minute after 1 KB), a missed first packet comes back soon, and the
+  // second event is a click Frenzy. After that, the normal timing below.
+  first: { delaySec: 60, missedGap: [45, 75], earlyGap: [70, 110], earlyCount: 2, minClicks: 60, burstSec: 240 },
   minGapSec: 150,
   maxGapSec: 420,
   packetSec: 13, // how long a packet stays on screen
@@ -175,13 +184,14 @@ export const APPS = [
   { id: 'store', name: 'Program Store', unlock: null, hint: '' },
   { id: 'control', name: 'Control Center', unlock: { anyProgram: true }, hint: 'Buy your first program' },
   { id: 'mail', name: 'Mail', unlock: { lifetime: KB }, hint: 'Process 1 KB' },
-  { id: 'recycle', name: 'Recycle Bin', unlock: { lifetime: 8 * KB }, hint: 'Process 8 KB' },
-  { id: 'taskmgr', name: 'Task Manager', unlock: { lifetime: 50 * KB }, hint: 'Process 50 KB' },
-  { id: 'defrag', name: 'Defrag', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
+  // Spaced so something new arrives every minute or two in the first install.
+  { id: 'recycle', name: 'Recycle Bin', unlock: { lifetime: 4 * KB }, hint: 'Process 4 KB' },
+  { id: 'taskmgr', name: 'Task Manager', unlock: { lifetime: 20 * KB }, hint: 'Process 20 KB' },
+  { id: 'defrag', name: 'Defrag', unlock: { lifetime: 64 * KB }, hint: 'Process 64 KB' },
   { id: 'sorter', name: 'Packet Sorter', unlock: { lifetime: 4 * MB }, hint: 'Process 4 MB' },
-  { id: 'firmware', name: 'Firmware', unlock: { lifetime: 8 * MB }, hint: 'Process 8 MB' },
-  { id: 'achievements', name: 'Achievements', unlock: { lifetime: KB }, hint: 'Process 1 KB' },
-  { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
+  { id: 'firmware', name: 'Firmware', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
+  { id: 'achievements', name: 'Achievements', unlock: { achievements: 4 }, hint: 'Earn 4 achievements' },
+  { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: 2 * MB }, hint: 'Process 2 MB' },
   { id: 'music', name: 'Music', unlock: null, hint: '' },
   { id: 'help', name: 'Help and Controls', unlock: null, hint: '' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
@@ -194,7 +204,50 @@ export const MAILS = [
     'Your first kilobyte is processed. That is a real milestone. Most users never get this far, mainly because they never turn the computer on.',
     'Tip: programs keep working while you are away. Leave them running and come back later.',
   ] },
-  { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 8 * KB }, body: [
+  // Rex sets a rate to beat, five times, in an account's first install only.
+  { id: 'rex_1', from: 'Rex (across the street)', subject: 'new computer?', trigger: { lifetime: 2 * KB, firstInstall: true, playTimeUnder: 3600 }, body: [
+    'Saw the box in your recycling. Nice. Mine does 20 B/s. Just so you know.',
+  ] },
+  { id: 'rex_2', from: 'Rex (across the street)', subject: 're: new computer?', trigger: { rate: 20, firstInstall: true, playTimeUnder: 3600 }, body: [
+    '20 B/s, Dot says. Cute. I bought another Screensaver. Mine does 80 B/s now.',
+  ] },
+  { id: 'rex_3', from: 'Rex (across the street)', subject: 'ok', trigger: { rate: 80, firstInstall: true, playTimeUnder: 3600 }, body: [
+    'Fine. 80. I have been up all night. 300 B/s. Your move.',
+  ] },
+  { id: 'rex_4', from: 'Rex (across the street)', subject: 'whatever', trigger: { rate: 300, firstInstall: true, playTimeUnder: 3600 }, body: [
+    'I am not mad. I am just letting you know my machine does 1 KB/s and has a racing stripe now.',
+  ] },
+  { id: 'rex_5', from: 'Rex (across the street)', subject: 'brb', trigger: { rate: KB, firstInstall: true, playTimeUnder: 3600 }, body: [
+    'My computer is making a noise like a kettle. Taking a short break. This is not over.',
+  ] },
+  // Rex again, after reinstalls: a short second arc.
+  { id: 'rex_6', from: 'Rex (across the street)', subject: 'wait what', trigger: { reinstalls: 1, lifetime: MB, osVersionBelow: 1 }, body: [
+    'Dot says you wiped your whole computer on purpose and it came back faster. That is not how computers work.',
+    'I am going to try it. If mine catches fire I am sending you the bill.',
+  ] },
+  { id: 'rex_7', from: 'Rex (across the street)', subject: 'reinstall number three', trigger: { reinstalls: 3, osVersionBelow: 1 }, body: [
+    'Okay, it worked. My machine is faster too. I timed my last install. Beat that.',
+    'You cannot see my times. That is the point.',
+  ] },
+  { id: 'rex_8', from: 'Rex (across the street)', subject: 'truce?', trigger: { reinstalls: 5, osVersionBelow: 1 }, body: [
+    'Five reinstalls. Respect. I heard there is a whole new version of the OS coming. Baklava. Sounds delicious.',
+  ] },
+  // Pip teases the next version while Firmware builds up in Apricot.
+  { id: 'pip_baklava_1', from: 'Pip (OS Team)', subject: 'Psst: Baklava', trigger: { firmwareTotal: 10, osVersionBelow: 1 }, body: [
+    'Hi, Pip here. You have earned 10 Firmware. At 50 Firmware you can upgrade to ByteTime OS Baklava.',
+    'It is a proper new version: new colors, a new wallpaper, its own music, two new programs, and everything runs three times faster.',
+  ] },
+  { id: 'pip_baklava_2', from: 'Pip (OS Team)', subject: 'Halfway to Baklava', trigger: { firmwareTotal: 25, osVersionBelow: 1 }, body: [
+    'Halfway to 50 Firmware. Tip: before you upgrade, spend any spare Firmware on cosmetics in Setup. Cosmetics stay forever.',
+  ] },
+  { id: 'pip_baklava_3', from: 'Pip (OS Team)', subject: 'Almost there', trigger: { firmwareTotal: 40, osVersionBelow: 1 }, body: [
+    '40 Firmware. One or two more reinstalls and Baklava is yours. The upgrade button is in the Firmware app, right under Reinstall.',
+  ] },
+  { id: 'settling', from: 'ByteTime Support', subject: 'Your new machine is settling in', trigger: { playTime: 600, firstInstall: true, playTimeUnder: 1200 }, body: [
+    'A new ByteTime machine comes with a new mouse. For your first ten minutes of play its ball is perfectly clean, so every click counts double.',
+    'Over the next five minutes it picks up a little dust and eases back to normal. Nothing is lost, and your programs are not affected.',
+  ] },
+  { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 4 * KB }, body: [
     'Old files pile up in the Recycle Bin over time.',
     'Deleting them for good frees up space, and somehow that turns into Bytes. We do not fully understand it either.',
   ] },
@@ -202,11 +255,11 @@ export const MAILS = [
     'Hi, I can hear your computer fan through the wall.',
     'Not complaining. It is kind of relaxing. Whatever you are doing in there, keep it up.',
   ] },
-  { id: 'taskmgr_tip', from: 'ByteTime Support', subject: 'New tool: Task Manager', trigger: { lifetime: 50 * KB }, body: [
-    'You have processed 50 KB. Task Manager is now on your desktop.',
+  { id: 'taskmgr_tip', from: 'ByteTime Support', subject: 'New tool: Task Manager', trigger: { lifetime: 20 * KB }, body: [
+    'You have processed 20 KB. Task Manager is now on your desktop.',
     'Use it to see which programs are pulling their weight.',
   ] },
-  { id: 'defrag_tip', from: 'ByteTime Support', subject: 'Your drive is fragmented', trigger: { lifetime: 256 * KB }, body: [
+  { id: 'defrag_tip', from: 'ByteTime Support', subject: 'Your drive is fragmented', trigger: { lifetime: 64 * KB }, body: [
     'Our scan found fragmented blocks on your drive. Run Defrag and click the red blocks to fix them.',
     'The more you fix in one run, the bigger the speed boost. Defrag needs a few minutes to cool down between runs.',
   ] },
@@ -218,7 +271,7 @@ export const MAILS = [
     'One whole megabyte. Our records show your machine is now the busiest one on the street.',
     'Rumor has it that users who reach a lot more than this start thinking about a fresh reinstall. We cannot imagine why.',
   ] },
-  { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: 8 * MB }, body: [
+  { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: MB }, body: [
     'A fresh install wipes your Bytes, programs and upgrades. In return, your machine keeps Firmware.',
     'Firmware never goes away. Every point makes your programs faster, and you can spend it on permanent upgrades.',
     'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 16 MB.',

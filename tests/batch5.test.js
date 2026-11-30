@@ -90,7 +90,8 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   const rateBoost = await S(page, () => Number(document.querySelector('[data-k=rate]').textContent.split(' ')[0]));
   check(rateBoost > rateBase * 6, `the surge multiplies output (${rateBase} to ${rateBoost})`);
   await page.waitForTimeout(5300);
-  check((await S(page, () => window.__bytetime.state.buffs.length)) === 0 && (await page.isHidden('[data-k=boost]')), `the surge ends on time (${r0} Text Pads)`);
+  // The boost line may still show the new mouse bonus of a first install, but not the surge.
+  check((await S(page, () => window.__bytetime.state.buffs.length)) === 0 && !(await page.textContent('[data-k=boost]')).includes('Output x7'), `the surge ends on time (${r0} Text Pads)`);
 
   // ---------------------------------------------------------------- automatic spawning and the setting
   await answerDialogs(page);

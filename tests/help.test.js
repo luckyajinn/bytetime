@@ -124,7 +124,7 @@ async function allTopicsFit(page, label, shotPrefix) {
   check(!banned, `no real product or company names${banned ? ': ' + banned.join(', ') : ''}`);
 
   // Facts that must match data.js and game.js.
-  check(/Mail\s+Process 1 KB/.test(texts.start) && /Defrag\s+Process 256 KB/.test(texts.start) && /Firmware\s+Process 8 MB/.test(texts.start) &&
+  check(/Mail\s+Process 1 KB/.test(texts.start) && /Defrag\s+Process 64 KB/.test(texts.start) && /Firmware\s+Process 1 MB/.test(texts.start) &&
     /Control Center\s+Buy your first program/.test(texts.start), 'Getting started lists app unlocks with their amounts');
   check(!/Help and Controls\s+Ready/.test(texts.start), 'the app table does not list Help itself');
   check(texts.reinstall.includes('16 MB') && texts.reinstall.includes('+3%') && /double/.test(texts.reinstall), 'Reinstall names the 16 MB first point, +3% per point and the doubling tip');

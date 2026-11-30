@@ -252,11 +252,13 @@ const firmware = {
     const faster = (1 + FIRMWARE_BONUS_EACH * (s.firmwareTotal + gain)) / (1 + FIRMWARE_BONUS_EACH * s.firmwareTotal);
     setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware. Your next install runs about x${formatMult(faster)} faster.` : 'Not enough data for Firmware yet.');
     const tip = $(body, '[data-k=tip]');
-    const good = gain > 0 && gain >= Math.max(1, s.firmwareTotal);
+    const good = gain > 0 && gain >= G.reinstallTarget(s);
     tip.classList.toggle('good', good);
     setText(tip, gain <= 0 ? '' : good
-      ? 'Good time to reinstall: this at least doubles your Firmware.'
-      : `Tip: a reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
+      ? (s.firmwareTotal === 0 ? `Good time for your first reinstall: +${gain} Firmware buys both Overclock and Turbo Clicks in Setup.` : 'Good time to reinstall: this at least doubles your Firmware.')
+      : s.firmwareTotal < 2
+        ? 'Tip: wait for at least +2 Firmware, so the next install is clearly faster.'
+        : `Tip: a reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
     const nextAt = G.nextFirmwareAt(s);
     const prevAt = G.currentFirmwareAt(s);
     // Green bar: the Firmware banked so far in this install, which keeps growing while you
@@ -264,9 +266,9 @@ const firmware = {
     const bank = $(body, '[data-k=bank]');
     bank.hidden = gain < 1;
     if (gain >= 1) {
-      const target = Math.max(1, s.firmwareTotal);
+      const target = G.reinstallTarget(s);
       setText($(body, '[data-k=banktext]'), `Banked so far: +${gain} Firmware`);
-      setText($(body, '[data-k=banktarget]'), gain >= target ? 'Doubles your Firmware' : `Doubles at +${target}`);
+      setText($(body, '[data-k=banktarget]'), s.firmwareTotal < 2 ? (gain >= target ? 'Good first reinstall' : `Good at +${target}`) : gain >= target ? 'Doubles your Firmware' : `Doubles at +${target}`);
       $(body, '[data-k=bankfill]').style.width = Math.min(100, (gain / target) * 100).toFixed(1) + '%';
       bank.classList.toggle('full', gain >= target);
     }

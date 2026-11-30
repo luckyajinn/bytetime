@@ -42,7 +42,15 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   for (let i = 0; i < 5; i++) await page.click('[data-k=process]');
 
   // ---------------------------------------------------------------- first achievements and their emails
-  await S(page, () => window.__bytetime.give(2048));
+  // Four achievements open the Achievements app: 1 KB, 100 clicks, a Text Pad, a Screensaver.
+  await S(page, () => {
+    const s = window.__bytetime.state;
+    window.__bytetime.give(2048);
+    s.clicks += 120;
+    s.clicksInstall += 120;
+    s.programs.textpad = 2;
+    s.programs.screensaver = 1;
+  });
   await page.waitForSelector('#balloon:not([hidden])');
   const balloon = await page.textContent('#balloon');
   check(/achievement/i.test(balloon), `a tray balloon announces the achievement ("${balloon.trim().slice(0, 60)}")`);
@@ -51,7 +59,7 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   check(got.length >= 1, `achievements unlocked at 2 KB: ${got.join(', ')}`);
   const mails = await S(page, () => window.__bytetime.state.mail.map((m) => m.id));
   check(got.every((id) => mails.includes('ach:' + id)), 'every achievement sent an email');
-  check(await S(page, () => window.__bytetime.state.apps.includes('achievements')), 'Achievements app unlocks with the first achievement');
+  check(await S(page, () => window.__bytetime.state.apps.includes('achievements')), 'Achievements app unlocks with the fourth achievement');
 
   // ---------------------------------------------------------------- Achievements app
   await page.waitForSelector('.window[data-app=achievements]');
@@ -74,6 +82,9 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   await page.click('.mail-item');
   check(await page.isVisible('.mail-ach'), 'an achievement email shows the achievement box');
   await shot(page, '21-achievement-mail.png');
+  await page.click('[data-k=readall]');
+  // Reading every mail can itself unlock an achievement (and its mail), so settle and read again.
+  await page.waitForTimeout(600);
   await page.click('[data-k=readall]');
   check((await page.locator('.mail-folder[data-folder=achievements] .mail-folder-count').textContent()) === '', 'Mark all read clears the folder count');
   await page.click('.window[data-app=mail] .tb-close');

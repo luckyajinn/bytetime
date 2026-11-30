@@ -88,6 +88,8 @@ body.q-low .proc-traces { display: none; }
 .proc-goal { margin: 0 14px 8px; font-size: 11px; color: #6b5a3e; text-align: center; }
 .proc-goal-bar { height: 7px; margin: 3px auto 0; max-width: 260px; padding: 1px; border: 1px solid #c9b48e; border-radius: 2px; background: #fff; }
 .proc-goal-bar[hidden] { display: none; }
+.proc-goal-then { margin-top: 3px; font-size: 10.5px; color: #8a7a5e; }
+.proc-goal-then[hidden] { display: none; }
 .proc-goal-fill { height: 100%; background: linear-gradient(90deg, #ffc27a, #f08c2a); }
 .proc-footer { text-align: center; padding: 8px; border-top: 1px solid #e4d6bd; background: #f3e8d4; }
 .proc-pop { position: absolute; z-index: 2; pointer-events: none; font-weight: 700; font-size: 16px; --ink: color-mix(in srgb, var(--title-c) 55%, #000); color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 1px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink), 0 2px 3px rgba(0, 0, 0, .5); transform: translate(-50%, -50%); animation: pop .9s ease-out forwards; }

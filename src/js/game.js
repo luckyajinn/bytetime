@@ -1,7 +1,7 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, FRESH, MB, GB,
 } from './data.js';
 import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -58,9 +58,10 @@ export function newState() {
     // For the Performance Monitor: one sample per minute of play, and one entry per install.
     history: [], // { t: Date.now(), p: playTime, r: Bytes/s, l: totalLifetime }
     installLog: [], // { kind: 'reinstall' | 'os', os, lifetime, seconds, firmware, at }
-    eventTimer: 200,
+    eventTimer: EVENTS.first.delaySec,
     tutorial: { step: 0, done: false }, // the skippable tour for new players
     windows: [], // open windows at the last save: { id, x, y, w, h, min }
+    splits: { cur: {}, last: {} }, // seconds into the install at each SPLIT_MARKS mark, this one and the last
     clickRate: 0, // Bytes per second from manual clicks, a running average for the reports
     clickAcc: 0, // click Bytes since the last tick
     settings: { autosaveSec: 10, userName: 'User' },
@@ -91,6 +92,14 @@ export function migrate(raw) {
   }
   for (const id of base.apps) if (!s.apps.includes(id)) s.apps.push(id);
   for (const key of ['clickRate', 'clickAcc']) if (!Number.isFinite(s[key]) || s[key] < 0 || s[key] > 1e300) s[key] = 0;
+  const splitMap = (m) => {
+    const out = {};
+    if (m && typeof m === 'object') for (const at of SPLIT_MARKS) if (Number.isFinite(m[at]) && m[at] >= -1) out[String(at)] = Math.round(m[at]);
+    return out;
+  };
+  s.splits = { cur: splitMap(raw.splits?.cur), last: splitMap(raw.splits?.last) };
+  // A save from before split times: marks this install already passed have no time (-1).
+  if (!raw.splits) for (const at of SPLIT_MARKS) if ((Number(raw.lifetime) || 0) >= at) s.splits.cur[String(at)] = -1;
   s.windows = (Array.isArray(raw.windows) ? raw.windows : [])
     .filter((w) => w && typeof w.id === 'string' && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(w[k])))
     .map((w) => ({ id: w.id, x: w.x, y: w.y, w: Math.max(200, w.w), h: Math.max(120, w.h), min: !!w.min }))
@@ -141,8 +150,39 @@ export function nextGoal(state) {
   const prevAt = currentFirmwareAt(state);
   const prog = Math.max(0, Math.min(1, (state.lifetime - prevAt) / (nextAt - prevAt)));
   if (gain < 1) return { text: 'Next: first Firmware point', at: nextAt, progress: prog };
-  if (gain >= Math.max(1, state.firmwareTotal)) return { text: `Next: reinstall for +${gain} Firmware`, progress: 1 };
+  // A reinstall is suggested once it at least doubles your Firmware, and never for a single
+  // point (+3%), so the first reinstall already feels faster.
+  if (gain >= reinstallTarget(state)) return { text: `Next: reinstall for +${gain} Firmware`, progress: 1 };
   return { text: `Next: Firmware +${gain + 1}`, at: nextAt, progress: prog };
+}
+
+// The Firmware gain at which a reinstall pays well: double what you have, and at least 2.
+export function reinstallTarget(state) {
+  return Math.max(2, state.firmwareTotal);
+}
+
+// ---------------------------------------------------------------- split times
+// Time into the install at which it passed each mark, for "2:05 faster than last time".
+export const SPLIT_MARKS = [MB, 16 * MB, 128 * MB, GB, 8 * GB, 64 * GB];
+
+// Returns the marks passed since the last call: [{ at, sec, lastSec }].
+export function checkSplits(state) {
+  const sp = state.splits;
+  const out = [];
+  const sec = Math.round(state.playTime - state.installStart);
+  for (const at of SPLIT_MARKS) {
+    const key = String(at);
+    if (sp.cur[key] !== undefined || state.lifetime < at) continue;
+    sp.cur[key] = sec;
+    out.push({ at, sec, lastSec: sp.last[key] });
+  }
+  return out;
+}
+
+// At a reinstall the splits of this install become the ones to beat. An OS Upgrade
+// changes the pace completely, so it starts over.
+function rollSplits(state, keep) {
+  state.splits = { cur: {}, last: keep ? state.splits.cur : {} };
 }
 
 export function firmwareGain(state) {
@@ -171,6 +211,7 @@ export function reinstall(state) {
   if (state.playTime - state.installStart < 15 * 60) recordEvent(state, 'speedReinstall');
   if (state.clicksInstall === 0) recordEvent(state, 'noClickInstall');
   logInstall(state, 'reinstall', gain);
+  rollSplits(state, true);
   Object.assign(state, freshInstall());
   state.installStart = state.playTime;
   const qb = fwLevel(state, 'quick_boot');
@@ -207,6 +248,7 @@ export function canOsUpgrade(state) {
 export function osUpgrade(state) {
   if (!canOsUpgrade(state)) return false;
   logInstall(state, 'os', 0);
+  rollSplits(state, false);
   state.osVersion++;
   state.osUpgrades++;
   state.firmware = 0;
@@ -346,6 +388,15 @@ export function totalRate(state) {
   return PROGRAMS.reduce((sum, p) => sum + programRate(state, p.id), 0);
 }
 
+// New mouse bonus for clicks: only the account's very first install, by play time in it.
+export function freshMultiplier(state) {
+  if (state.reinstalls > 0 || state.osVersion > 0) return 1;
+  const t = state.playTime - (state.installStart || 0);
+  if (t <= FRESH.fullSec) return FRESH.mult;
+  if (t >= FRESH.endSec) return 1;
+  return FRESH.mult - (FRESH.mult - 1) * ((t - FRESH.fullSec) / (FRESH.endSec - FRESH.fullSec));
+}
+
 // A click boost (frenzy) multiplies the whole click, the Cache Hits share included.
 export function clickPower(state) {
   let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state);
@@ -354,7 +405,7 @@ export function clickPower(state) {
     if (e.type === 'click') power *= e.mult;
     if (e.type === 'clickFromRate') share += e.share;
   }
-  return (power + totalRate(state) * share) * buffMultiplier(state, 'click');
+  return (power * freshMultiplier(state) + totalRate(state) * share) * buffMultiplier(state, 'click');
 }
 
 function earn(state, amount) {
@@ -432,6 +483,11 @@ export function conditionMet(state, cond) {
   if (cond.defragRuns !== undefined && state.stats.defragRuns < cond.defragRuns) return false;
   if (cond.bestDefrag !== undefined && state.stats.bestDefrag < cond.bestDefrag) return false;
   if (cond.playTime !== undefined && state.playTime < cond.playTime) return false;
+  // Only before this much play time: keeps opening mail from flooding old saves.
+  if (cond.playTimeUnder !== undefined && state.playTime >= cond.playTimeUnder) return false;
+  // Only in an account's very first install (no reinstall or OS Upgrade yet).
+  if (cond.firstInstall && (state.reinstalls > 0 || state.osVersion > 0)) return false;
+  if (cond.osVersionBelow !== undefined && state.osVersion >= cond.osVersionBelow) return false;
   if (cond.mailRead !== undefined && mailReadCount(state) < cond.mailRead) return false;
   if (cond.achievements !== undefined && state.achievements.length < cond.achievements) return false;
   if (cond.event !== undefined && !state.events.includes(cond.event)) return false;
@@ -456,6 +512,7 @@ export function checkUnlocks(state) {
   for (const app of APPS) {
     if (!state.apps.includes(app.id) && conditionMet(state, app.unlock)) {
       state.apps.push(app.id);
+      if (app.id === 'recycle') state.junkTimer = Math.min(state.junkTimer, 4); // the first file shows up right away
       events.apps.push(app.id);
     }
   }
@@ -575,8 +632,29 @@ export function eventsUnlocked(state) {
   return state.totalLifetime >= EVENTS.unlockLifetime;
 }
 
-export function nextEventGap(rng = Math.random) {
+// Packets and pop-ups claimed so far, over the whole account.
+export function eventsClaimed(state) {
+  return state.stats.packets + state.stats.popups;
+}
+
+function firstInstall(state) {
+  return state.reinstalls === 0 && state.osVersion === 0;
+}
+
+// The first events of an account come sooner, and a missed first packet comes back soon.
+export function nextEventGap(rng = Math.random, state = null) {
+  const f = EVENTS.first;
+  if (state && firstInstall(state)) {
+    const n = eventsClaimed(state);
+    if (n === 0) return f.missedGap[0] + rng() * (f.missedGap[1] - f.missedGap[0]);
+    if (n < f.earlyCount) return f.earlyGap[0] + rng() * (f.earlyGap[1] - f.earlyGap[0]);
+  }
   return EVENTS.minGapSec + rng() * (EVENTS.maxGapSec - EVENTS.minGapSec);
+}
+
+// The very first event an account gets is a Lucky Packet with a Burst.
+export function firstEventPending(state) {
+  return firstInstall(state) && eventsClaimed(state) === 0;
 }
 
 export function rollEventReward(rng = Math.random) {
@@ -590,11 +668,17 @@ export function rollEventReward(rng = Math.random) {
 }
 
 // Applies a reward. source is 'packet' or 'popup'. Returns what happened, for the UI.
-export function claimEvent(state, source, reward = rollEventReward()) {
+export function claimEvent(state, source, reward = null) {
+  const first = firstEventPending(state);
+  // The account's first event is a Burst, the second a Frenzy (fun to click, worth what you click).
+  const second = !first && firstInstall(state) && eventsClaimed(state) === 1;
+  if (!reward) reward = first ? EVENTS.rewards.find((r) => r.kind === 'burst') : second ? EVENTS.rewards.find((r) => r.kind === 'frenzy') : rollEventReward();
   if (source === 'packet') state.stats.packets++;
   if (source === 'popup') state.stats.popups++;
+  // After an early event is caught, the next one follows the early or normal gap, not the short retry.
+  if (first || second) state.eventTimer = Math.max(state.eventTimer, nextEventGap(Math.random, state));
   if (reward.kind === 'burst') {
-    const gain = Math.max(totalRate(state) * EVENTS.burstRateSec, clickPower(state) * EVENTS.burstMinClicks);
+    const gain = Math.max(totalRate(state) * (first ? EVENTS.first.burstSec : EVENTS.burstRateSec), clickPower(state) * (first ? EVENTS.first.minClicks : EVENTS.burstMinClicks));
     earn(state, gain);
     state.stats.eventBytes += gain;
     state.stats.biggestEvent = Math.max(state.stats.biggestEvent, gain);

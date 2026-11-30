@@ -1,6 +1,6 @@
 // Desktop apps. Each app has mount(body, ctx) to build its DOM once and
 // update(body, ctx) to refresh numbers about ten times a second.
-import { PROGRAMS, UPGRADES, OS_VERSIONS } from './data.js';
+import { PROGRAMS, UPGRADES, OS_VERSIONS, FRESH } from './data.js';
 import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatNumber, formatDuration, formatMult } from './format.js';
@@ -71,7 +71,8 @@ const processor = {
         </div>
       </div>
       <div class="proc-boost" data-k="boost" hidden></div>
-      <div class="proc-goal" data-k="goal"><span data-k="goaltext"></span><div class="proc-goal-bar"><div class="proc-goal-fill" data-k="goalfill"></div></div></div>
+      <div class="proc-goal" data-k="goal"><span data-k="goaltext"></span><div class="proc-goal-bar"><div class="proc-goal-fill" data-k="goalfill"></div></div>
+        <div class="proc-goal-then" data-k="goalthen" hidden></div></div>
       <div class="proc-footer">Each click: <b data-k="power">1 B</b></div>`;
     const btn = $(body, '[data-k=process]');
     // Holding Enter or Space must not act as a free auto-clicker: key repeats are ignored.
@@ -85,8 +86,19 @@ const processor = {
       play('click');
       popText(body, e, '+' + formatBytes(gain));
       // Cosmetic: the eight lamps count clicks in binary (eight bits, one byte).
-      count = (count + 1) & 255;
+      // They follow the real click count, so the byte carries on across sessions.
+      count = ctx.state.clicks & 255;
       bits.forEach((b, i) => b.classList.toggle('on', !!(count & (128 >> i))));
+      if (count === 0) {
+        // Every 256th click fills the byte: a short chase and a chime.
+        play('byte');
+        const strip = $(body, '[data-k=bits]');
+        strip.classList.remove('full');
+        void strip.offsetWidth;
+        strip.classList.add('full');
+        popText(body, e, 'Byte complete!');
+        if (ctx.state.clicks === 256) ctx.shell.notify('Byte complete', 'You lit all eight lamps: 256 clicks, one full byte. They start over now.');
+      }
       // Restart the short "hit" animation so every click (mouse, key or controller) shows.
       btn.classList.remove('hit');
       void btn.offsetWidth;
@@ -103,10 +115,22 @@ const processor = {
     const bar = $(body, '[data-k=goalfill]');
     bar.parentElement.hidden = goal.progress == null;
     if (goal.progress != null) bar.style.width = (goal.progress * 100).toFixed(1) + '%';
+    // After the first reinstall the next OS version is always in view as the bigger goal.
+    const then = $(body, '[data-k=goalthen]');
+    const showThen = s.firmwareTotal > 0 && s.osVersion < OS_VERSIONS.length - 1 && !G.canOsUpgrade(s);
+    then.hidden = !showThen;
+    if (showThen) setText(then, `Then: ByteTime OS ${OS_VERSIONS[s.osVersion + 1]} at ${G.osUpgradeCost(s)} Firmware (${s.firmwareTotal} so far)`);
     const boost = $(body, '[data-k=boost]');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
     for (const b of s.buffs) parts.push(`${b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
+    const fm = G.freshMultiplier(s);
+    if (fm > 1) {
+      // Shown plainly, with no countdown: it is a welcome gift, not a timer to beat.
+      const t = s.playTime - (s.installStart || 0);
+      parts.unshift(t < FRESH.fullSec ? `New mouse: clicks x${formatMult(fm)} for your first 10 minutes of play`
+        : `New mouse: clicks x${fm.toFixed(2)}, easing back to x1 by minute 15`);
+    }
     boost.hidden = parts.length === 0;
     if (!boost.hidden) setText(boost, parts.join('  |  '));
   },
@@ -170,7 +194,19 @@ const store = {
     $(body, '[data-k=list]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-k=buy]');
       if (!b) return;
-      if (ctx.act.buyProgram(b.closest('.program').dataset.id, this.buyCount)) play('buy');
+      const id = b.closest('.program').dataset.id;
+      const had = ctx.state.programs[id] || 0;
+      if (!ctx.act.buyProgram(id, this.buyCount)) return;
+      if (had) {
+        play('buy');
+        return;
+      }
+      // The first copy of a program gets its own little moment.
+      play({ mediaplayer: 'jingle', webcrawler: 'modem' }[id] || 'firstcopy');
+      const row = b.closest('.program');
+      row.classList.remove('first-buy');
+      void row.offsetWidth;
+      row.classList.add('first-buy');
     });
   },
   update(body, ctx) {

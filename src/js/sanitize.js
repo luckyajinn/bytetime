@@ -258,6 +258,16 @@ export function sanitizeState(s) {
     s.installLog = capTail(list, LIMITS.installLog);
   }
 
+  // Split times: { cur, last }, each a map of milestone (Bytes) to seconds, -1 meaning "no time".
+  if ('splits' in s) {
+    const clean = (m) => {
+      const out = {};
+      if (isObj(m)) for (const [k, v] of Object.entries(m)) if (/^\d+$/.test(k) && Number.isFinite(v) && v >= -1 && v <= LIMITS.count) out[k] = Math.round(v);
+      return out;
+    };
+    s.splits = isObj(s.splits) ? { cur: clean(s.splits.cur), last: clean(s.splits.last) } : { cur: {}, last: {} };
+  }
+
   // Open windows: migrate rebuilds these. This only guards against a list that is not one.
   if ('windows' in s) {
     if (!Array.isArray(s.windows)) s.windows = [];
