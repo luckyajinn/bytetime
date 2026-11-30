@@ -91,9 +91,9 @@ export const HELP_TOPICS = [
     html: () => `
       <p>ByteTime is about processing data. The more data you process, the more of the OS opens up.</p>
       <h3>Make Bytes</h3>
-      <p>Open <b>Byte Processor</b> and click the big <b>PROCESS</b> button. Every click adds Bytes. Bytes are the money of the game.</p>
+      <p>Open <b>Byte Processor</b> and click the big <b>PROCESS</b> button. Every click adds Bytes, and Bytes are what you spend.</p>
       <h3>Buy programs</h3>
-      <p>Spend Bytes in the <b>Program Store</b>. Programs make Bytes every second on their own, even while you are away. Each copy of a program costs ${pct(COST_GROWTH - 1)} more than the last one.</p>
+      <p>Spend Bytes in the <b>Program Store</b>. Programs make Bytes every second without you, even while the game is closed. Each copy of a program costs ${pct(COST_GROWTH - 1)} more than the last one.</p>
       <h3>Buy upgrades</h3>
       <p><b>Control Center</b> opens after your first program. Its upgrades make clicks stronger, speed up one program, or speed up all of them. New upgrades show up as you go.</p>
       <h3>New apps</h3>
@@ -112,11 +112,11 @@ export const HELP_TOPICS = [
       <h3>What it keeps</h3>
       <ul><li>Firmware and Firmware upgrades</li><li>Apps, mail, achievements and cosmetics</li><li>All-time stats</li></ul>
       <h3>How Firmware is earned</h3>
-      <p>Firmware depends on the data processed in this install, with a cube root rule. In Apricot the first point comes at <b>${size(FIRMWARE_BASE)}</b>, 2 points need ${size(FIRMWARE_BASE * 8)}, 3 points need ${size(FIRMWARE_BASE * 27)}, and 10 points need ${size(FIRMWARE_BASE * 1000)}. So twice the Firmware takes eight times the data.</p>
+      <p>Firmware grows with the cube root of the data processed in this install. In Apricot the first point comes at <b>${size(FIRMWARE_BASE)}</b>, 2 points need ${size(FIRMWARE_BASE * 8)}, 3 points need ${size(FIRMWARE_BASE * 27)}, and 10 points need ${size(FIRMWARE_BASE * 1000)}. Twice the Firmware takes eight times the data.</p>
       <p>Each OS version needs much more data per point than the one before. In ${esc(OS_VERSIONS[1])} the first point comes at ${size(FIRMWARE_BASE * firmwareScaleFor(1))}. Programs are much faster there too.</p>
       <h3>What Firmware does</h3>
-      <p>Every point you earn adds <b>+${pct(FIRMWARE_BONUS_EACH)}</b> to all programs, for good. Spending it does not take the bonus away.</p>
-      <p>After a reinstall, <b>Setup</b> runs. Spend Firmware there on permanent upgrades such as ${FIRMWARE_UPGRADES.slice(0, 4).map((u) => esc(u.name)).join(', ')} and more, or on cosmetics: wallpapers, color schemes, user pictures, start buttons, sound packs and extras. Owned cosmetics can be switched any time in Settings, Personalize.</p>
+      <p>Every point you earn adds <b>+${pct(FIRMWARE_BONUS_EACH)}</b> to all programs. Spending the point does not take the bonus away.</p>
+      <p>After a reinstall, <b>Setup</b> runs. Spend Firmware there on permanent upgrades such as ${FIRMWARE_UPGRADES.slice(0, 4).map((u) => esc(u.name)).join(', ')} and more, or on cosmetics such as wallpapers, color schemes, user pictures, start buttons and sound packs. You can switch between the cosmetics you own in Settings, Personalize.</p>
       ${tip('A reinstall is best when it at least doubles your Firmware. The Firmware app shows how much a reinstall would give right now.')}`,
   },
   {
@@ -126,7 +126,7 @@ export const HELP_TOPICS = [
     html: () => `
       <p>An <b>OS Upgrade</b> is a bigger reset that moves you to the next version of ByteTime OS. The button is in the Firmware app, under OS Upgrade.</p>
       <h3>Cost</h3>
-      <p>You need <b>${num(osCostFor(0))} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Later versions need more; the table below has every cost. Spent Firmware still counts, because it is Firmware earned that matters, and so does the Firmware your current install would give: you do not need to reinstall first.</p>
+      <p>You need <b>${num(osCostFor(0))} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Later versions need more, and the table below has every cost. Firmware you have spent still counts. So does the Firmware your current install would give, so you do not need to reinstall first.</p>
       <h3>What it wipes</h3>
       <ul><li>Bytes, programs and upgrades</li><li>All Firmware and Firmware upgrades${bulk ? ` (except ${esc(bulk.name)}, which stays)` : ''}</li></ul>
       <h3>What it keeps</h3>
@@ -142,13 +142,13 @@ export const HELP_TOPICS = [
     icon: 'packet',
     html: () => `
       <h3>Defrag</h3>
-      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Each fix also repairs ${DEFRAG.chain} more red block nearby (up to ${DEFRAG.chain + (fwUp('defrag_sweep')?.cost.length || 0)} with ${esc(fwUp('defrag_sweep')?.name || 'upgrades')}). Clicking a block that is not red is a miss and takes ${DEFRAG.missPenalty} off your fixed count, so aim; the other blocks are not touched. The boost tops out at x${DEFRAG.maxBoost}, but fix every block on the drive in one run and the round ends at once with <b>x${DEFRAG.fullBoost}</b>. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
+      <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Each fix also repairs ${DEFRAG.chain} more red block nearby (up to ${DEFRAG.chain + (fwUp('defrag_sweep')?.cost.length || 0)} with ${esc(fwUp('defrag_sweep')?.name || 'upgrades')}). Clicking a block that is not red is a miss and takes ${DEFRAG.missPenalty} off your fixed count. The block itself is not changed. The boost tops out at x${DEFRAG.maxBoost}, unless you fix every block on the drive in one run. Then the round ends at once with <b>x${DEFRAG.fullBoost}</b>. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
       <h3>Packet Sorter</h3>
       <p>Drop each packet into the bin of its color. Every correct sort is a point, and a wrong bin costs a point. Points pay out as Bytes when the ${SORTER.roundSec} second round ends. The sorter cools down for ${Math.round(SORTER.cooldownSec / 60)} minutes after each round.</p>
       <h3>Lucky Packets and pop-up offers</h3>
-      <p>Every few minutes a <b>Lucky Packet</b> drifts across the desktop, or a pop-up offer window opens. Click the packet, or the claim button in the pop-up, for a reward: a pile of Bytes, a short boost to program output, or a short boost to clicks. They leave by themselves if you wait too long. They start after your first ${size(EVENTS.unlockLifetime)}, and you can turn them off in Settings, Gameplay.</p>
+      <p>Every few minutes a <b>Lucky Packet</b> drifts across the desktop, or a pop-up offer window opens. Click the packet, or the claim button in the pop-up, for a reward. It is a pile of Bytes, a short boost to program output, or a short boost to clicks. Both go away if you wait too long. They start after your first ${size(EVENTS.unlockLifetime)}, and you can turn them off in Settings, Gameplay.</p>
       <h3>Recycle Bin</h3>
-      <p>Old files pile up in the Recycle Bin over time. Delete them for good and each one turns into some Bytes.</p>
+      <p>Old files pile up in the Recycle Bin over time. Delete them, or press Empty Recycle Bin, and each file pays some Bytes.</p>
       <h3>Achievements</h3>
       <p>Each achievement adds <b>+${pct(ACHIEVEMENT_BONUS)}</b> to all programs. Achievements are never lost, not even by an OS Upgrade. The Achievements app lists them all.</p>`,
   },
@@ -158,10 +158,10 @@ export const HELP_TOPICS = [
     icon: 'taskmgr',
     html: () => `
       <h3>While the game is closed</h3>
-      <p>Your programs keep working. When you come back, you get the time you were away at <b>base output only</b>: no Defrag boost and no event boosts, and clicks do not count.</p>
+      <p>Your programs keep working. When you come back, you get the time you were away at <b>base output only</b>. Defrag and event boosts do not apply, and clicks do not count.</p>
       <p>Offline time is capped at <b>${hours(OFFLINE_CAP_SEC)}</b>.${longSleep ? ` The ${esc(longSleep.name)} Firmware upgrade adds 4 hours per level, up to ${hours(OFFLINE_CAP_SEC + 4 * 3600 * longSleep.cost.length)} at level ${longSleep.cost.length}.` : ''}</p>
       <h3>While it is minimized</h3>
-      <p>The game keeps running at full speed in the background, boosts and all. You can minimize it and do something else.</p>
+      <p>The game keeps running at full speed in the background, boosts included.</p>
       <h3>When the PC sleeps</h3>
       <p>Time asleep is credited when the PC wakes up, with the same rules as offline time.</p>
       <p>After a long break, a "While you were away" report shows what your programs made. You can turn it off in Settings, Gameplay.</p>

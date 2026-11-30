@@ -37,7 +37,7 @@ let aHeld = false;
 let downTarget = null;
 let hoverEl = null;
 let hoverMark = null;
-let lastClick = { t: 0, x: 0, y: 0, target: null };
+let lastClick = { t: 0, x: 0, y: 0, control: null };
 const repeat = {}; // D-pad button -> { next, key }
 let hintTimer = 0;
 let toastTimer = 0;
@@ -307,14 +307,22 @@ function releaseA(now) {
   const target = commonAncestor(down, under);
   if (!target || isDisabled(target)) return;
   const near = Math.hypot(pos.x - lastClick.x, pos.y - lastClick.y) < 8;
-  const double = now - lastClick.t < DOUBLE_MS && near && lastClick.target === target;
+  // Compare the control that was clicked, not the exact shape under the cursor: an icon is
+  // made of many SVG parts, and its glow animation can put a different one under the
+  // cursor on the second press.
+  const control = clickControl(target);
+  const double = now - lastClick.t < DOUBLE_MS && near && lastClick.control === control;
   fire('click', target, { buttons: 0, detail: double ? 2 : 1 });
   if (double) {
     fire('dblclick', target, { buttons: 0, detail: 2 });
-    lastClick = { t: 0, x: 0, y: 0, target: null };
+    lastClick = { t: 0, x: 0, y: 0, control: null };
   } else {
-    lastClick = { t: now, x: pos.x, y: pos.y, target };
+    lastClick = { t: now, x: pos.x, y: pos.y, control };
   }
+}
+
+function clickControl(el) {
+  return el.closest('button, a, input, select, textarea, label, [tabindex], [data-app], [data-id], li') || el;
 }
 
 // Click an element at its center, for shortcuts that do not use the cursor.

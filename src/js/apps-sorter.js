@@ -19,9 +19,9 @@ const KEY_TO_BIN = {};
 for (const c of BINS) for (const k of BIN_INFO[c].keys) KEY_TO_BIN[k] = c;
 
 const GLYPHS = {
-  square: '<rect x="5" y="5" width="10" height="10" rx="1"/>',
-  circle: '<circle cx="10" cy="10" r="5.5"/>',
-  triangle: '<path d="M10 4l6.5 11.5h-13z"/>',
+  square: '<rect x="5.5" y="5.5" width="9" height="9" rx="1"/>',
+  circle: '<circle cx="10" cy="10" r="5"/>',
+  triangle: '<path d="M10 4.5l5.5 10h-11z" stroke-linejoin="round"/>',
 };
 const glyph = (color) => `<svg class="sorter-glyph" viewBox="0 0 20 20" aria-hidden="true">${GLYPHS[BIN_INFO[color].shape]}</svg>`;
 
@@ -75,7 +75,7 @@ const sorter = {
           <div class="sorter-belt" data-k="belt">
             <div class="sorter-gate" aria-hidden="true"><span>SORT</span></div>
             <div class="sorter-packets" data-k="packets"></div>
-            <div class="sorter-idle" data-k="idle"><span>Press Start. Each packet waits at the sort point for you to pick its bin.</span></div>
+            <div class="sorter-idle" data-k="idle"><span>Press Start Sorting. Each packet waits at the sort point until you pick its bin.</span></div>
           </div>
           <div class="sorter-rollers" aria-hidden="true"></div>
         </div>
@@ -261,7 +261,7 @@ const sorter = {
       html: true,
       message: `Sorted <b>${r.correct}</b> packet${r.correct === 1 ? '' : 's'} with <b>${r.mistakes}</b> mistake${r.mistakes === 1 ? '' : 's'}.<br>` +
         `Score: <b>${points}</b> point${points === 1 ? '' : 's'}${points > 0 && points >= best ? ' (best yet)' : ''}.<br>` +
-        (gain > 0 ? `You earned <b>${formatBytes(gain)}</b>.` : 'No Bytes this time. Sort more packets than you miss.'),
+        (gain > 0 ? `You earned <b>${formatBytes(gain)}</b>.` : 'No Bytes this time. You need more correct sorts than mistakes.'),
     });
   },
 

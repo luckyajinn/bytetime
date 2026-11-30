@@ -66,7 +66,10 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   check((await page.textContent('[data-k=count]')).includes(`of ${ACHIEVEMENTS.length} unlocked`), `Achievements app counts ${ACHIEVEMENTS.length} in total`);
   check((await page.locator('.ach-badge.got').count()) === got.length, 'unlocked badges match the save');
   const hiddenShown = await page.locator('.ach-badge:not(.got) .ach-badge-name', { hasText: '???' }).count();
-  check(hiddenShown === ACHIEVEMENTS.filter((a) => a.hidden).length, `secret achievements show as ??? (${hiddenShown})`);
+  // Secret ones already earned (Midnight Snacker unlocks when the test runs before 4 AM) show their names.
+  const owned = await S(page, () => window.__bytetime.state.achievements.map((a) => a.id));
+  const hiddenLocked = ACHIEVEMENTS.filter((a) => a.hidden && !owned.includes(a.id)).length;
+  check(hiddenShown === hiddenLocked, `secret achievements not yet earned show as ??? (${hiddenShown} of ${hiddenLocked})`);
   await page.click('.ach-badge.got');
   check((await page.textContent('[data-k=detail]')).includes('Unlocked'), 'clicking a badge shows its details and unlock date');
   await page.click('.ach-cat[data-cat=secret]');

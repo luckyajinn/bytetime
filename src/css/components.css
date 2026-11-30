@@ -75,7 +75,7 @@
 #start-menu .start-head + .start-body { border-top: 2px solid var(--menu-accent); }
 
 /* ------------------------------------------------------------------ tray volume */
-.tray-volume svg { filter: brightness(1.6); }
+.tray-volume svg { filter: brightness(1.2); }
 .volume-pop {
   position: absolute; right: 60px; bottom: calc(100% + 4px); width: 90px; padding: 8px 8px 10px; z-index: 8600;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -90,8 +90,10 @@
 .balloon-icon { width: 16px; height: 16px; flex: 0 0 16px; }
 .balloon-icon svg { width: 100%; height: 100%; }
 .balloon-head .balloon-title { flex: 1; margin: 0; }
-.balloon-close { width: 14px; height: 14px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: none; font-size: 11px; line-height: 11px; color: #333; cursor: pointer; }
-.balloon-close:hover { border-color: #000; }
+/* The close mark is drawn; the letter in the markup stays for screen readers but is not shown. */
+.balloon-close { width: 15px; height: 15px; flex: 0 0 15px; padding: 0; overflow: hidden; border: 1px solid transparent; border-radius: 2px; font-size: 11px; line-height: 11px; color: transparent; cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13'%3E%3Cpath d='M3.5 3.5l6 6m0-6l-6 6' fill='none' stroke='%23444' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat center / 13px 13px; }
+.balloon-close:hover { border-color: #7a7a6a; background-color: #fff; }
 .balloon::after { right: var(--tail-right, 40px); }
 
 /* ------------------------------------------------------------------ tooltip and context menu */
@@ -187,19 +189,21 @@
 .mu-sub { font-size: 11px; color: #6fcf7c; }
 .mu-time { font-family: monospace; font-size: 13px; margin-top: 3px; color: #ffd23a; }
 .mu-vis { width: 160px; height: 56px; border: 1px solid #1f2d22; background: #0b1a0d; }
-.mu-seek { height: 6px; border: 1px solid #7f9db9; background: #fff; }
-.mu-seek-fill { height: 100%; width: 0; background: linear-gradient(90deg, #4d8df0, #1f5fd0); }
+.mu-seek { height: 6px; border: 1px solid var(--field); background: #fff; }
+.mu-seek-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--title-a), var(--title-b)); }
 .mu-controls { display: flex; align-items: center; gap: 4px; }
 .mu-btn { min-width: 34px; padding: 0 6px; font-size: 13px; }
+.mu-btn .mu-glyph { width: 12px; height: 12px; display: block; margin: 0 auto; }
+.mu-play .mu-glyph { width: 14px; height: 14px; }
 .mu-play { min-width: 44px; font-weight: 700; }
-.mu-toggle.on { box-shadow: inset 0 0 0 2px #8cb4f2; font-weight: 700; }
+.mu-toggle.on { box-shadow: inset 0 0 0 2px var(--ring-2); font-weight: 700; }
 .mu-volume { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
 .mu-volume input[type=range] { width: 140px; }
 .mu-autoplay { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .mu-list { flex: 1; overflow: auto; margin: 0; }
 .mu-track { display: grid; grid-template-columns: 26px 1fr 70px 40px; gap: 6px; align-items: center; padding: 5px 8px; cursor: pointer; }
 .mu-track.locked { cursor: default; color: var(--muted); }
-.mu-track.now { background: #dfe9fb; font-weight: 700; }
+.mu-track.now { background: var(--row-now); font-weight: 700; }
 .mu-num { color: var(--muted); text-align: right; }
 .mu-ver { font-size: 11px; color: var(--muted); }
 .mu-len { font-family: monospace; font-size: 11px; color: var(--muted); text-align: right; }

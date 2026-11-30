@@ -9,39 +9,45 @@ ByteTime
 
 ## Short description
 
-(229 of 300 characters)
+(268 of 300 characters)
 
-ByteTime is an idle game played inside ByteTime OS, a made-up desktop from the early 2000s. Click to process data, buy programs that keep working while you are away, unlock new apps, and upgrade your OS through 10 sweet versions.
+ByteTime is an idle game set on the desktop of ByteTime OS, a made-up operating system from the early 2000s. Click to process data, buy programs that keep working while you are away, unlock new apps, and reinstall your way up through 10 OS versions named after sweets.
 
 ## About this game
 
-(229 words)
+(265 words)
 
-Welcome to ByteTime OS, version Apricot. Your new computer has one job: turn data into Bytes. Press the big Process chip, buy a Text Pad, and watch the numbers climb from bytes to kilobytes, megabytes and far beyond.
+ByteTime OS, version Apricot, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going past yottabytes.
 
-Everything happens on a cozy retro desktop. Apps arrive on the desktop as you grow. The Program Store sells 26 programs, from a humble Text Pad to a Quantum Drive and much stranger things. The Control Center has upgrades. Mail brings notes from your neighbors and from the OS team, the Task Manager shows where your Bytes come from, the Recycle Bin fills with junk files worth a small bonus, and Defrag is a quick click game that speeds everything up for a while.
+The whole game is a desktop, with a taskbar, a start menu and icons you double-click. New apps show up on it as you process more data. The Program Store has 26 programs, from a Text Pad up to a Dyson Array (it wraps a star in solar panels to run one spreadsheet). Control Center sells upgrades. Mail brings notes from ByteTime Support, the neighbors and the OS team. Task Manager shows where your Bytes come from. The Recycle Bin collects old files you can delete for Bytes. Defrag and Packet Sorter are short mini-games that pay a speed boost or a pile of Bytes.
 
-When progress slows, reinstall. You trade this install for Firmware, which makes every install after it stronger. Earn enough Firmware and you can upgrade the whole OS to the next version. Each version, named after a sweet from Apricot to Kulfi, brings its own colors, wallpaper and logo, two new programs, and x3 to everything you make.
+When an install slows down, reinstall it. You lose your Bytes and programs and get Firmware, which makes every later install faster. Earn enough Firmware and you can upgrade the OS itself. There are 10 versions, Apricot to Kulfi. Each one has its own theme, wallpaper and logo, adds two programs, and gives x3 to everything you make.
 
-Between installs, ByteTime OS Setup lets you spend Firmware on cosmetics: wallpapers, user pictures, start button colors, sound packs and more. They never change your numbers, and you keep them forever.
+After each reinstall, ByteTime OS Setup lets you spend Firmware on permanent upgrades, or on cosmetics such as wallpapers, user pictures, start button colors and sound packs. Cosmetics do not change your numbers, and you keep them through every OS Upgrade.
 
-Your programs keep working while you are away, so there is always something waiting when you come back.
+Programs keep working while the game is closed, for up to 8 hours at first.
 
 ## Features
 
-- 26 programs to buy, each one making Bytes for you, with upgrades for every one of them
-- Data in real units, from bytes up to yottabytes and past them
+- 26 programs that make Bytes on their own, each with its own upgrades
+- Sizes in real units, from bytes up to yottabytes and past them
 - 10 OS versions to reach: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi
 - Each version has its own theme, wallpaper and logo, all drawn for the game
-- Two layers of progress: Reinstall for Firmware, then OS Upgrade for a permanent x3
-- Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Firmware and Achievements
+- Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3
+- Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware, Achievements and Performance Monitor
+- Performance Monitor: charts of your output over the last 10 minutes, hour or day, a bar for every past install, records, and each program's share
+- Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)
+- A Music app with 10 original tracks, one for each OS version, plus a quiet PC fan and drive hum you can turn down or off
 - 138 achievements in 8 categories, 12 of them secret. Each one makes your programs 1% faster and arrives with its own email
-- A small cast of email pen pals: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
-- Defrag, a 20 second click game that gives a timed boost
-- Offline progress, so your programs keep working while you are away
+- Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
+- Two mini-games: Defrag (20 seconds, for a timed speed boost) and Packet Sorter (30 seconds, for Bytes)
+- Offline progress, so your programs keep working while the game is closed
 - Cosmetics bought with Firmware during Setup: wallpapers, solid colors, user pictures, start button colors, sound packs, a 24-hour clock, large icons and a screensaver
 - Sound effects made in code, original art drawn in code
 - Display options for UI scale, resolution and full screen, plus texture quality and number format settings
+- Full controller support with an on-screen cursor, and Steam Deck defaults (full screen at 125% UI scale)
+- Up to 4 accounts on one PC, each with its own save, name and picture
+- Accessibility options: color vision modes, larger text and reduced flashing
 - Automatic saves with backups, and save export and import
 
 ## Suggested tags
@@ -50,7 +56,7 @@ Incremental, Idle, Clicker, Casual, Simulation, Retro, Relaxing, Cute, Funny, Si
 
 ## Notes for the owner
 
-- Steam Achievements and Steam Cloud are being wired up in batch 4. Once they work in a
-  build, consider adding "Steam Achievements" and "Steam Cloud" to the features list and
-  ticking them in the Steamworks store settings.
+- Steam Achievements and Steam Cloud are wired up in the game. Once they work in a real
+  Steam build, consider adding "Steam Achievements", "Steam Cloud" and "Full Controller
+  Support" to the features list and ticking them in the Steamworks store settings.
 - Please run the trademark check on the name ByteTime (see PLAN.md) before the page goes live.

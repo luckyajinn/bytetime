@@ -9,12 +9,12 @@ import { play } from './sound.js';
 
 // Pop-up copy. All made up, in the spirit of early-2000s pop-up ads.
 const POPUPS = [
-  { title: 'Congratulations!!!', head: 'You are visitor number 1,048,576!', text: 'Click below to claim your FREE prize. This is not a trick. Probably.', claim: 'Claim my prize' },
-  { title: 'System Booster 2000', head: 'Is your PC running SLOW?', text: 'Our scan found 4,096 problems. Click to make everything faster, at least for a little while.', claim: 'Speed it up!' },
-  { title: 'Free RAM Download', head: 'Download more RAM today!', text: 'Fresh, locally sourced RAM, straight from the cloud. No installation needed.', claim: 'Download RAM' },
-  { title: 'Weather Alert', head: 'It is sunny in the server room', text: 'Bytes love good weather. Grab some while it lasts.', claim: 'Go outside' },
+  { title: 'Congratulations!!!', head: 'You are visitor number 1,048,576!', text: 'Click below to claim your FREE prize. No purchase necessary. No purchase possible.', claim: 'Claim my prize' },
+  { title: 'System Booster 2000', head: 'Is your PC running SLOW?', text: 'Our free scan found 4,096 problems. Click to fix some of them.', claim: 'Speed it up!' },
+  { title: 'Free RAM Download', head: 'Download more RAM today!', text: 'Real RAM, delivered over your phone line. No screwdriver needed.', claim: 'Download RAM' },
+  { title: 'Weather Alert', head: 'Light bytes expected this afternoon', text: 'A shower of loose bytes is passing over your street.', claim: 'Put a bucket out' },
   { title: 'Message from the OS Team', head: 'Free sample!', text: 'We baked too many bytes again. Please help us eat them.', claim: 'Take a sample' },
-  { title: 'You have (1) new prize', head: 'Spin the Byte Wheel!', text: 'Everyone wins. Mostly you. Click to spin.', claim: 'Spin' },
+  { title: 'You have (1) new prize', head: 'Spin the Byte Wheel!', text: 'Every spin wins. The wheel only has one slot.', claim: 'Spin' },
 ];
 
 export function rewardText(r) {

@@ -99,10 +99,10 @@ export function runSetup(root, state, { gained, onChange }) {
         body = `<h2>Firmware upgrades</h2><p class="muted">These last until your next OS Upgrade and make every install stronger.</p>
           <div class="setup-list">${firmwareListHtml(state)}</div>`;
       } else if (s.id === 'look') {
-        body = `<h2>Personalize your desktop</h2><p class="muted">Cosmetics never change your Bytes per second. Anything you buy is yours for good, through every OS Upgrade.
-          You can switch between owned items any time in Settings, Personalize.</p>${cosmeticsGridHtml(state, 'shop')}`;
+        body = `<h2>Personalize your desktop</h2><p class="muted">Cosmetics do not change your Bytes per second. You keep what you buy through every OS Upgrade,
+          and you can switch between the ones you own in Settings, Personalize.</p>${cosmeticsGridHtml(state, 'shop')}`;
       } else {
-        body = `<h2>Setup is complete</h2><p>ByteTime OS is ready. You have <b>${state.firmware} Firmware</b> left, which you can still spend in the Firmware app.</p>
+        body = `<h2>Setup is complete</h2><p>ByteTime OS is ready. You have <b>${state.firmware} Firmware</b> left. You can still spend it in the Firmware app.</p>
           <p class="muted">Firmware makes every program x${formatMult(G.firmwareMultiplier(state))} faster. With your OS version and achievements, programs run x${formatMult(G.permanentMultiplier(state))} faster than on a fresh machine.</p>`;
       }
       root.innerHTML = `

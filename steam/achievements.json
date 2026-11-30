@@ -9,7 +9,7 @@
   },
   {
     "apiName": "BYTES_1MB",
-    "displayName": "Mega Deal",
+    "displayName": "Almost a Floppy",
     "description": "Process 1 MB of data in total.",
     "hidden": false,
     "icon": "achievements/bytes_1mb.jpg",
@@ -49,7 +49,7 @@
   },
   {
     "apiName": "BYTES_1ZB",
-    "displayName": "Zettabyte Zeppelin",
+    "displayName": "Off the Chart",
     "description": "Process 1 ZB of data in total.",
     "hidden": false,
     "icon": "achievements/bytes_1zb.jpg",
@@ -57,7 +57,7 @@
   },
   {
     "apiName": "BYTES_1YB",
-    "displayName": "Yotta Yotta Yotta",
+    "displayName": "The Last Prefix",
     "description": "Process 1 YB of data in total.",
     "hidden": false,
     "icon": "achievements/bytes_1yb.jpg",
@@ -97,7 +97,7 @@
   },
   {
     "apiName": "RATE_1MB",
-    "displayName": "Broadband Baby",
+    "displayName": "Broadband",
     "description": "Reach 1 MB/s of output.",
     "hidden": false,
     "icon": "achievements/rate_1mb.jpg",
@@ -129,7 +129,7 @@
   },
   {
     "apiName": "RATE_1EB",
-    "displayName": "Sweet Singularity",
+    "displayName": "Pink Alert",
     "description": "Reach 1 EB/s of output.",
     "hidden": false,
     "icon": "achievements/rate_1eb.jpg",
@@ -137,7 +137,7 @@
   },
   {
     "apiName": "CLICKS_100",
-    "displayName": "Warm-Up Fingers",
+    "displayName": "Warm-Up",
     "description": "Click the Process button 100 times.",
     "hidden": false,
     "icon": "achievements/clicks_100.jpg",
@@ -225,7 +225,7 @@
   },
   {
     "apiName": "TEXTPAD_150",
-    "displayName": "Autocorrect Avalanche",
+    "displayName": "Spell Checker Went Home",
     "description": "Own 150 Text Pads.",
     "hidden": false,
     "icon": "achievements/textpad_150.jpg",
@@ -249,7 +249,7 @@
   },
   {
     "apiName": "SCREENSAVER_100",
-    "displayName": "Hypnotic Hundred",
+    "displayName": "Do Not Stare",
     "description": "Own 100 Screensavers.",
     "hidden": false,
     "icon": "achievements/screensaver_100.jpg",
@@ -305,7 +305,7 @@
   },
   {
     "apiName": "WEBCRAWLER_50",
-    "displayName": "World Wide Wander",
+    "displayName": "Still Buffering",
     "description": "Own 50 Web Crawlers.",
     "hidden": false,
     "icon": "achievements/webcrawler_50.jpg",
@@ -377,7 +377,7 @@
   },
   {
     "apiName": "SERVERRACK_100",
-    "displayName": "Data Center of Attention",
+    "displayName": "Standing Room Only",
     "description": "Own 100 Server Racks.",
     "hidden": false,
     "icon": "achievements/serverrack_100.jpg",
@@ -473,7 +473,7 @@
   },
   {
     "apiName": "DATALAKE_1",
-    "displayName": "Gone Fishing for Bits",
+    "displayName": "Gone Fishing",
     "description": "Own 1 Data Lake.",
     "hidden": false,
     "icon": "achievements/datalake_1.jpg",
@@ -505,7 +505,7 @@
   },
   {
     "apiName": "FUSIONCORE_1",
-    "displayName": "Small Sun, Big Data",
+    "displayName": "Small Sun",
     "description": "Own 1 Fusion Core.",
     "hidden": false,
     "icon": "achievements/fusioncore_1.jpg",
@@ -513,7 +513,7 @@
   },
   {
     "apiName": "SWARMBOTS_1",
-    "displayName": "Busy Little Helpers",
+    "displayName": "Many Hands",
     "description": "Own 1 Swarm Bots.",
     "hidden": false,
     "icon": "achievements/swarmbots_1.jpg",
@@ -521,7 +521,7 @@
   },
   {
     "apiName": "DYSONARRAY_1",
-    "displayName": "Starlight Spreadsheet",
+    "displayName": "One Star, Wrapped",
     "description": "Own 1 Dyson Array.",
     "hidden": false,
     "icon": "achievements/dysonarray_1.jpg",
@@ -529,7 +529,7 @@
   },
   {
     "apiName": "WORMHOLEROUTER_1",
-    "displayName": "Shortcut Through Space",
+    "displayName": "Shortcut",
     "description": "Own 1 Wormhole Router.",
     "hidden": false,
     "icon": "achievements/wormholerouter_1.jpg",
@@ -553,7 +553,7 @@
   },
   {
     "apiName": "GALAXYCLUSTER_1",
-    "displayName": "A Rack the Size of Space",
+    "displayName": "Out of Rack Labels",
     "description": "Own 1 Galaxy Cluster.",
     "hidden": false,
     "icon": "achievements/galaxycluster_1.jpg",
@@ -593,8 +593,8 @@
   },
   {
     "apiName": "BIGBYTE_1",
-    "displayName": "Where It All Began",
-    "description": "Own 1 The Big Byte.",
+    "displayName": "The First Byte",
+    "description": "Own The Big Byte.",
     "hidden": false,
     "icon": "achievements/bigbyte_1.jpg",
     "iconLocked": "achievements/bigbyte_1_locked.jpg"
@@ -617,7 +617,7 @@
   },
   {
     "apiName": "ALL_100",
-    "displayName": "Software Suite Life",
+    "displayName": "A Hundred of Everything",
     "description": "Own at least 100 of every program.",
     "hidden": false,
     "icon": "achievements/all_100.jpg",
@@ -665,7 +665,7 @@
   },
   {
     "apiName": "UPGRADES_45",
-    "displayName": "Nothing Left to Bolt On",
+    "displayName": "More Upgrade Than Machine",
     "description": "Buy 45 upgrades in one install.",
     "hidden": false,
     "icon": "achievements/upgrades_45.jpg",
@@ -753,7 +753,7 @@
   },
   {
     "apiName": "OS_DANGO",
-    "displayName": "Dango Tango",
+    "displayName": "Three on a Stick",
     "description": "Upgrade ByteTime OS to Dango.",
     "hidden": false,
     "icon": "achievements/os_dango.jpg",
@@ -777,7 +777,7 @@
   },
   {
     "apiName": "OS_HALVA",
-    "displayName": "Halva Good Time",
+    "displayName": "Apology Accepted",
     "description": "Upgrade ByteTime OS to Halva.",
     "hidden": false,
     "icon": "achievements/os_halva.jpg",
@@ -929,7 +929,7 @@
   },
   {
     "apiName": "SORTER_FIRST",
-    "displayName": "Sorting Hat",
+    "displayName": "Mail Room",
     "description": "Play a round of Packet Sorter.",
     "hidden": false,
     "icon": "achievements/sorter_first.jpg",

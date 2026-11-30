@@ -18,8 +18,8 @@ export const PROGRAMS = [
   { id: 'screensaver', name: 'Screensaver', desc: 'Bouncing shapes that somehow produce data.', baseCost: 120, rate: 1.5 },
   { id: 'mediaplayer', name: 'Media Player', desc: 'Streams endless elevator music. Very large files.', baseCost: 1500, rate: 12 },
   { id: 'webcrawler', name: 'Web Crawler', desc: 'Downloads the whole web, one page at a time.', baseCost: 18000, rate: 90 },
-  { id: 'compiler', name: 'Compiler', desc: 'Builds builds that build more builds.', baseCost: 220000, rate: 700 },
-  { id: 'serverrack', name: 'Server Rack', desc: 'Loud, hot, and extremely productive.', baseCost: 3000000, rate: 5500 },
+  { id: 'compiler', name: 'Compiler', desc: 'Has been compiling since Tuesday. Nearly done.', baseCost: 220000, rate: 700 },
+  { id: 'serverrack', name: 'Server Rack', desc: 'Loud and hot. Keep it away from the curtains.', baseCost: 3000000, rate: 5500 },
   { id: 'renderfarm', name: 'Render Farm', desc: 'Renders one teapot in very high detail, forever.', baseCost: 45000000, rate: 48000 },
   { id: 'quantumdrive', name: 'Quantum Drive', desc: 'Stores every bit as both 0 and 1. Twice the data.', baseCost: 700000000, rate: 420000 },
   // Two new programs arrive with each OS version from Baklava on. They continue the
@@ -27,7 +27,7 @@ export const PROGRAMS = [
   ...[
     ['cloudsync', 'Cloud Sync', 'Keeps a copy of everything in the sky. The sky is getting full.', 1],
     ['neuralnet', 'Neural Net', 'Guesses what data you want and makes it early.', 1],
-    ['datalake', 'Data Lake', 'So much data it has tides. Do not swim after eating.', 2],
+    ['datalake', 'Data Lake', 'So much data it has tides.', 2],
     ['fractalengine', 'Fractal Engine', 'Zooms into a byte and finds more bytes inside.', 2],
     ['hologramserver', 'Hologram Server', 'Serves pages that are not quite there.', 3],
     ['satelliteuplink', 'Satellite Uplink', 'Beams data in from orbit, with a short delay.', 3],
@@ -35,14 +35,14 @@ export const PROGRAMS = [
     ['swarmbots', 'Swarm Bots', 'Tiny robots that each carry one bit, very fast.', 4],
     ['dysonarray', 'Dyson Array', 'Wraps a star in solar panels to run one spreadsheet.', 5],
     ['wormholerouter', 'Wormhole Router', 'Sends packets before you click send.', 5],
-    ['starforge', 'Star Forge', 'Hammers raw stardust into fresh data.', 6],
+    ['starforge', 'Star Forge', 'Makes data the old way, out of stars.', 6],
     ['dreamcompiler', 'Dream Compiler', 'Turns your naps into usable files.', 6],
     ['galaxycluster', 'Galaxy Cluster', 'A server farm where every server is a galaxy.', 7],
-    ['entropyreverser', 'Entropy Reverser', 'Unshuffles the universe, one byte at a time.', 7],
+    ['entropyreverser', 'Entropy Reverser', 'Puts the universe back in order. Slowly.', 7],
     ['multiversemirror', 'Multiverse Mirror', 'Borrows bytes from every version of you.', 8],
-    ['realitykernel', 'Reality Kernel', 'The low-level driver that runs everything.', 8],
-    ['infiniteloop', 'Infinite Loop', 'Never ends. Never stops. Never asks why.', 9],
-    ['bigbyte', 'The Big Byte', 'Where all data began, and where it all ends up.', 9],
+    ['realitykernel', 'Reality Kernel', 'The driver everything else runs on. Do not uninstall.', 8],
+    ['infiniteloop', 'Infinite Loop', 'It was only supposed to run once.', 9],
+    ['bigbyte', 'The Big Byte', 'The first byte. All the others came from it.', 9],
   ].map(([id, name, desc, os], k) => ({ id, name, desc, os, baseCost: 700000000 * Math.pow(15, k + 1), rate: 420000 * Math.pow(9, k + 1) })),
 ];
 
@@ -216,8 +216,8 @@ export const APPS = [
 export const MAILS = [
   { id: 'welcome', from: 'ByteTime Support', subject: 'Welcome to ByteTime OS', trigger: { lifetime: KB }, body: [
     'Thanks for installing ByteTime OS, version Apricot.',
-    'Your first kilobyte is processed. That is a real milestone. Most users never get this far, mainly because they never turn the computer on.',
-    'Tip: programs keep working while you are away. Leave them running and come back later.',
+    'Your first kilobyte has been processed. Most of our users never turn the computer on.',
+    'Programs keep working while you are away.',
   ] },
   // Rex sets a rate to beat, five times, in an account's first install only.
   { id: 'rex_1', from: 'Rex (across the street)', subject: 'new computer?', trigger: { lifetime: 2 * KB, firstInstall: true, playTimeUnder: 3600 }, body: [
@@ -227,33 +227,33 @@ export const MAILS = [
     '20 B/s, Dot says. Cute. I bought another Screensaver. Mine does 80 B/s now.',
   ] },
   { id: 'rex_3', from: 'Rex (across the street)', subject: 'ok', trigger: { rate: 80, firstInstall: true, playTimeUnder: 3600 }, body: [
-    'Fine. 80. I have been up all night. 300 B/s. Your move.',
+    "Fine. 80. I've been up all night. 300 B/s. Your move.",
   ] },
   { id: 'rex_4', from: 'Rex (across the street)', subject: 'whatever', trigger: { rate: 300, firstInstall: true, playTimeUnder: 3600 }, body: [
-    'I am not mad. I am just letting you know my machine does 1 KB/s and has a racing stripe now.',
+    'Not mad. My machine does 1 KB/s now. It also has a racing stripe.',
   ] },
   { id: 'rex_5', from: 'Rex (across the street)', subject: 'brb', trigger: { rate: KB, firstInstall: true, playTimeUnder: 3600 }, body: [
     'My computer is making a noise like a kettle. Taking a short break. This is not over.',
   ] },
   // Rex again, after reinstalls: a short second arc.
   { id: 'rex_6', from: 'Rex (across the street)', subject: 'wait what', trigger: { reinstalls: 1, lifetime: MB, osVersionBelow: 1 }, body: [
-    'Dot says you wiped your whole computer on purpose and it came back faster. That is not how computers work.',
-    'I am going to try it. If mine catches fire I am sending you the bill.',
+    "Dot says you wiped your whole computer on purpose and it came back faster. That's not how computers work.",
+    "I'm going to try it. If mine catches fire I'm sending you the bill.",
   ] },
   { id: 'rex_7', from: 'Rex (across the street)', subject: 'reinstall number three', trigger: { reinstalls: 3, osVersionBelow: 1 }, body: [
     'Okay, it worked. My machine is faster too. I timed my last install. Beat that.',
-    'You cannot see my times. That is the point.',
+    "You can't see my times. That's the point.",
   ] },
   { id: 'rex_8', from: 'Rex (across the street)', subject: 'truce?', trigger: { reinstalls: 5, osVersionBelow: 1 }, body: [
-    'Five reinstalls. Respect. I heard there is a whole new version of the OS coming. Baklava. Sounds delicious.',
+    "Five reinstalls. Fine. Respect. I heard a new OS version is coming. Baklava. I'm getting it first.",
   ] },
   // Pip teases the next version while Firmware builds up in Apricot.
   { id: 'pip_baklava_1', from: 'Pip (OS Team)', subject: 'Psst: Baklava', trigger: { firmwareTotal: 10, osVersionBelow: 1 }, body: [
     'Hi, Pip here. You have earned 10 Firmware. At 50 Firmware you can upgrade to ByteTime OS Baklava.',
-    'It is a proper new version: new colors, a new wallpaper, its own music, two new programs, and everything runs three times faster.',
+    'It is a whole new version. New colors, a new wallpaper, its own music and two new programs, and everything runs three times faster.',
   ] },
   { id: 'pip_baklava_2', from: 'Pip (OS Team)', subject: 'Halfway to Baklava', trigger: { firmwareTotal: 25, osVersionBelow: 1 }, body: [
-    'Halfway to 50 Firmware. Tip: before you upgrade, spend any spare Firmware on cosmetics in Setup. Cosmetics stay forever.',
+    'Halfway to 50 Firmware. Before you upgrade, spend any spare Firmware on cosmetics in Setup. Cosmetics stay forever.',
   ] },
   { id: 'pip_baklava_3', from: 'Pip (OS Team)', subject: 'Almost there', trigger: { firmwareTotal: 40, osVersionBelow: 1 }, body: [
     '40 Firmware. One or two more reinstalls and Baklava is yours. The upgrade button is in the Firmware app, right under Reinstall.',
@@ -264,11 +264,11 @@ export const MAILS = [
   ] },
   { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 4 * KB }, body: [
     'Old files pile up in the Recycle Bin over time.',
-    'Deleting them for good frees up space, and somehow that turns into Bytes. We do not fully understand it either.',
+    'Deleting them for good frees up space, and the space comes back as Bytes. Engineering is looking into it.',
   ] },
   { id: 'neighbor', from: 'Dot (next door)', subject: 'is that your fan?', trigger: { owned: ['screensaver', 5] }, body: [
-    'Hi, I can hear your computer fan through the wall.',
-    'Not complaining. It is kind of relaxing. Whatever you are doing in there, keep it up.',
+    "Hi, it's Dot from next door. I can hear your computer fan through the wall.",
+    "Not complaining. It's kind of relaxing. I fell asleep to it last night.",
   ] },
   { id: 'taskmgr_tip', from: 'ByteTime Support', subject: 'New tool: Task Manager', trigger: { lifetime: 20 * KB }, body: [
     'You have processed 20 KB. Task Manager is now on your desktop.',
@@ -282,9 +282,9 @@ export const MAILS = [
     'Weird question, but are you downloading the entire internet?',
     'My video keeps buffering. Just asking.',
   ] },
-  { id: 'megabyte', from: 'ByteTime Support', subject: 'One megabyte!', trigger: { lifetime: MB }, body: [
-    'One whole megabyte. Our records show your machine is now the busiest one on the street.',
-    'Rumor has it that users who reach a lot more than this start thinking about a fresh reinstall. We cannot imagine why.',
+  { id: 'megabyte', from: 'ByteTime Support', subject: 'One megabyte', trigger: { lifetime: MB }, body: [
+    'You have processed one megabyte. Our records show your machine is now the busiest on the street.',
+    'Users who get well past this point tend to reinstall the OS. We cannot imagine why.',
   ] },
   { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: MB }, body: [
     'A fresh install wipes your Bytes, programs and upgrades. In return, your machine keeps Firmware.',
@@ -294,12 +294,12 @@ export const MAILS = [
   ...OS_VERSIONS.slice(1).map((v, i) => {
     const news = PROGRAMS.filter((p) => p.os === i + 1).map((p) => p.name);
     return { id: `os_programs_${i + 1}`, from: 'Pip (OS Team)', subject: `New in ${v}: ${news.join(' and ')}`, trigger: { osVersion: i + 1 }, body: [
-      `Welcome to ByteTime OS ${v}! This version ships with two new programs in the Program Store: ${news.join(' and ')}.`,
-      'They are expensive, but they are built for the bigger numbers this version can handle. Save up and give them a try.',
+      `${v} is installed! It adds two programs to the Program Store: ${news.join(' and ')}.`,
+      'They are priced for the bigger numbers this version runs at, so expect to save up.',
     ] };
   }),
   { id: 'reinstalled', from: 'Dot (next door)', subject: 'did you just reset everything?', trigger: { reinstalls: 1 }, body: [
     'The fan went quiet for a second, then got louder than ever.',
-    'I am starting to think you know what you are doing.',
+    "I'm starting to think you know what you're doing.",
   ] },
 ];

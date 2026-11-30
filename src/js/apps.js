@@ -96,8 +96,8 @@ const processor = {
         strip.classList.remove('full');
         void strip.offsetWidth;
         strip.classList.add('full');
-        popText(body, e, 'Byte complete!');
-        if (ctx.state.clicks === 256) ctx.shell.notify('Byte complete', 'You lit all eight lamps: 256 clicks, one full byte. They start over now.');
+        popText(body, e, 'Byte complete');
+        if (ctx.state.clicks === 256) ctx.shell.notify('Byte complete', '256 clicks lit all eight lamps. That is one full byte, so the count starts over.');
       }
       // Restart the short "hit" animation so every click (mouse, key or controller) shows.
       btn.classList.remove('hit');
@@ -182,7 +182,7 @@ const store = {
           </div>`
         ).join('')}
         <div class="row locked" data-k="locked"><div class="row-icon">${ICONS.lock}</div>
-          <div class="row-main"><div class="row-title">???</div><div class="row-desc">Process more data to discover new programs.</div></div></div>
+          <div class="row-main"><div class="row-title">???</div><div class="row-desc">Process more data to find more programs.</div></div></div>
       </div>`;
     $(body, '[data-k=seg]').addEventListener('click', (e) => {
       const b = e.target.closest('.seg-btn');
@@ -253,7 +253,7 @@ const control = {
       <div class="panel-head">
         <div class="panel-head-icon">${ICONS.control}</div>
         <div><div class="panel-head-title">System Upgrades</div>
-        <div class="panel-head-sub">Tune your machine. Upgrades last until the next reinstall.</div></div>
+        <div class="panel-head-sub">Upgrades last until the next reinstall.</div></div>
       </div>
       <div class="section-label section-label-row">Available <button class="btn small-btn" data-k="buyall" title="Buys every upgrade you can afford, cheapest first">Buy All</button></div>
       <div class="upgrade-grid" data-k="avail"></div>

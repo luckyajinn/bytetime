@@ -15,10 +15,10 @@ const avatarSvg = (body) => `<svg viewBox="0 0 64 64" ${SVG_NS} aria-hidden="tru
 const wpSvg = (body) =>
   `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" ${SVG_NS}>${body.replace(/\n\s*/g, '')}</svg>`;
 
-// Rounded tile that fills the avatar box, with a soft lighter top half and a white rim.
+// Rounded tile that fills the avatar box, with a curved glossy highlight on top and a white rim.
 const tile = (color) =>
   `<rect x="1" y="1" width="62" height="62" rx="12" fill="${color}"/>` +
-  '<path d="M13 1H51A12 12 0 0 1 63 13V30H1V13A12 12 0 0 1 13 1z" fill="#fff" opacity=".16"/>';
+  '<path d="M13 1H51A12 12 0 0 1 63 13V23Q32 37 1 23V13A12 12 0 0 1 13 1z" fill="#fff" opacity=".16"/>';
 const rim = '<rect x="1.5" y="1.5" width="61" height="61" rx="11.5" fill="none" stroke="#fff" stroke-width="2"/>';
 const avatar = (color, body) => avatarSvg(tile(color) + body + rim);
 
@@ -96,14 +96,18 @@ export const AVATARS = [
     id: 'cupcake',
     name: 'Cupcake',
     svg: avatar('#ff86b4',
-      `<path d="M15 33h34l-5 24h-24z" fill="#4fbfb0" stroke="#226e64" stroke-width="1.5" stroke-linejoin="round"/>
-       <path d="M22 34l2 22M32 34v22M42 34l-2 22" stroke="#226e64" stroke-width="1.4" opacity=".55"/>
-       <path d="M12 34q-2 -7 5 -9q-1 -8 8 -9q4 -7 14 -3q8 0 8 8q7 2 5 9q2 4 -3 5h-34q-4 -1 -3 -1z" fill="#fff4f0" stroke="#c45a82" stroke-width="1.5" stroke-linejoin="round"/>
-       <path d="M19 27q7 3 14 -1M27 19q6 2 11 -1" fill="none" stroke="#f1c6d4" stroke-width="2" stroke-linecap="round"/>
-       <path d="M33 11q1 -5 5 -6" fill="none" stroke="#3e7a2a" stroke-width="1.8" stroke-linecap="round"/>
-       <circle cx="32" cy="13" r="4.5" fill="#e63340" stroke="#8a1820" stroke-width="1.2"/><circle cx="30.5" cy="11.6" r="1.2" fill="#fff" opacity=".8"/>
-       <path d="M18 31l2 -1M40 30l2 1M27 31l1.5 -1.5M35 24l2 0M22 25l1 -2M43 25l1 1.5" stroke-width="2.2" stroke-linecap="round" stroke="#5a8ee8"/>
-       <path d="M24 30l1.5 1M38 27l-1 2M30 22l2 1M44 31l1 -1.5" stroke-width="2.2" stroke-linecap="round" stroke="#ffb02e"/>`),
+      `<path d="M16 36h32l-4.5 21.5h-23z" fill="#4fbfb0" stroke="#226e64" stroke-width="1.5" stroke-linejoin="round"/>
+       <path d="M24 39l1.5 17M32 39v17M40 39l-1.5 17" stroke="#226e64" stroke-width="1.4" opacity=".55"/>
+       <g fill="#fff4f0" stroke="#c45a82" stroke-width="1.5">
+         <ellipse cx="32" cy="33" rx="21" ry="7.5"/><ellipse cx="32" cy="25.5" rx="15.5" ry="6.5"/><ellipse cx="32" cy="19" rx="10" ry="5.5"/>
+       </g>
+       <path d="M33.5 9q1 -4.5 5 -5.5" fill="none" stroke="#3e7a2a" stroke-width="1.8" stroke-linecap="round"/>
+       <circle cx="32" cy="12" r="4.8" fill="#e63340" stroke="#8a1820" stroke-width="1.2"/><circle cx="30.4" cy="10.5" r="1.3" fill="#fff" opacity=".8"/>
+       <g stroke-width="2.4" stroke-linecap="round">
+         <path d="M16.5 33l2.6 1.2M40 35.5l2.8 -.6M26 26l1.8 1.8M37 19.5l2.4 .6" stroke="#5a8ee8"/>
+         <path d="M27 36l2.8 .6M46 32l1.6 -2M39.5 27l2 -1.6M27.5 20l1.8 -1.6" stroke="#ffb02e"/>
+         <path d="M22 31l1.4 -2.2M34 35.5l2 -1.8M21.5 26.5l2.4 .8M32 27.5l2.6 0" stroke="#ff6fa5"/>
+       </g>`),
   },
   {
     id: 'ghost',
@@ -114,7 +118,7 @@ export const AVATARS = [
        <path d="M48 20v28h-4v4h-4v-4h-4v4h-4V12h8v4h4v4z" fill="#b6efd9" opacity=".6"/>
        <path d="M24 24h8v8h-8zM36 24h8v8h-8z" fill="#fff"/>
        <path d="M26 26h4v6h-4zM38 26h4v6h-4z" fill="#2a1d4e"/>
-       <path d="M28 38h4v2h4v-2h4v2h-2v2h-8v-2h-2z" fill="#2a1d4e"/>
+       <path d="M28 38h2v2h8v-2h2v4h-2v2h-8v-2h-2z" fill="#2a1d4e"/>
        <path d="M18 34h4v4h-4zM46 34h4v4h-4z" fill="#ff9ec4" opacity=".8"/>
        <path d="M10 14h4v4h-4zM52 10h2v2h-2zM8 50h2v2h-2zM54 44h2v2h-2z" fill="#c7b6ff" opacity=".7"/>`),
   },
@@ -152,106 +156,153 @@ const rad = (id, list, attrs = 'cx="0.5" cy="0.5" r="0.5"') => `<radialGradient 
 // Width of the calm strip on the left where desktop icons sit (in viewBox units).
 const CALM = 170;
 
-/* Circuit Board: green board with copper traces, solder pads and a few chips. */
+/* Circuit Board: green board laid out like a motherboard. The I/O chip, processor and
+   memory sit along one horizontal data bus that carries on to the board edge. Bends are
+   always mirrored (a fan to the left has a fan to the right beside it) and the chips only
+   have pins on two sides, so no chip ever has arms turning the same way around it. */
 function circuitWallpaper() {
-  const r = rng(7031);
-  const G = 20;
+  const P = 20;
+  const D = 40;
   let traces = '';
-  let pads = '';
-  for (let i = 0; i < 36; i++) {
-    let x = G * n((CALM + 60 + r() * (1600 - CALM - 60)) / G);
-    let y = G * n((40 + r() * 900) / G);
-    traces += `M${x} ${y}`;
-    pads += `M${x} ${y}h0`;
-    let dir = r() < 0.5 ? 1 : -1;
-    const segs = 2 + Math.floor(r() * 3);
-    for (let s = 0; s < segs; s++) {
-      if (s % 2 === 0) {
-        const len = G * (3 + Math.floor(r() * 10));
-        x = Math.max(CALM + 40, Math.min(1580, x + dir * len));
-        traces += `H${x}`;
-      } else {
-        const d = G * (1 + Math.floor(r() * 4)) * (r() < 0.5 ? 1 : -1);
-        if (y + d < 20 || y + d > 940) continue;
-        x += dir * Math.abs(d);
-        y += d;
-        traces += `L${x} ${y}`;
-      }
-      if (r() < 0.25) dir = -dir;
+  let vias = '';
+  const seg = (dx, dy) => (dy === 0 ? `h${dx}` : dx === 0 ? `v${dy}` : `l${dx} ${dy}`);
+  // A fan of `count` pins starting at (x, y), spaced P apart along x. Each trace leaves
+  // up or down (oy), turns 45 degrees toward `turn` (-1 left, 1 right), then runs
+  // run(k, px) further. k counts from the inside of the bend, so traces stay parallel.
+  const fan = (x, y, oy, count, turn, run, via = true) => {
+    for (let i = 0; i < count; i++) {
+      const px = x + i * P;
+      const k = turn > 0 ? count - 1 - i : i;
+      const out = 30 + k * P;
+      const len = run(k, px);
+      traces += `M${px} ${y}` + seg(0, oy * out) + seg(turn * D, oy * D) + seg(turn * len, 0);
+      const ex = px + turn * (D + len);
+      if (via && ex < 1590) vias += `M${ex} ${y + oy * (out + D)}h0`;
     }
-    pads += `M${x} ${y}h0`;
+  };
+  // Straight trace from (x, y) by (dx, dy), with a via at the far end if it is on the board.
+  const run = (x, y, dx, dy) => {
+    traces += `M${x} ${y}` + seg(dx, dy);
+    if (x + dx < 1590 && y + dy > 0 && y + dy < 1000) vias += `M${x + dx} ${y + dy}h0`;
+  };
+  // Processor (880,330 260x140), pins on top and bottom only.
+  // Top: three traces fan left to vias, two go straight up, six fan right.
+  fan(910, 330, -1, 3, -1, (k, px) => px - D - 740 - k * 50);
+  run(970, 330, 0, -340);
+  run(990, 330, 0, -340);
+  fan(1010, 330, -1, 6, 1, (k) => (k % 2 ? 130 + k * 40 : 700));
+  // Bottom: the data bus. Four traces fan left into the I/O chip, seven fan right into memory.
+  fan(910, 470, 1, 4, -1, (k, px) => px - D - 560, false);
+  fan(990, 470, 1, 7, 1, (k, px) => 1300 - px - D, false);
+  // The bus leaves the memory chip (1300,510 180x180) straight for the board edge, and
+  // the I/O chip (440,510 120x140) sends five straight traces left to a slope of vias.
+  for (let i = 0; i < 7; i++) run(1480, 540 + i * P, 130, 0);
+  for (let i = 0; i < 5; i++) run(440, 540 + i * P, -70 - i * 35, 0);
+  run(560, 620, 60, 0);
+  // Driver chip (700,770 100x80): short stubs up to vias, three traces down off the board.
+  for (let i = 0; i < 3; i++) {
+    run(730 + i * P, 770, 0, -50 - i * 14);
+    run(730 + i * P, 850, 0, 160);
   }
-  const chips = [
-    [760, 300, 160, 120],
-    [1180, 620, 200, 140],
-    [1300, 180, 110, 110],
-    [480, 660, 120, 90],
-  ];
-  const chipSvg = chips.map(([x, y, w, h]) => `
-    <path d="M${x + 10} ${y - 7}H${x + w - 6}M${x + 10} ${y + h + 7}H${x + w - 6}" stroke="#cdb27a" stroke-width="14" stroke-dasharray="5 9"/>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#13201a" stroke="#0a120e" stroke-width="2"/>
-    <rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" rx="3" fill="none" stroke="#2c3e34" stroke-width="2"/>
-    <circle cx="${x + 16}" cy="${y + 16}" r="4" fill="#2c3e34"/>`).join('');
-  const leds = [[910, 520], [1460, 860], [640, 160], [1060, 860]].map(([x, y], i) => {
-    const c = i % 2 ? '#ffb347' : '#7dff9a';
-    return `<circle cx="${x}" cy="${y}" r="26" fill="${c}" opacity=".12"/><circle cx="${x}" cy="${y}" r="14" fill="${c}" opacity=".22"/><circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`;
+  // Resistor ladder on the left, each on its own short trace between two vias.
+  let parts = '';
+  for (let i = 0; i < 4; i++) {
+    const y = 240 + i * 44;
+    const x = 520 + (i % 2) * 20;
+    run(x, y, 120, 0);
+    vias += `M${x} ${y}h0`;
+    parts += `<rect x="${x + 38}" y="${y - 10}" width="44" height="20" rx="2" fill="#d8c08a"/><rect x="${x + 48}" y="${y - 10}" width="24" height="20" fill="#1a2420"/>`;
+  }
+  // Three capacitor cans in the lower right.
+  for (const x of [1330, 1410, 1490]) parts += `<circle cx="${x}" cy="830" r="26" fill="#1a2420" stroke="#d8c08a" stroke-width="5"/><path d="M${x - 22} 830a22 22 0 0 1 44 0z" fill="#2c3e34"/>`;
+  const chips = [[880, 330, 260, 140, 0, 'BYTE-1'], [1300, 510, 180, 180, 2, '64K RAM'], [440, 510, 120, 140, 2, 'I/O'], [700, 770, 100, 80, 0, '']];
+  const chipSvg = chips.map(([x, y, w, h, sides, label]) => {
+    let pins = '';
+    if (sides < 2) pins += `M${x + 25} ${y - 5}h${w - 50}M${x + 25} ${y + h + 5}h${w - 50}`;
+    if (sides > 0) pins += `M${x - 5} ${y + 25}v${h - 50}M${x + w + 5} ${y + 25}v${h - 50}`;
+    return `<path d="${pins}" stroke="#d8c08a" stroke-width="12" stroke-dasharray="10 10"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#141d1a" stroke="#0a120e" stroke-width="2"/>
+    <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="3" fill="none" stroke="#2c3e34" stroke-width="2"/>
+    <circle cx="${x + 18}" cy="${y + 18}" r="4" fill="#2c3e34"/>
+    <text class="wp-detail" x="${x + w / 2}" y="${y + h / 2 + 7}">${label}</text>`;
   }).join('');
+  const leds = [[900, '#7dff9a'], [960, '#7dff9a'], [1020, '#ffb347']].map(([x, c]) =>
+    `<circle cx="${x}" cy="810" r="24" fill="${c}" opacity=".13"/><circle cx="${x}" cy="810" r="13" fill="${c}" opacity=".22"/><rect x="${x - 9}" y="802" width="18" height="16" rx="3" fill="${c}"/>`).join('');
   return wpSvg(`
     <defs>
-      ${lin('wp-x-circuit-bg', [[0, '#0a3a2a'], [0.6, '#0e4a34'], [1, '#08291e']], 'x1="0" y1="0" x2="1" y2="1"')}
+      ${lin('wp-x-circuit-bg', [[0, '#0b3d2c'], [0.55, '#0f4d36'], [1, '#092c20']], 'x1="0" y1="0" x2="1" y2="1"')}
       ${lin('wp-x-circuit-calm', [[0, '#062018', 0.55], [1, '#062018', 0]], 'x1="0" y1="0" x2="1" y2="0"')}
-      <pattern id="wp-x-circuit-dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#3f8a66" opacity=".5"/></pattern>
+      <pattern id="wp-x-circuit-dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#3f8a66" opacity=".45"/></pattern>
       <path id="wp-x-circuit-traces" d="${traces}" fill="none" stroke-linejoin="round"/>
-      <path id="wp-x-circuit-pads" d="${pads}" stroke-linecap="round"/>
+      <path id="wp-x-circuit-vias" d="${vias}" stroke-linecap="round"/>
     </defs>
     <rect width="1600" height="1000" fill="url(#wp-x-circuit-bg)"/>
     <rect class="wp-detail" width="1600" height="1000" fill="url(#wp-x-circuit-dots)"/>
-    <use href="#wp-x-circuit-traces" stroke="#06261a" stroke-width="9" opacity=".6" transform="translate(2 3)"/>
-    <use href="#wp-x-circuit-traces" stroke="#c59a48" stroke-width="5" opacity=".8"/>
-    <use href="#wp-x-circuit-pads" stroke="#e2c27c" stroke-width="18"/>
-    <use href="#wp-x-circuit-pads" stroke="#0c3324" stroke-width="7"/>
-    ${chipSvg}
+    <use href="#wp-x-circuit-traces" stroke="#06261a" stroke-width="8" opacity=".55" transform="translate(2 3)"/>
+    <use href="#wp-x-circuit-traces" stroke="#c9a04e" stroke-width="4.5"/>
+    <use href="#wp-x-circuit-vias" stroke="#e2c27c" stroke-width="16"/>
+    <use href="#wp-x-circuit-vias" stroke="#0c3324" stroke-width="6"/>
+    <circle cx="300" cy="170" r="24" fill="#082a1e" stroke="#d8c08a" stroke-width="9"/>
+    <g fill="#62786c" font-family="Consolas, 'Courier New', monospace" font-size="20" font-weight="700" text-anchor="middle">${chipSvg}</g>
+    ${parts}
     <g class="wp-detail">${leds}</g>
     <rect width="${CALM + 120}" height="1000" fill="url(#wp-x-circuit-calm)"/>`);
 }
 
-/* Night Sky: deep blue sky full of stars, a crescent moon and dark hills. */
+/* Night Sky: deep blue sky full of stars, a crescent moon, a mountain ridge and pine hills.
+   The moon and the ridge sit inside the band that stays visible on ultrawide screens. */
 function nightWallpaper() {
   const r = rng(4242);
-  const sizes = ['', '', ''];
-  for (let i = 0; i < 260; i++) {
-    const x = n(r() * 1600);
-    const y = n(r() * 820);
-    if (x < 130 || (x < CALM && r() < 0.85)) continue;
-    const k = x < CALM || r() < 0.65 ? 0 : r() < 0.75 ? 1 : 2;
-    sizes[k] += `M${x} ${y}h0`;
-  }
-  const sparkle = (x, y, s) => `M${x} ${y - s}L${x + s * 0.18} ${y - s * 0.18}L${x + s} ${y}L${x + s * 0.18} ${y + s * 0.18}L${x} ${y + s}L${x - s * 0.18} ${y + s * 0.18}L${x - s} ${y}L${x - s * 0.18} ${y - s * 0.18}z`;
-  const sparkles = [[520, 140, 14], [880, 320, 10], [1480, 520, 12], [700, 560, 9], [1080, 90, 11], [360, 420, 8]]
-    .map(([x, y, s]) => sparkle(x, y, s)).join('');
-  // Crescent moon: outer circle arc plus a narrower inner arc.
-  const mx = 1240;
-  const my = 230;
+  const mx = 1250;
+  const my = 300;
   const mr = 74;
+  const sizes = ['', '', ''];
+  const pts = [];
+  for (let i = 0; i < 1500 && pts.length < 170; i++) {
+    const x = n(135 + r() * 1465);
+    const y = n(6 + 760 * r() ** 1.25);
+    const pick = r();
+    if (x < CALM + 30 && pick > 0.2) continue;
+    if (Math.hypot(x - mx, y - my) < 105) continue;
+    if (pts.some(([px, py]) => Math.hypot(px - x, py - y) < 30)) continue;
+    pts.push([x, y]);
+    sizes[x < CALM + 30 || pick < 0.66 ? 0 : pick < 0.92 ? 1 : 2] += `M${x} ${y}h0`;
+  }
+  const sparkle = (x, y, s) => {
+    const t = n(s * 0.18);
+    const u = s - t;
+    return `M${x} ${y - s}l${t} ${u}l${u} ${t}l${-u} ${t}l${-t} ${u}l${-t} ${-u}l${-u} ${-t}l${u} ${-t}z`;
+  };
+  const sparkles = [[470, 250, 13], [900, 340, 9], [1500, 560, 12], [700, 580, 8], [1040, 190, 10], [1440, 180, 8]]
+    .map(([x, y, s]) => sparkle(x, y, s)).join('');
+  // Two-tier pine silhouette standing on (x, y).
+  const pine = (x, y, h) => {
+    const w = n(h * 0.2);
+    const a = n(h * 0.5);
+    return `M${x} ${y - h}l${w} ${a}h${-n(w / 2)}l${w} ${h - a}h${2 * n(w / 2) - 4 * w}l${w} ${a - h}h${-n(w / 2)}z`;
+  };
+  const pines = [[250, 806, 56], [288, 808, 78], [332, 808, 50], [1080, 786, 58], [1122, 780, 86], [1166, 776, 64], [1212, 778, 46], [1352, 786, 70], [1392, 792, 48]]
+    .map(([x, y, h]) => pine(x, y, h)).join('');
   return wpSvg(`
     <defs>
-      ${lin('wp-x-night-sky', [[0, '#070b24'], [0.5, '#16205a'], [0.82, '#3a2f78'], [1, '#6a3f86']])}
-      ${rad('wp-x-night-glow', [[0, '#fff4d0', 0.35], [1, '#fff4d0', 0]])}
-      ${rad('wp-x-night-band', [[0, '#9fb4ff', 0.18], [1, '#9fb4ff', 0]])}
+      ${lin('wp-x-night-sky', [[0, '#070b24'], [0.45, '#141d56'], [0.74, '#35307a'], [0.9, '#5d3f88']])}
+      ${rad('wp-x-night-glow', [[0, '#c9d6ff', 0.34], [0.35, '#aebcff', 0.12], [1, '#aebcff', 0]])}
+      ${rad('wp-x-night-band', [[0, '#9fb4ff', 0.17], [1, '#9fb4ff', 0]])}
       ${lin('wp-x-night-shoot', [[0, '#ffffff', 0], [1, '#ffffff', 0.9]], 'x1="0" y1="0" x2="1" y2="0"')}
     </defs>
     <rect width="1600" height="1000" fill="url(#wp-x-night-sky)"/>
-    <ellipse class="wp-detail" cx="900" cy="420" rx="820" ry="130" transform="rotate(-18 900 420)" fill="url(#wp-x-night-band)"/>
+    <ellipse class="wp-detail" cx="880" cy="450" rx="820" ry="130" transform="rotate(-18 880 450)" fill="url(#wp-x-night-band)"/>
     <path d="${sizes[0]}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
     <path d="${sizes[1]}" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".8"/>
     <path d="${sizes[2]}" stroke="#ffeec0" stroke-width="5" stroke-linecap="round"/>
     <path class="wp-detail" d="${sparkles}" fill="#fff"/>
-    <circle cx="${mx}" cy="${my}" r="${mr * 2.6}" fill="url(#wp-x-night-glow)"/>
+    <circle cx="${mx}" cy="${my}" r="${n(mr * 2.8)}" fill="url(#wp-x-night-glow)"/>
     <path d="M${mx} ${my - mr}A${mr} ${mr} 0 1 0 ${mx} ${my + mr}A${n(mr * 0.62)} ${mr} 0 1 1 ${mx} ${my - mr}z" fill="#fff1c8" transform="rotate(-25 ${mx} ${my})"/>
-    <g class="wp-detail" transform="rotate(24 980 170)"><rect x="840" y="168" width="200" height="3" rx="1.5" fill="url(#wp-x-night-shoot)"/><circle cx="1040" cy="169.5" r="3.5" fill="#fff"/></g>
-    <path d="M0 860Q220 790 460 840T900 820T1300 800T1600 830V1000H0z" fill="#241a4a"/>
-    <path d="M0 920Q300 860 620 905T1180 880T1600 900V1000H0z" fill="#120d2c"/>
-    <g class="wp-detail" fill="#ffd36a"><rect x="1010" y="882" width="6" height="8"/><rect x="1024" y="882" width="6" height="8"/><rect x="1380" y="874" width="6" height="8"/></g>`);
+    <g class="wp-detail" transform="rotate(22 700 230)"><rect x="560" y="228" width="190" height="3" rx="1.5" fill="url(#wp-x-night-shoot)"/><circle cx="750" cy="229.5" r="3.5" fill="#fff"/></g>
+    <path d="M0 770L130 735L250 700L330 722L470 652L560 694L650 672L770 735L900 692L1010 640L1090 682L1180 650L1320 704L1420 662L1520 708L1600 690V1000H0z" fill="#2c2568"/>
+    <path d="M0 830Q200 770 430 815T860 800T1260 770T1600 800V1000H0z${pines}M1262 756l22 -17l22 17v30h-44z" fill="#1d164c"/>
+    <path d="M0 900Q300 850 620 890T1180 865T1600 880V1000H0z" fill="#120d2c"/>
+    <path class="wp-detail" d="M1270 762h9v10h-9zM1289 762h9v10h-9z" fill="#ffd36a"/>`);
 }
 
 /* Byte Rain: columns of green ones and zeros falling on black. */
@@ -298,88 +349,89 @@ function rainWallpaper() {
     <rect class="wp-detail" width="1600" height="1000" fill="url(#wp-x-rain-lines)"/>`);
 }
 
-/* Floating Shapes: warm-to-violet gradient with soft translucent geometric shapes. */
+/* Floating Shapes: warm-to-violet gradient with soft translucent geometric shapes, dot
+   grids and squiggles. Everything is placed by hand so nothing collides. */
 function shapesWallpaper() {
   const tri = (x, y, s, a) => `<path d="M0 ${-s}L${n(s * 0.87)} ${n(s / 2)}L${-n(s * 0.87)} ${n(s / 2)}z" transform="translate(${x} ${y}) rotate(${a})"/>`;
   const sq = (x, y, s, a) => `<rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${n(s / 6)}" transform="translate(${x} ${y}) rotate(${a})"/>`;
-  const r = rng(909);
-  let dots = '';
-  for (let i = 0; i < 40; i++) {
-    const x = n(CALM + 80 + r() * (1600 - CALM - 80));
-    const y = n(r() * 950);
-    dots += `M${x} ${y}h0`;
-  }
-  let plus = '';
-  for (let i = 0; i < 14; i++) {
-    const x = n(CALM + 120 + r() * (1400 - CALM));
-    const y = n(40 + r() * 880);
-    plus += `M${x - 9} ${y}h18M${x} ${y - 9}v18`;
-  }
+  // Square grid of round dots, drawn as zero-length round-capped strokes.
+  const grid = (x, y, cols, rows) => {
+    let d = '';
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) d += `M${x + i * 26} ${y + j * 26}h0`;
+    return d;
+  };
+  const zig = (x, y, count) => `M${x} ${y}` + 'l22 -22l22 22'.repeat(count);
+  const plus = [[840, 120], [1040, 470], [470, 560], [1560, 700], [1250, 900], [760, 880], [1560, 300], [330, 400]]
+    .map(([x, y]) => `M${x - 10} ${y}h20M${x} ${y - 10}v20`).join('');
   return wpSvg(`
     <defs>
-      ${lin('wp-x-shapes-bg', [[0, '#ff9f7f'], [0.45, '#d671b0'], [1, '#5b5fd6']], 'x1="0" y1="0" x2="1" y2="1"')}
-      ${lin('wp-x-shapes-a', [[0, '#ffffff', 0.38], [1, '#ffffff', 0.06]], 'x1="0" y1="0" x2="1" y2="1"')}
-      ${lin('wp-x-shapes-b', [[0, '#ffe08a', 0.55], [1, '#ff8a6a', 0.15]], 'x1="0" y1="0" x2="1" y2="1"')}
+      ${lin('wp-x-shapes-bg', [[0, '#ffa27e'], [0.42, '#e0709f'], [0.7, '#a866c4'], [1, '#5b5fd6']], 'x1="0" y1="0" x2="1" y2="1"')}
+      ${lin('wp-x-shapes-a', [[0, '#ffffff', 0.4], [1, '#ffffff', 0.05]], 'x1="0" y1="0" x2="1" y2="1"')}
+      ${lin('wp-x-shapes-b', [[0, '#ffe08a', 0.6], [1, '#ff8a6a', 0.12]], 'x1="0" y1="0" x2="1" y2="1"')}
     </defs>
     <rect width="1600" height="1000" fill="url(#wp-x-shapes-bg)"/>
+    <circle cx="1196" cy="346" r="250" fill="#3d2a8a" opacity=".1"/>
     <circle cx="1180" cy="330" r="250" fill="url(#wp-x-shapes-a)"/>
     <circle cx="560" cy="760" r="160" fill="url(#wp-x-shapes-b)"/>
     <g fill="url(#wp-x-shapes-a)">
-      ${tri(760, 260, 120, 12)}${sq(1420, 780, 150, 24)}${sq(920, 640, 90, -16)}${tri(1460, 180, 60, -20)}
+      ${tri(700, 280, 120, 12)}${sq(1410, 780, 150, 24)}${sq(940, 690, 90, -16)}${tri(1490, 150, 56, -20)}
     </g>
-    <g fill="none" stroke="#fff" stroke-width="6" opacity=".45">
-      <circle cx="420" cy="230" r="70"/>${tri(1080, 820, 80, 40)}${sq(640, 470, 60, 30)}
+    <g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" opacity=".5">
+      <circle cx="400" cy="210" r="64"/>${tri(1130, 800, 74, 40)}${sq(660, 500, 60, 30)}
     </g>
-    <g class="wp-detail">
-      <circle cx="1310" cy="520" r="34" fill="#fff" opacity=".22"/>
-      <circle cx="980" cy="150" r="18" fill="#ffe08a" opacity=".6"/>
-      <circle cx="1530" cy="460" r="46" fill="none" stroke="#ffe08a" stroke-width="5" opacity=".5"/>
-      <path d="${dots}" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
-      <path d="${plus}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4"/>
+    <g class="wp-detail" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="900" cy="500" r="20" fill="#ffe08a" opacity=".65"/>
+      <circle cx="1530" cy="460" r="42" stroke="#ffe08a" stroke-width="6" opacity=".55"/>
+      <path d="${grid(960, 60, 4, 3)}${grid(260, 640, 3, 4)}${grid(1290, 640, 3, 3)}" stroke="#fff" stroke-width="8" opacity=".4"/>
+      <path d="${zig(520, 110, 3)}${zig(1440, 590, 3)}${zig(770, 590, 2)}" stroke="#fff" stroke-width="5" opacity=".45"/>
+      <path d="${plus}" stroke="#fff" stroke-width="4" opacity=".5"/>
     </g>`);
 }
 
-/* Undersea: sunlit water with rays, bubbles, seaweed, coral and a few fish. */
+/* Undersea: sunlit water with rays, bubble streams, seaweed, coral and a few fish. The sea
+   bed is tall enough to stay in view on ultrawide screens. */
 function underseaWallpaper() {
   const r = rng(5150);
+  // Three streams rising from the sea bed. Bubbles grow and spread out as they rise.
   let bubbles = '';
-  for (let c = 0; c < 7; c++) {
-    let x = n(CALM + 120 + r() * (1600 - CALM - 160));
-    let y = 860 - n(r() * 120);
-    let size = 5 + r() * 6;
+  for (const [sx, sy] of [[590, 830], [1130, 815], [1410, 800]]) {
+    let x = sx;
+    let y = sy;
+    let size = 4;
     for (let i = 0; i < 6; i++) {
-      bubbles += `<circle cx="${x}" cy="${y}" r="${size.toFixed(1)}"/>`;
-      y -= n(45 + r() * 70);
-      x += n((i % 2 ? 1 : -1) * (8 + r() * 22));
-      size *= 1.08;
+      bubbles += `<circle cx="${n(x)}" cy="${n(y)}" r="${size.toFixed(1)}"/>`;
+      y -= 34 + size * 5 + r() * 24;
+      x += 5 + (i % 2 ? 1 : -1) * (8 + r() * 14);
+      size = size * 1.17 + r();
     }
   }
-  const weed = (x, h, sway) => {
-    let d = `M${x} 960`;
-    const seg = 4;
-    for (let i = 1; i <= seg; i++) {
-      const y = 960 - (h * i) / seg;
-      const dx = (i % 2 ? sway : -sway);
-      d += `Q${x + dx} ${n(y + h / seg / 2)} ${x + n(dx * 0.3)} ${n(y)}`;
-    }
-    return d;
+  // Tapered seaweed blade: an S-curved leaf rooted at (x, 880) with its tip h above.
+  const blade = (x, h, s, w) => {
+    const b = 880;
+    const q = n(h / 4);
+    const m = b - 2 * q;
+    return `M${x - w} ${b}Q${n(x + s - w * 0.8)} ${b - q} ${n(x - w / 2)} ${m}T${x} ${b - h}Q${n(x - s + w * 0.3)} ${b - 3 * q} ${n(x + w / 2)} ${m}T${x + w} ${b}z`;
   };
-  const weeds1 = [[1180, 380, 40], [1240, 300, -34], [1500, 420, 38], [1550, 330, -30], [700, 220, 28]]
-    .map(([x, h, s]) => weed(x, h, s)).join('');
-  const weeds2 = [[1210, 260, -26], [1530, 260, 24], [380, 160, 22], [920, 180, -24]]
-    .map(([x, h, s]) => weed(x, h, s)).join('');
+  const weedsBack = [[1150, 300, -40, 15], [1520, 380, 44, 16], [345, 170, 30, 12], [760, 190, -32, 12]]
+    .map((a) => blade(...a)).join('');
+  const weedsFront = [[1190, 400, 50, 17], [1235, 290, -44, 15], [1480, 450, -52, 18], [1550, 330, 46, 16], [715, 250, 38, 14], [390, 130, -26, 11]]
+    .map((a) => blade(...a)).join('');
   // One fish shape in defs, placed and tinted with <use> (its body takes the use color).
   const fish = (x, y, s, c, flip) =>
     `<use href="#wp-x-undersea-fish" color="${c}" transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})"/>`;
+  const school = [[1400, 250], [1452, 222], [1458, 282], [1508, 198], [1516, 308]]
+    .map(([x, y]) => fish(x, y, 0.45, '#ffa53a', true)).join('');
   return wpSvg(`
     <defs>
-      ${lin('wp-x-undersea-water', [[0, '#5fd6e6'], [0.35, '#2492c4'], [0.8, '#0f4f8a'], [1, '#0a3466']])}
-      ${lin('wp-x-undersea-ray', [[0, '#ffffff', 0.28], [1, '#ffffff', 0]])}
-      ${lin('wp-x-undersea-sand', [[0, '#e6c88a'], [1, '#b8955a']])}
+      ${lin('wp-x-undersea-water', [[0, '#62d8e8'], [0.3, '#2a9cca'], [0.75, '#11568f'], [1, '#0b3a6e']])}
+      ${lin('wp-x-undersea-ray', [[0, '#ffffff', 0.26], [1, '#ffffff', 0]])}
+      ${lin('wp-x-undersea-sand', [[0, '#ecd096'], [1, '#b8955a']])}
       <g id="wp-x-undersea-fish" fill="currentColor">
-        <path d="M-30 0Q0 -22 30 0Q0 22 -30 0zM-26 0L-48 -16L-44 0L-48 16zM-12 -12Q-2 -32 16 -14zM-4 12Q2 22 10 14z"/>
-        <path d="M4 -15Q-2 0 4 15" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>
-        <circle cx="17" cy="-4" r="5" fill="#fff"/><circle cx="18" cy="-4" r="2.6" fill="#123"/>
+        <path d="M-27 0L-52 -18Q-44 0 -52 18zM-14 -10Q-4 -32 15 -13zM-6 11Q0 24 10 13z"/>
+        <path d="M-32 0Q-4 -25 30 -4Q34 0 30 4Q-4 25 -32 0z"/>
+        <path d="M-32 0Q-4 25 30 4Q0 12 -32 0z" fill="#fff" opacity=".3"/>
+        <path d="M3 -15Q-3 0 3 15" fill="none" stroke="#fff" stroke-width="3.5" opacity=".6"/>
+        <circle cx="18" cy="-4" r="5.5" fill="#fff"/><circle cx="19.2" cy="-4" r="2.8" fill="#123"/>
       </g>
     </defs>
     <rect width="1600" height="1000" fill="url(#wp-x-undersea-water)"/>
@@ -387,17 +439,22 @@ function underseaWallpaper() {
       <path d="M500 0h90l260 760h-150z"/><path d="M820 0h60l360 700h-110z"/><path d="M1120 0h110l300 820h-170z"/><path d="M300 0h40l140 560h-70z"/>
     </g>
     <path d="M0 40Q200 10 400 40T800 40T1200 40T1600 40V0H0z" fill="#9ff0f8" opacity=".35"/>
-    <path d="${weeds2}" fill="none" stroke="#1f7a52" stroke-width="16" stroke-linecap="round" opacity=".7"/>
-    ${fish(980, 330, 1.3, '#ffa53a', false)}${fish(1380, 520, 1, '#ffd84a', true)}${fish(820, 600, 0.8, '#ff6f61', false)}
-    <g class="wp-detail">${fish(1460, 260, 0.6, '#ffa53a', true)}${fish(1520, 300, 0.5, '#ffa53a', true)}</g>
-    <path d="${weeds1}" fill="none" stroke="#2fa86a" stroke-width="20" stroke-linecap="round"/>
-    <path d="M0 930Q260 890 560 920T1100 905T1600 915V1000H0z" fill="url(#wp-x-undersea-sand)"/>
-    <g class="wp-detail" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M1360 935Q1356 890 1362 860Q1368 830 1392 812L1400 776M1392 812Q1416 806 1428 784M1362 860Q1340 846 1330 818L1318 792M1330 818Q1312 812 1300 796M1360 900Q1384 892 1394 870" stroke="#ff7aa0" stroke-width="14"/>
-      <path d="M840 940Q836 910 846 892L856 872M846 892Q826 882 822 862M842 916Q862 910 872 896" stroke="#ffa84a" stroke-width="11"/>
+    <path d="M0 840Q260 770 540 820T1020 795T1600 770V1000H0z" fill="#1a6f8f" opacity=".55"/>
+    <path d="${weedsBack}" fill="#1c7a5c"/>
+    ${fish(1010, 380, 1.3, '#ffa53a', false)}${fish(1290, 570, 1, '#ffd84a', true)}${fish(810, 650, 0.8, '#ff6f61', false)}
+    <g class="wp-detail">${school}</g>
+    <path d="${weedsFront}" fill="#2fae6c"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -25)">
+      <path d="M1320 900Q1316 850 1322 820Q1328 790 1352 772L1360 736M1352 772Q1376 766 1388 744M1322 820Q1300 806 1290 778L1278 752M1290 778Q1272 772 1260 756M1320 862Q1344 854 1354 832" stroke="#ff7aa0" stroke-width="14"/>
+      <path d="M900 900Q896 866 906 848L916 826M906 848Q886 838 882 818M902 874Q922 866 932 852" stroke="#ffa84a" stroke-width="11"/>
     </g>
-    <ellipse cx="1040" cy="932" rx="70" ry="26" fill="#7d8a96"/><ellipse cx="1110" cy="940" rx="40" ry="18" fill="#6a7682"/>
-    <g fill="none" stroke="#e8fbff" stroke-width="2.5" opacity=".6">${bubbles}</g>`);
+    <g transform="translate(0 -25)"><ellipse cx="1040" cy="880" rx="74" ry="36" fill="#7d8a96"/><ellipse cx="1026" cy="866" rx="44" ry="14" fill="#98a5b0"/><ellipse cx="1112" cy="892" rx="42" ry="24" fill="#6a7682"/></g>
+    <path d="M0 880Q280 820 620 860T1180 837T1600 825V1000H0z" fill="url(#wp-x-undersea-sand)"/>
+    <g class="wp-detail">
+      <path d="M700 905q40 -12 80 0M1240 890q50 -14 100 0M400 915q36 -10 72 0M1450 905q30 -9 60 0" fill="none" stroke="#a8854c" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+      <path d="M560 868l7 15l17 2l-12 12l3 17l-15 -8l-15 8l3 -17l-12 -12l17 -2z" fill="#ff8a5c" stroke="#ff8a5c" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+    <g fill="#fff" fill-opacity=".12" stroke="#e8fbff" stroke-width="2.5" stroke-opacity=".7">${bubbles}</g>`);
 }
 
 /* Sprinkles: pink frosting covered in candy sprinkles over soft candy stripes. */

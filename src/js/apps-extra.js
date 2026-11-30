@@ -1,5 +1,5 @@
 // Batch 2 apps: Recycle Bin, Defrag, Firmware.
-import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS } from './data.js';
+import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS, JUNK } from './data.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from './achv.js';
 import { themeLogo } from './theme.js';
 import * as G from './game.js';
@@ -29,7 +29,7 @@ const recycle = {
         <span class="muted" data-k="count"></span>
       </div>
       <div class="file-list" data-k="list"></div>
-      <div class="statusbar">Deleting junk for good turns it into Bytes, about 25 seconds of output per file.</div>`;
+      <div class="statusbar">Each file you delete pays about ${JUNK.rewardSec} seconds of output in Bytes.</div>`;
     $(body, '[data-k=empty]').addEventListener('click', (e) => {
       const gain = ctx.act.emptyBin();
       if (gain > 0) {
@@ -168,7 +168,7 @@ const defrag = {
       icon: 'info',
       html: true,
       message: full
-        ? `Every block on the drive is fixed!<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
+        ? `Every block on the drive is fixed.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
         : (r.fixed > 0
         ? `Fixed <b>${r.fixed}</b> blocks.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
         : 'No blocks were fixed, so there is no boost this time.') +
@@ -274,10 +274,10 @@ const firmware = {
     const good = gain > 0 && gain >= G.reinstallTarget(s);
     tip.classList.toggle('good', good);
     setText(tip, gain <= 0 ? '' : good
-      ? (s.firmwareTotal === 0 ? `Good time for your first reinstall: +${gain} Firmware buys both Overclock and Turbo Clicks in Setup.` : 'Good time to reinstall: this at least doubles your Firmware.')
+      ? (s.firmwareTotal === 0 ? `Good time for your first reinstall. +${gain} Firmware buys both Overclock and Turbo Clicks in Setup.` : 'Good time to reinstall. This at least doubles your Firmware.')
       : s.firmwareTotal < 2
-        ? 'Tip: wait for at least +2 Firmware, so the next install is clearly faster.'
-        : `Tip: a reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
+        ? 'Wait for at least +2 Firmware, so the next install is clearly faster.'
+        : `A reinstall pays best once it at least doubles your Firmware (${s.firmwareTotal} earned so far). Waiting a little longer is often faster overall.`);
     const nextAt = G.nextFirmwareAt(s);
     const prevAt = G.currentFirmwareAt(s);
     // Green bar: the Firmware banked so far in this install, which keeps growing while you
@@ -323,7 +323,7 @@ const firmware = {
       const need = G.osUpgradeCost(s);
       const pending = G.firmwareGain(s);
       const have = pending > 0 ? `${s.firmwareTotal} + ${pending} from this install` : `${s.firmwareTotal}`;
-      setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${have}; no reinstall needed). ` +
+      setText($(body, '[data-k=ostext]'), `Needs ${need} Firmware earned in this version (you have ${have}, no reinstall needed). ` +
         `Wipes everything except apps, mail, achievements, cosmetics and Bulk Licensing. Programs and clicks x${G.OS_MULT} for good.`);
       $(body, '[data-k=osprog]').style.width = Math.min(100, (G.osProgress(s) / need) * 100).toFixed(1) + '%';
     } else {
@@ -358,7 +358,7 @@ const achievements = {
         <button class="ach-cat" data-cat="all">All</button>
         ${Object.entries(ACHIEVEMENT_CATEGORIES).map(([id, label]) => `<button class="ach-cat" data-cat="${id}">${esc(label)}</button>`).join('')}
       </div>
-      <div class="ach-detail" data-k="detail"><span class="muted">Click a badge to see what it takes.</span></div>
+      <div class="ach-detail" data-k="detail"><span class="muted">Click a badge to see how to earn it.</span></div>
       <div class="ach-grid" data-k="grid"></div>`;
     $(body, '[data-k=cats]').addEventListener('click', (e) => {
       const c = e.target.closest('[data-cat]');

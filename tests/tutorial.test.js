@@ -36,7 +36,7 @@ async function fresh(page, url) {
   await shot(page, '51-tour-process.png');
   for (let i = 0; i < 5; i++) await page.click('[data-k=process]', { force: true });
   await page.waitForTimeout(500);
-  check((await page.textContent('.tour-title')) === 'Let programs work for you', 'five clicks move the tour on');
+  check((await page.textContent('.tour-title')) === 'Buy a program', 'five clicks move the tour on');
   check(await page.locator('.program[data-id=textpad] [data-k=buy].tour-target').count() === 1, 'step 2 points at the Text Pad Buy button');
   await S(page, () => window.__bytetime.give(20));
   await page.waitForTimeout(300);

@@ -320,9 +320,9 @@ async function logIn() {
     await wm.dialog({
       title: 'Save could not be loaded',
       icon: 'warn',
-      message: 'The save for this account could not be read, so you are on a fresh start that will not be saved. ' +
-        'The file is kept as it was. Please send a bug report (Settings, Account) and the save file (Open save and log folder). ' +
-        'To start this account over for good, use Erase all progress in Settings, Account.',
+      message: 'The save for this account could not be read. You can play, but nothing will be saved, and the file is left as it was. ' +
+        'Please send a bug report (Settings, Account) with the save file (Open save and log folder). ' +
+        'To start this account over, use Erase all progress in Settings, Account.',
     });
   }
   if (pendingOsUpgrade) {
@@ -338,7 +338,7 @@ async function logIn() {
       icon: 'info',
       html: true,
       message: `Upgrade complete. You are now running <b>ByteTime OS ${OS_VERSIONS[state.osVersion]}</b>.<br>` +
-        `Programs and clicks are x${G.osMultiplier(state)} for good. Firmware starts over: reinstall to earn it again, ` +
+        `Programs and clicks are x${G.osMultiplier(state)} for good. Firmware starts over. Reinstall to earn it again, ` +
         `and save up ${G.osUpgradeCost(state)} Firmware for the next version.`,
     });
   }
@@ -496,9 +496,9 @@ function updateTray() {
 const balloonQueue = [];
 let balloonTimer = null;
 
-// Balloons of the same kind that arrive within this many seconds become one ("3 new mails").
+// Balloons of the same kind that arrive within this many seconds become one ("3 new messages").
 const BALLOON_MERGE_SEC = 10;
-const MERGED_TITLE = { 'New mail': (n) => `${n} new mails`, 'Achievement unlocked': (n) => `${n} achievements unlocked` };
+const MERGED_TITLE = { 'New mail': (n) => `${n} new messages`, 'Achievement unlocked': (n) => `${n} achievements unlocked` };
 let shownBalloon = null;
 
 function balloonTitle(item) {
@@ -686,7 +686,7 @@ function reopenWindows() {
 async function save(manual = false) {
   if (saving || shuttingDown) return;
   if (brokenSlot === currentSlot()) {
-    if (manual) notify('Not saved', 'This account\'s save could not be loaded, so it is kept as it was.', null);
+    if (manual) notify('Not saved', 'This account\'s save could not be loaded. Nothing was written, so the file is still as it was.', null);
     return;
   }
   rememberWindows();
@@ -695,7 +695,7 @@ async function save(manual = false) {
   disk.classList.add('active');
   try {
     await writeSave(state);
-    if (manual) notify('Game saved', 'Your progress is safe.', null);
+    if (manual) notify('Game saved', 'Your progress is saved.', null);
   } catch (err) {
     console.error('Save failed', err);
     logError('save failed', err);
@@ -742,7 +742,7 @@ async function reinstall() {
       title: 'Reinstall ByteTime OS',
       icon: 'warn',
       html: true,
-      message: `This wipes your Bytes, programs and upgrades for this install.<br>You will gain <b>${gain} Firmware</b>. Apps, mail and Firmware upgrades stay.`,
+      message: `This wipes your Bytes, programs and upgrades for this install.<br>You gain <b>${gain} Firmware</b>. Apps, mail and Firmware upgrades stay.`,
       buttons: [{ label: 'Reinstall', value: true }, { label: 'Cancel', value: false }],
     });
     if (!ok) return;
@@ -784,7 +784,7 @@ async function osUpgrade() {
     message: `This wipes your Bytes, programs, upgrades, <b>all Firmware and Firmware upgrades</b> (Bulk Licensing stays).<br>` +
       `Apps, mail, achievements and cosmetics stay, and programs and clicks get x${G.OS_MULT} more for good.<br><br>` +
       `Your permanent bonus goes from <b>x${formatMult(now)}</b> now to <b>x${formatMult(after)}</b> right after the upgrade. ` +
-      `The first installs feel slower until your Firmware builds up again.` + counted + unspent,
+      `The first few installs will be slower until your Firmware builds up again.` + counted + unspent,
     buttons: [{ label: 'Upgrade', value: true }, { label: 'Cancel', value: false }],
   });
   if (!ok) return;
@@ -1192,7 +1192,7 @@ function wire() {
       refresh();
       const pop = document.createElement('div');
       pop.className = 'event-pop';
-      pop.textContent = r.kind === 'burst' ? '+' + formatBytes(r.gain) : r.kind === 'surge' ? `Output x${r.mult}!` : `Clicks x${r.mult}!`;
+      pop.textContent = r.kind === 'burst' ? '+' + formatBytes(r.gain) : r.kind === 'surge' ? `Output x${r.mult}` : `Clicks x${r.mult}`;
       pop.style.left = (e?.clientX ?? window.innerWidth / 2) + 'px';
       pop.style.top = (e?.clientY ?? window.innerHeight / 2) + 'px';
       document.body.appendChild(pop);

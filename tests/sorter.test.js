@@ -34,7 +34,7 @@ async function frontColor(page) {
 
 async function waitResult(page) {
   await page.waitForSelector('.dialog:has-text("Sorting complete")', { timeout: 10000 });
-  return page.textContent('.dialog .dialog-message');
+  return page.textContent('.dialog:has-text("Sorting complete") .dialog-message');
 }
 
 async function openSorter(page) {
@@ -144,7 +144,9 @@ async function openSorter(page) {
   check(after.runs === before.runs + 1, 'stats.sorterRuns went up by one');
   check(after.best === points, `stats.bestSorter is set (${after.best})`);
   check(after.cd > 200, 'the cooldown starts');
-  await page.click('.dialog .btn');
+  await page.click('.dialog:has-text("Sorting complete") .btn');
+  // A round can earn the fourth achievement, which installs the Achievements app.
+  await answerDialogs(page);
   await page.waitForTimeout(150);
   check(await page.isDisabled(`${WIN} [data-k=start]`), 'the cooldown disables Start');
   check((await page.textContent(`${WIN} [data-k=status]`)).includes('Cooling down'), 'the status shows the cooldown');
@@ -174,7 +176,8 @@ async function openSorter(page) {
   check(clicks >= 3 && (await num(page, 'correct')) === clicks, `clicking a bin sorts the packet (${clicks})`);
   check(clickMiss === 1 && (await num(page, 'mistakes')) === 1, 'clicking the wrong bin counts a mistake');
   await waitResult(page);
-  await page.click('.dialog .btn');
+  await page.click('.dialog:has-text("Sorting complete") .btn');
+  await answerDialogs(page);
   check((await S(page, () => window.__bytetime.state.stats.bestSorter)) === Math.max(points, clicks - 1), 'the best score keeps the higher round');
 
   // ---------------------------------------------------------------- round 3: closing cancels

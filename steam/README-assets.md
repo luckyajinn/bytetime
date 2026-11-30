@@ -41,10 +41,11 @@ of the script and run it again.
 ## Store and library art
 
 - Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
-  with the ByteTime wordmark and the Apricot logo on top. They are rendered at the exact
+  with the ByteTime wordmark and the Apricot logo on top. The wide capsules put the Byte
+  Processor in front; the tall ones keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
   size with device scale factor 1, using `src/css/*.css` and the bundled Noto Sans.
 - `library_hero.png` has no text and no logo, as Steam asks. It is the Apricot wallpaper
-  with the game's app and program icons floating in bubbles on the right.
+  with the game's app and program icons floating in bubbles on the right, below the apricot branch.
 - `library_logo.png` is a transparent PNG with only the logo and the wordmark.
 - `page_background.png` shows all 10 OS version wallpapers in slanted strips, dimmed so
   store text reads well on top of it.
@@ -70,8 +71,10 @@ readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 in
   apiName, displayName, description, hidden, icon and iconLocked.
 - apiName is the achievement id in upper case (for example `BYTES_1KB`). The game calls
   Steam with exactly these names, so enter them in Steamworks as they are.
-- Icons are 256 x 256 JPG. The unlocked icon is the in-game badge drawn large on a
-  background in its category color, with a corner picture for what it is about and a
-  ribbon for the amount. The locked icon is the same in gray. Secret achievements show a
+- Icons are 256 x 256 JPG. Each one is the in-game badge as a glossy medal: the same
+  ribbon tails, category color and white category mark as the Achievements app (the mark
+  is read from `badgeIcon()` in `src/js/icons.js`). A corner picture shows what the
+  achievement is about (the program, app or OS version logo) and a label shows the amount
+  or the version name. The locked icon is the same in gray. Secret achievements show a
   question mark when locked, and their real picture once earned.
 - Mark the 12 achievements with hidden = true as Hidden in Steamworks.

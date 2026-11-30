@@ -81,6 +81,14 @@ html {
   --sb-2h: color-mix(in srgb, var(--title-a) 24%, white);
   --sb-3h: color-mix(in srgb, var(--title-a) 36%, white);
   --edge-dark: color-mix(in srgb, var(--title-c) 70%, black);
+  /* Field borders, button outlines, focus rings and row hovers follow the theme too. */
+  --field: color-mix(in srgb, var(--title-a) 50%, #b0ad9c);
+  --field-focus: color-mix(in srgb, var(--title-b) 85%, #404040);
+  --ink: color-mix(in srgb, var(--title-c) 60%, #161616);
+  --ring-1: color-mix(in srgb, var(--title-a) 28%, white);
+  --ring-2: color-mix(in srgb, var(--title-a) 62%, white);
+  --row-hover: color-mix(in srgb, var(--select) 9%, white);
+  --row-now: color-mix(in srgb, var(--select) 17%, white);
 }
 
 * { box-sizing: border-box; }
@@ -136,46 +144,47 @@ input, textarea, select { font: inherit; user-select: text; -webkit-user-select:
   background-position: center, 0 0;
   background-size: 15px 15px, 100% 100%;
 }
-::-webkit-scrollbar-button:single-button:vertical:decrement { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 9l3.5-3.5L11 9' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"); }
-::-webkit-scrollbar-button:single-button:vertical:increment { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 6l3.5 3.5L11 6' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"); }
-::-webkit-scrollbar-button:single-button:horizontal:decrement { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M9 4L5.5 7.5 9 11' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"); }
-::-webkit-scrollbar-button:single-button:horizontal:increment { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M6 4l3.5 3.5L6 11' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:decrement { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 9l3.5-3.5L11 9' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:increment { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M4 6l3.5 3.5L11 6' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M9 4L5.5 7.5 9 11' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:increment { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15'%3E%3Cpath d='M6 4l3.5 3.5L6 11' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"); }
 ::-webkit-scrollbar-button:single-button:hover { --f1: var(--sb-1h); --f2: var(--sb-2h); --f3: var(--sb-3h); }
 ::-webkit-scrollbar-button:single-button:active { box-shadow: inset 0 0 0 1px var(--sb-line), inset 1px 1px 2px rgba(0, 0, 0, .25); }
 ::-webkit-scrollbar-corner { background: var(--face); }
 
 /* ------------------------------------------------------------------ form controls */
 input[type=text], input[type=number], input[type=search], input:not([type]), textarea {
-  border: 1px solid #7f9db9; border-radius: 0; background: #fff; color: var(--text); padding: 2px 4px;
+  border: 1px solid var(--field); border-radius: 0; background: #fff; color: var(--text); padding: 2px 4px;
 }
 input[type=text], input[type=number], input[type=search], input:not([type]) { height: 21px; }
-input[type=text]:focus, input[type=number]:focus, input[type=search]:focus, input:not([type]):focus, textarea:focus { outline: none; border-color: #3c7fb1; }
+input[type=text]:focus, input[type=number]:focus, input[type=search]:focus, input:not([type]):focus, textarea:focus { outline: none; border-color: var(--field-focus); }
 input:disabled, textarea:disabled { background: #f5f4ea; color: #a19e93; border-color: #c9c7ba; }
 
 input[type=checkbox] {
   appearance: none; -webkit-appearance: none;
   position: relative; flex: 0 0 13px; width: 13px; height: 13px; margin: 0 4px 0 0; vertical-align: -2px; cursor: default;
-  border: 1px solid #1c5180; border-radius: 0;
+  border: 1px solid var(--ink); border-radius: 0;
   background: linear-gradient(135deg, #dcdcd7, #fff);
 }
 input[type=checkbox]:hover:not(:disabled) { box-shadow: inset 0 0 0 2px #f8b636; }
-input[type=checkbox]:checked::after {
-  content: ''; position: absolute; left: 3.5px; top: 0.5px; width: 3px; height: 7px;
-  border: solid #21a121; border-width: 0 2px 2px 0; transform: rotate(40deg);
+/* The tick is an 11px drawing whose stroke runs through pixel centers, so it stays crisp. */
+input[type=checkbox]:checked {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M2.5 5.5l2 2 4-4' fill='none' stroke='%231f9a1f' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat center / 11px 11px,
+    linear-gradient(135deg, #dcdcd7, #fff);
 }
 input[type=checkbox]:focus-visible { outline: 1px dotted #000; outline-offset: 1px; }
 input[type=checkbox]:disabled { border-color: #cac8bb; background: #fff; }
-input[type=checkbox]:disabled:checked::after { border-color: #cac8bb; }
+input[type=checkbox]:disabled:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11'%3E%3Cpath d='M2.5 5.5l2 2 4-4' fill='none' stroke='%23b9b7aa' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat center / 11px 11px, #fff; }
 
 input[type=range] { appearance: none; -webkit-appearance: none; height: 21px; margin: 0; background: transparent; cursor: default; }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #ecebe4; border: 1px solid #9d9c99; border-radius: 2px; box-shadow: inset 1px 1px 0 #d6d4ca; }
 /* The pointer shaped thumb is drawn as an SVG so it keeps its thin outline. */
 input[type=range]::-webkit-slider-thumb {
   appearance: none; -webkit-appearance: none; width: 11px; height: 21px; margin-top: -9.5px; border: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='21'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23c3d3f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v14l-5 6-5-6z' fill='url(%23g)' stroke='%237588a8'/%3E%3Cpath d='M1.5 14.2l4 4.8 4-4.8' fill='none' stroke='%2321a121' stroke-opacity='.75'/%3E%3C/svg%3E") no-repeat center / 11px 21px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='21'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23cdd2da'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v14l-5 6-5-6z' fill='url(%23g)' stroke='%236d7480'/%3E%3Cpath d='M1.5 14.2l4 4.8 4-4.8' fill='none' stroke='%2321a121' stroke-opacity='.75'/%3E%3C/svg%3E") no-repeat center / 11px 21px;
 }
 input[type=range]:hover:not(:disabled)::-webkit-slider-thumb {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='21'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23d6e2f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v14l-5 6-5-6z' fill='url(%23g)' stroke='%237588a8'/%3E%3Cpath d='M1.5 14.2l4 4.8 4-4.8' fill='none' stroke='%23e59700'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='21'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23e3e6ec'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M.5.5h10v14l-5 6-5-6z' fill='url(%23g)' stroke='%236d7480'/%3E%3Cpath d='M1.5 14.2l4 4.8 4-4.8' fill='none' stroke='%23e59700'/%3E%3C/svg%3E");
 }
 input[type=range]:focus-visible { outline: 1px dotted #000; outline-offset: 1px; }
 input[type=range]:disabled { opacity: .5; }
@@ -183,10 +192,10 @@ input[type=range]:disabled { opacity: .5; }
 /* Combo box: white field with a scroll bar style arrow button on the right. */
 select {
   appearance: none; -webkit-appearance: none;
-  height: 21px; padding: 0 20px 0 3px; border: 1px solid #7f9db9; border-radius: 0; color: var(--text); cursor: default;
+  height: 21px; padding: 0 20px 0 3px; border: 1px solid var(--field); border-radius: 0; color: var(--text); cursor: default;
   background-color: #fff;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0H17V17H0Z M3 1H14A2 2 0 0 1 16 3V14A2 2 0 0 1 14 16H3A2 2 0 0 1 1 14V3A2 2 0 0 1 3 1Z'/%3E%3Cpath d='M5 7l3.5 3.5L12 7' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0H17V17H0Z M3 1H14A2 2 0 0 1 16 3V14A2 2 0 0 1 14 16H3A2 2 0 0 1 1 14V3A2 2 0 0 1 3 1Z'/%3E%3Cpath d='M5 7l3.5 3.5L12 7' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"),
     linear-gradient(135deg, var(--sb-1), var(--sb-2) 50%, var(--sb-3)),
     linear-gradient(var(--sb-line), var(--sb-line));
   background-repeat: no-repeat;
@@ -195,11 +204,11 @@ select {
 }
 select:hover:not(:disabled) {
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0H17V17H0Z M3 1H14A2 2 0 0 1 16 3V14A2 2 0 0 1 14 16H3A2 2 0 0 1 1 14V3A2 2 0 0 1 3 1Z'/%3E%3Cpath d='M5 7l3.5 3.5L12 7' fill='none' stroke='%23203a6e' stroke-opacity='.85' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0H17V17H0Z M3 1H14A2 2 0 0 1 16 3V14A2 2 0 0 1 14 16H3A2 2 0 0 1 1 14V3A2 2 0 0 1 3 1Z'/%3E%3Cpath d='M5 7l3.5 3.5L12 7' fill='none' stroke='%23141a26' stroke-opacity='.78' stroke-width='2'/%3E%3C/svg%3E"),
     linear-gradient(135deg, var(--sb-1h), var(--sb-2h) 50%, var(--sb-3h)),
     linear-gradient(var(--sb-line), var(--sb-line));
 }
-select:focus { outline: none; border-color: #3c7fb1; }
+select:focus { outline: none; border-color: var(--field-focus); }
 select:disabled { color: #a19e93; border-color: #c9c7ba; background-color: #f5f4ea; filter: grayscale(1); }
 option { background: #fff; color: var(--text); }
 
@@ -261,10 +270,11 @@ option { background: #fff; color: var(--text); }
 .window.opening { animation: win-open .1s ease-out; }
 @keyframes win-open { from { opacity: .6; } }
 .window::-webkit-resizer { background: transparent; }
-/* Resize grip: three diagonal rows of dots in the bottom right corner. */
+/* Resize grip: three short diagonal ticks cut into each side of the frame at the bottom right
+   corner. They sit on the frame itself, so they never cover a scroll bar or the content. */
 .windows > .window:not(.maximized):not(.dialog)::after {
-  content: ''; position: absolute; right: 5px; bottom: 5px; width: 12px; height: 12px; z-index: 3; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cg fill='%23fff'%3E%3Crect x='10' y='2' width='2' height='2'/%3E%3Crect x='6' y='6' width='2' height='2'/%3E%3Crect x='10' y='6' width='2' height='2'/%3E%3Crect x='2' y='10' width='2' height='2'/%3E%3Crect x='6' y='10' width='2' height='2'/%3E%3Crect x='10' y='10' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23b8b4a2'%3E%3Crect x='9' y='1' width='2' height='2'/%3E%3Crect x='5' y='5' width='2' height='2'/%3E%3Crect x='9' y='5' width='2' height='2'/%3E%3Crect x='1' y='9' width='2' height='2'/%3E%3Crect x='5' y='9' width='2' height='2'/%3E%3Crect x='9' y='9' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E") no-repeat;
+  content: ''; position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; z-index: 3; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cg fill='%23fff' fill-opacity='.6'%3E%3Crect x='1' y='14' width='1' height='1'/%3E%3Crect x='14' y='1' width='1' height='1'/%3E%3Crect x='2' y='13' width='1' height='1'/%3E%3Crect x='13' y='2' width='1' height='1'/%3E%3Crect x='3' y='12' width='1' height='1'/%3E%3Crect x='12' y='3' width='1' height='1'/%3E%3Crect x='5' y='14' width='1' height='1'/%3E%3Crect x='14' y='5' width='1' height='1'/%3E%3Crect x='6' y='13' width='1' height='1'/%3E%3Crect x='13' y='6' width='1' height='1'/%3E%3Crect x='7' y='12' width='1' height='1'/%3E%3Crect x='12' y='7' width='1' height='1'/%3E%3Crect x='9' y='14' width='1' height='1'/%3E%3Crect x='14' y='9' width='1' height='1'/%3E%3Crect x='10' y='13' width='1' height='1'/%3E%3Crect x='13' y='10' width='1' height='1'/%3E%3Crect x='11' y='12' width='1' height='1'/%3E%3Crect x='12' y='11' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E") no-repeat;
 }
 
 .titlebar {
@@ -281,6 +291,8 @@ option { background: #fff; color: var(--text); }
   color: #fff;
   font-weight: 700;
   text-shadow: 1px 1px 0 rgba(10, 30, 90, .75);
+  /* The same dark edge line and inner highlight as the frame below, so the outline is unbroken. */
+  box-shadow: inset 1px 1px 0 var(--edge-dark), inset -1px 0 0 var(--edge-dark), inset 2px 0 0 rgba(255, 255, 255, .28), inset -2px 0 0 rgba(255, 255, 255, .28);
   cursor: default;
   touch-action: none;
 }
@@ -307,12 +319,11 @@ option { background: #fff; color: var(--text); }
 .tb-close:active { background: linear-gradient(135deg, #f2a58e, #d9532c 55%, #b13310); }
 .tb-btn span { position: absolute; inset: 0; }
 /* Glyphs, centered in the 19px inner box. */
-.tb-min span::before { content: ''; position: absolute; left: 4px; bottom: 4px; width: 7px; height: 3px; background: #fff; }
+.tb-min span::before { content: ''; position: absolute; left: 6px; bottom: 4px; width: 7px; height: 3px; background: #fff; }
 .tb-max span::before { content: ''; position: absolute; inset: 0; margin: auto; width: 11px; height: 11px; border: 1px solid #fff; border-top-width: 3px; }
 .window.maximized .tb-max span::before { inset: auto; margin: 0; left: 4px; top: 7px; width: 8px; height: 8px; border-top-width: 2px; }
 .window.maximized .tb-max span::after { content: ''; position: absolute; left: 7px; top: 4px; width: 8px; height: 8px; border: 0 solid #fff; border-top-width: 2px; border-right-width: 1px; }
-.tb-close span::before, .tb-close span::after { content: ''; position: absolute; inset: 0; margin: auto; width: 2.5px; height: 13px; background: #fff; transform: rotate(45deg); }
-.tb-close span::after { transform: rotate(-45deg); }
+.tb-close span { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19'%3E%3Cpath d='M5.5 5.5l8 8m0-8l-8 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat center / 19px 19px; }
 
 .window-body { flex: 1; background: var(--body); overflow: auto; position: relative; box-shadow: 0 0 0 1px color-mix(in srgb, var(--frame) 80%, black); }
 
@@ -331,14 +342,14 @@ option { background: #fff; color: var(--text); }
 .btn {
   min-width: 75px; height: 23px; padding: 0 10px; cursor: pointer; color: var(--text);
   font-size: 11.5px; white-space: nowrap; line-height: 1;
-  border: 1px solid color-mix(in srgb, var(--title-c) 60%, #001a4a); border-radius: 3px;
+  border: 1px solid var(--ink); border-radius: 3px;
   background: linear-gradient(180deg, #fff 0%, #f4f3ee 45%, #ecebe5 86%, #d6d0c5 100%);
   box-shadow: none;
 }
 .btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #fff0cf, inset 0 0 0 2px #f8b636, inset 0 -3px 0 -1px #e59700; }
 .btn:active:not(:disabled) { background: linear-gradient(180deg, #d1ccc1, #e3e2dc 15%, #efeee9); box-shadow: none; }
 .btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
-.btn.default { box-shadow: inset 0 0 0 1px #cee7ff, inset 0 0 0 2px #8cb4f2; }
+.btn.default { box-shadow: inset 0 0 0 1px var(--ring-1), inset 0 0 0 2px var(--ring-2); }
 .btn:disabled { color: #a19e93; border-color: #c4c0b3; cursor: default; background: #f3f2ed; }
 
 /* ------------------------------------------------------------------ taskbar */

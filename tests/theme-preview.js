@@ -133,7 +133,7 @@ function page(theme, kit, low) {
       <div class="titlebar"><span class="title-icon">${theme.logo}</span><span class="title-text">About ByteTime OS ${theme.name}</span>${winButtons}</div>
       <div class="window-body sample">
         <h3>ByteTime OS, version ${theme.name}</h3>
-        <p>Body text on the window body. Your first kilobyte is processed. Programs keep working while you are away.</p>
+        <p>Body text on the window body. Your first kilobyte has been processed. Programs keep working while you are away.</p>
         <p class="muted">Muted helper text: 0.2 B/s total, 12 programs owned.</p>
         <div class="seg"><span class="on">x1</span><span>x10</span><span>x100</span></div>
         <div class="bar"><div></div></div>

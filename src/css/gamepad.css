@@ -27,7 +27,7 @@ body.gp-mode, body.gp-mode * { cursor: none !important; }
 .set-tab.gp-hover:not(.active) { box-shadow: inset 0 2px 0 #f8b636; }
 .cz-item.gp-hover:not(:disabled) { border-color: #f8b636; }
 .ach-badge.gp-hover { background: #fff; border-color: var(--face-dark); }
-.mail-item.gp-hover:not(.selected) { background: #eef4fd; }
+.mail-item.gp-hover:not(.selected) { background: var(--row-hover); }
 .mail-folder.gp-hover { border-color: var(--face-dark); }
 .login-user.gp-hover { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent); }
 .login-user.gp-hover .login-user-icon { box-shadow: 0 0 0 2px var(--login-c), 1px 2px 3px rgba(0, 0, 0, .35); }

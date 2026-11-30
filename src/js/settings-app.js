@@ -18,7 +18,7 @@ export const SETTINGS_TABS = [
     { group: 'display', key: 'mode', label: 'Window mode', type: 'select',
       options: { windowed: 'Windowed', fullscreen: 'Full screen' }, hint: 'F11 also switches.' },
     { group: 'display', key: 'resolution', label: 'Resolution', type: 'select', options: opts(RESOLUTIONS, (r) => r.replace('x', ' x ')),
-      desktopOnly: true, hint: 'Window size in windowed mode. Larger than your screen is clamped to fit.' },
+      desktopOnly: true, hint: 'Window size in windowed mode. A size larger than your screen is shrunk to fit.' },
     { group: 'display', key: 'uiScale', label: 'UI scale', type: 'select', options: opts(UI_SCALES, (n) => n + '%'), num: true,
       desktopOnly: true, hint: 'Makes text and windows bigger or smaller.' },
   ] },
@@ -112,7 +112,7 @@ function accountTab(ctx) {
     </fieldset>
     <fieldset><legend>About and bug reports</legend>
       <div class="field-row"><b>ByteTime ${esc(VERSION)}</b><span class="muted small" data-k="sysinfo"></span></div>
-      <div class="muted small">Found a bug? Press Copy bug report, then paste it in the playtest feedback thread with what you were doing.</div>
+      <div class="muted small">To report a bug, press Copy bug report, then paste it in the playtest feedback thread and say what you were doing.</div>
       <div class="field-row"><button class="btn" data-k="bugreport">Copy bug report</button>
         ${window.bytetimeHost?.openDataFolder ? '<button class="btn" data-k="datafolder">Open save and log folder</button>' : ''}
         <span class="muted small" data-k="bugdone"></span></div>
@@ -248,7 +248,7 @@ const settings = {
     });
     $(page, '[data-k=resetprefs]').addEventListener('click', () => {
       resetPrefs();
-      ctx.shell.notify('Settings restored', 'Display, graphics, sound and gameplay options are back to their defaults.');
+      ctx.shell.notify('Settings restored', 'Every option is back to its default. Your progress is not affected.');
     });
     $(page, '[data-k=reset]').addEventListener('click', () => ctx.shell.hardReset());
     $(page, '[data-k=tour]').addEventListener('click', () => ctx.shell.replayTour());
@@ -262,7 +262,7 @@ const settings = {
     else host.steamStatus().then((st) => {
       steamLine.textContent = st.enabled
         ? `Connected${st.name ? ' as ' + st.name : ''}. Achievements unlock on Steam too, and saves sync with Steam Cloud.`
-        : `Not connected (${st.reason}). The game works the same; Steam achievements catch up next time Steam is running.`;
+        : `Not connected (${st.reason}). The game plays the same without it. Steam achievements catch up the next time Steam is running.`;
     }).catch(() => (steamLine.textContent = 'Not connected.'));
   },
   // Called when a setting changes somewhere else, such as the start menu.

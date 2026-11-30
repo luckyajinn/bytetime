@@ -16,7 +16,7 @@
 .sorter-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .sorter-stats div {
   display: flex; flex-direction: column; padding: 3px 8px 4px; background: #fff;
-  border: 1px solid #7f9db9; box-shadow: inset 1px 1px 0 #dcdcd4;
+  border: 1px solid var(--field); box-shadow: inset 1px 1px 0 #dcdcd4;
 }
 .sorter-stats span { font-size: 10.5px; color: var(--muted); }
 .sorter-stats b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -31,7 +31,7 @@
 .sorter-stage {
   flex: 1; min-height: 0; position: relative; isolation: isolate;
   display: flex; flex-direction: column; padding: 8px 10px 10px;
-  border: 1px solid #7f9db9; box-shadow: inset 1px 1px 0 #fff;
+  border: 1px solid var(--field); box-shadow: inset 1px 1px 0 #fff;
   background: linear-gradient(180deg, #e9eef5, #d7dee9);
 }
 
@@ -51,7 +51,7 @@
 }
 .sorter-rollers {
   height: 10px; margin: 0 4px;
-  background: radial-gradient(circle at 50% 30%, #d7dce4 0 2px, #6c7583 2.5px 4px, transparent 4.5px) 0 0 / 24px 10px repeat-x;
+  background: radial-gradient(circle at 50% 50%, #e3e7ed 0 1.5px, #6c7583 2px 3.5px, #4f5866 3.5px 4px, transparent 4.5px) 0 0 / 24px 10px repeat-x;
 }
 
 /* The intake hatch at the left end: packets come out from under it. */
@@ -98,7 +98,8 @@
 .pk-red, .bin-red { --pk: var(--pk-red); --pk-dark: var(--pk-red-dark); --pk-soft: var(--pk-red-soft); }
 .pk-green, .bin-green { --pk: var(--pk-green); --pk-dark: var(--pk-green-dark); --pk-soft: var(--pk-green-soft); }
 .pk-blue, .bin-blue { --pk: var(--pk-blue); --pk-dark: var(--pk-blue-dark); --pk-soft: var(--pk-blue-soft); }
-.sorter-glyph { width: 18px; height: 18px; fill: #fff; stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
+/* Glyphs are drawn on a 20 unit grid and shown at 20px, so their edges land on whole pixels. */
+.sorter-glyph { width: 20px; height: 20px; fill: #fff; stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
 .sorter-packet.at-gate { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #f0b429, 0 2px 6px rgba(0, 0, 0, .5); }
 .sorter-packet.dropping { z-index: 5; transition: transform .24s ease-in, opacity .24s ease-in; opacity: .85; }
 
@@ -124,7 +125,7 @@
   width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
   border: 1px solid var(--pk-dark); background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%), var(--pk);
 }
-.sorter-bin-icon .sorter-glyph { width: 22px; height: 22px; }
+.sorter-bin-icon .sorter-glyph { width: 20px; height: 20px; }
 .sorter-bin-name { font-weight: 700; color: var(--pk-dark); }
 .sorter-bin-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sorter-bin-key { text-align: center; font-size: 10.5px; color: var(--muted); padding-top: 3px; }

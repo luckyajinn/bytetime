@@ -315,7 +315,7 @@ const perfmon = {
       this.outGeo = null;
       const msg = pts.length < 2
         ? 'Collecting data. A sample is taken once every minute of play.'
-        : 'No output yet. Buy a program in the Program Store to get the line moving.';
+        : 'No output yet. Buy a program in the Program Store to start the graph.';
       if (box.dataset.empty !== msg) {
         box.innerHTML = `<div class="pm-empty">${esc(msg)}</div>`;
         box.dataset.empty = msg;

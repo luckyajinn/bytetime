@@ -104,15 +104,17 @@ const HEAD = `<meta charset="utf-8">
 <link rel="stylesheet" href="/css/components.css">`;
 
 // ---------------------------------------------------------------- achievement icons
+// [light, base, dark] per category. The base and dark tones are the in-game badge colors
+// (BADGE_COLORS in src/js/icons.js), so the Steam icons and the Achievements app agree.
 const CAT_TINT = {
-  bytes: ['#8fc0ff', '#2f6fd6', '#123a86'],
-  rate: ['#9be6a6', '#2c9a42', '#0f4f1e'],
-  clicks: ['#ffcf98', '#e07a1c', '#7a3a06'],
-  programs: ['#cdb6ff', '#7a4ee6', '#341684'],
-  upgrades: ['#ffaccb', '#cc2f68', '#6a0c30'],
-  prestige: ['#ffe39a', '#d39a12', '#6a4600'],
-  apps: ['#9fe8f2', '#1597ad', '#064450'],
-  secret: ['#b9c0ca', '#4c5561', '#16191e'],
+  bytes: ['#a9cdff', '#4d8df0', '#1f5fd0'],
+  rate: ['#a6eab0', '#2fb847', '#1b7a2c'],
+  clicks: ['#ffd29c', '#f08c2a', '#b8600f'],
+  programs: ['#d3c1ff', '#8b5cf6', '#5b2fc2'],
+  upgrades: ['#ffb3cf', '#d6336c', '#9c1f4a'],
+  prestige: ['#ffe9a3', '#e0a316', '#8a6200'],
+  apps: ['#a5ecf5', '#15aabf', '#0b7285'],
+  secret: ['#aab3bf', '#495057', '#212529'],
 };
 
 // Short label for the ribbon under the medal, from the achievement's condition.
@@ -129,8 +131,12 @@ function countLabel(n) {
   if (n >= 1000) return (n / 1000).toString().replace(/\.0$/, '') + 'K';
   return String(n);
 }
-function tierLabel(a) {
+function tierLabel(a, THEMES) {
   const c = a.cond;
+  if (c.osVersion !== undefined) return THEMES[c.osVersion].name.toUpperCase();
+  if (c.eventBytes !== undefined) return unitLabel(c.eventBytes);
+  for (const k of ['sorterRuns', 'packets', 'popups']) if (c[k] !== undefined) return c[k] > 1 ? countLabel(c[k]) : '';
+  if (c.bestSorter !== undefined) return countLabel(c.bestSorter);
   if (c.totalLifetime !== undefined) return unitLabel(c.totalLifetime);
   if (c.lifetime !== undefined) return unitLabel(c.lifetime);
   if (c.clickBytes !== undefined) return unitLabel(c.clickBytes);
@@ -155,6 +161,7 @@ const GLYPHS = {
   refresh: '<svg viewBox="0 0 32 32"><path d="M25 12a10 10 0 0 0-18-2M7 20a10 10 0 0 0 18 2" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round"/><path d="M5 5v6h6M27 27v-6h-6" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   windows: '<svg viewBox="0 0 32 32"><rect x="3" y="4" width="16" height="12" rx="1.5" fill="#9fb7e6" stroke="#1c3f86"/><rect x="3" y="4" width="16" height="3" fill="#2f6fd6"/><rect x="8" y="10" width="16" height="12" rx="1.5" fill="#c9dcf2" stroke="#1c3f86"/><rect x="8" y="10" width="16" height="3" fill="#2f6fd6"/><rect x="13" y="16" width="16" height="12" rx="1.5" fill="#fff" stroke="#1c3f86"/><rect x="13" y="16" width="16" height="3" fill="#2f6fd6"/></svg>',
   zero: '<svg viewBox="0 0 32 32"><text x="16" y="23" font-size="20" text-anchor="middle" font-family="Noto Sans, sans-serif" font-weight="700" fill="#e03131">0 B</text></svg>',
+  popup: '<svg viewBox="0 0 32 32"><rect x="4.5" y="6.5" width="23" height="19" rx="2" fill="#fff" stroke="#1c3f86"/><path d="M4.5 11.5v-3a2 2 0 0 1 2-2h19a2 2 0 0 1 2 2v3z" fill="#e8590c" stroke="#1c3f86"/><path d="M16 13l1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="#ffd43b" stroke="#8a6200" stroke-width=".9" stroke-linejoin="round"/></svg>',
   stopwatch: '<svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="11" fill="#fff" stroke="#9c3a06" stroke-width="2"/><rect x="13" y="2" width="6" height="4" rx="1" fill="#e8590c"/><path d="M16 18l5-6" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round"/></svg>',
 };
 
@@ -182,35 +189,32 @@ function chipFor(a, PROGRAMS, THEMES) {
   if (c.playTime !== undefined) return 'glyph:clock';
   if (c.mailRead !== undefined) return 'icon:mail';
   if (c.achievements !== undefined) return 'icon:achievements';
+  if (c.sorterRuns !== undefined || c.bestSorter !== undefined) return 'icon:sorter';
+  if (c.packets !== undefined || c.eventBytes !== undefined) return 'icon:packet';
+  if (c.popups !== undefined) return 'glyph:popup';
   return 'icon:info';
 }
 
+// The Steam medal is the in-game badge (ribbon tails, colored disc, white ring, one white
+// mark per category) redrawn large with a beveled rim and a glossy face. The mark itself
+// is taken from badgeIcon() in src/js/icons.js, so it always matches the game.
 function iconPage() {
   return `<!doctype html><html><head>${HEAD}
 <style>
   html, body { margin: 0; background: #000; }
   .ic { width: 256px; height: 256px; position: relative; overflow: hidden; }
-  .ic-bg { position: absolute; inset: 0; }
-  .ic-rays { position: absolute; inset: -40px; opacity: .16;
-    background: repeating-conic-gradient(from 0deg at 50% 46%, #fff 0deg 7deg, transparent 7deg 22.5deg); }
-  .ic-gloss { position: absolute; left: -30px; right: -30px; top: -150px; height: 260px; border-radius: 50%;
-    background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.04)); }
-  .ic-frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 4px rgba(255,255,255,.28), inset 0 0 26px rgba(0,0,0,.45); }
-  .ic-medal { position: absolute; left: 7px; top: -2px; width: 242px; height: 242px; filter: drop-shadow(0 7px 7px rgba(0,0,0,.45)); }
-  .ic-medal svg { width: 100%; height: 100%; display: block; }
-  .ic-ribbon { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap;
-    padding: 2px 16px 4px; border-radius: 10px; font: 700 34px/1.15 'Noto Sans', sans-serif; letter-spacing: .5px; color: #fff;
+  .ic-art, .ic-art svg { position: absolute; inset: 0; width: 256px; height: 256px; display: block; }
+  .ic-ribbon { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap;
+    padding: 1px 16px 3px; border-radius: 11px; font: 700 32px/1.2 'Noto Sans', sans-serif; letter-spacing: .5px; color: #fff;
     background: linear-gradient(180deg, var(--r1), var(--r2)); border: 3px solid #fff;
-    box-shadow: 0 4px 8px rgba(0,0,0,.4); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
-  .ic-chip { position: absolute; right: 8px; top: 8px; width: 88px; height: 88px; border-radius: 20px; padding: 9px; box-sizing: border-box;
-    background: linear-gradient(180deg, #ffffff, #dfe6f0); border: 3px solid rgba(255,255,255,.9);
-    box-shadow: 0 4px 9px rgba(0,0,0,.45), inset 0 -3px 0 rgba(0,0,0,.08); }
+    box-shadow: 0 3px 7px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.28); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .ic-chip { position: absolute; right: 9px; top: 9px; width: 78px; height: 78px; border-radius: 18px; padding: 9px; box-sizing: border-box;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 48%, #dde5f0 100%); border: 2px solid #fff;
+    box-shadow: 0 0 0 1.5px rgba(0,0,0,.28), 0 4px 8px rgba(0,0,0,.4), inset 0 -3px 0 rgba(0,0,0,.07); }
   .ic-chip svg { width: 100%; height: 100%; display: block; }
-  .locked .ic-chip, .locked .ic-ribbon { filter: grayscale(1) brightness(.92); }
-  .locked .ic-rays { opacity: .07; }
+  .locked .ic-chip { filter: grayscale(1) brightness(.94); opacity: .92; }
 </style></head><body>
-<div id="ic" class="ic"><div class="ic-bg"></div><div class="ic-rays"></div><div class="ic-gloss"></div>
-  <div class="ic-medal"></div><div class="ic-ribbon"></div><div class="ic-chip"></div><div class="ic-frame"></div></div>
+<div id="ic" class="ic"><div class="ic-art"></div><div class="ic-ribbon"></div><div class="ic-chip"></div></div>
 <script type="module">
   import { ICONS, badgeIcon, programIcon, installIconDefs } from '/js/icons.js';
   import { THEMES } from '/js/themes.js';
@@ -225,18 +229,71 @@ function iconPage() {
     if (kind === 'program') return programIcon(Number(v));
     return '';
   };
+  const mix = (a, b, t) => {
+    const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const [x, y] = [p(a), p(b)];
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
+  // The white mark of the in-game badge: everything after its five medal shapes.
+  const markOf = (cat, unlocked, hidden) => {
+    const t = document.createElement('div');
+    t.innerHTML = badgeIcon(cat, unlocked, hidden);
+    const kids = [...t.firstElementChild.children];
+    if (kids.length < 6) throw new Error('badgeIcon changed shape: no mark found for ' + cat);
+    return kids.slice(5).map((n) => n.outerHTML).join('');
+  };
+  // Disc center and scale: the in-game medal is centered at 16,19 on a 32 grid.
+  const CX = 128, CY = 138, S = 6.5;
+  const medal = (cat, unlocked, hidden, [L, M, D]) => {
+    const rimHi = mix(M, '#ffffff', 0.55), rimLo = mix(D, '#000000', 0.25), edge = mix(D, '#000000', 0.45);
+    const band = (flip) => \`<g transform="\${flip ? 'translate(256 0) scale(-1 1)' : ''}">
+      <path d="M52 -6h50l44 104h-50z" fill="url(#tail)" stroke="\${edge}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M70 -6h14l44 104h-14z" fill="#fff" opacity=".5"/>
+      <path d="M55 -6l44 104M99 -6l44 104" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" fill="none"/></g>\`;
+    return \`<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="bg" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="\${mix(L, '#ffffff', 0.25)}"/><stop offset=".5" stop-color="\${mix(L, M, 0.75)}"/><stop offset="1" stop-color="\${mix(M, D, 0.8)}"/></radialGradient>
+      <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+      <linearGradient id="tail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="\${M}"/><stop offset="1" stop-color="\${mix(M, D, 0.75)}"/></linearGradient>
+      <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="\${rimHi}"/><stop offset=".45" stop-color="\${mix(M, D, 0.45)}"/><stop offset="1" stop-color="\${rimLo}"/></linearGradient>
+      <linearGradient id="well" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="\${rimLo}"/><stop offset="1" stop-color="\${rimHi}"/></linearGradient>
+      <radialGradient id="face" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="\${mix(L, '#ffffff', 0.2)}"/><stop offset=".55" stop-color="\${mix(L, M, 0.8)}"/><stop offset="1" stop-color="\${mix(M, D, 0.55)}"/></radialGradient>
+      <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+      <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="\${mix(D, '#000000', 0.6)}" flood-opacity=".55"/></filter>
+      <filter id="ink" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy=".3" stdDeviation=".22" flood-color="\${edge}" flood-opacity=".7"/></filter>
+    </defs>
+    <rect width="256" height="256" fill="url(#bg)"/>
+    <circle cx="\${CX}" cy="\${CY}" r="118" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="14"/>
+    <circle cx="\${CX}" cy="\${CY}" r="152" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="18"/>
+    <path d="M0 0h256v74Q128 122 0 74z" fill="url(#sheen)" opacity=".5"/>
+    <g filter="url(#drop)">
+      \${band(false)}\${band(true)}
+      <circle cx="\${CX}" cy="\${CY}" r="88" fill="url(#rim)" stroke="\${edge}" stroke-width="3"/>
+      <path d="M\${CX - 80} \${CY - 20}a82 82 0 0 1 160 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="\${CX}" cy="\${CY}" r="73" fill="url(#well)"/>
+      <circle cx="\${CX}" cy="\${CY}" r="70" fill="url(#face)"/>
+      <circle cx="\${CX}" cy="\${CY}" r="62" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+      <path d="M\${CX - 64} \${CY - 12}a65 65 0 0 1 128 0q-64 -30 -128 0z" fill="url(#gloss)" opacity=".55"/>
+    </g>
+    <g transform="translate(\${CX - 16 * S} \${CY - 19 * S}) scale(\${S})" filter="url(#ink)">\${markOf(cat, unlocked, hidden)}</g>
+    <rect x="1.5" y="1.5" width="253" height="253" fill="none" stroke="\${edge}" stroke-opacity=".7" stroke-width="3"/>
+    <rect x="5" y="5" width="246" height="246" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="4"/>
+  </svg>\`;
+  };
   window.draw = ({ cat, unlocked, hidden, chip, ribbon, tint }) => {
     const ic = document.getElementById('ic');
     ic.className = 'ic' + (unlocked ? '' : ' locked');
-    const [a, b, c] = unlocked ? tint : ['#c4c8ce', '#7d838c', '#3a3e44'];
-    ic.querySelector('.ic-bg').style.background = 'radial-gradient(circle at 50% 44%, ' + a + ' 0%, ' + b + ' 48%, ' + c + ' 100%)';
-    ic.style.setProperty('--r1', unlocked ? b : '#9aa0a8');
-    ic.style.setProperty('--r2', unlocked ? c : '#5c626a');
-    ic.querySelector('.ic-medal').innerHTML = badgeIcon(cat, unlocked, hidden);
+    const cols = unlocked ? tint : ['#dfe2e7', '#9da3ac', '#5b616a'];
+    ic.style.setProperty('--r1', mix(cols[1], cols[2], 0.35));
+    ic.style.setProperty('--r2', mix(cols[2], '#000000', 0.15));
+    ic.querySelector('.ic-art').innerHTML = medal(cat, unlocked, hidden, cols);
     const showDetail = unlocked || !hidden;
     const rb = ic.querySelector('.ic-ribbon');
     rb.textContent = ribbon;
     rb.hidden = !showDetail || !ribbon;
+    // Long labels (the OS version names) shrink to fit.
+    rb.style.fontSize = '';
+    if (!rb.hidden) for (let px = 32; rb.offsetWidth > 222 && px > 18; px--) rb.style.fontSize = px + 'px';
     const ch = ic.querySelector('.ic-chip');
     ch.innerHTML = showDetail ? pic(chip) : '';
     ch.hidden = !showDetail;
@@ -255,7 +312,7 @@ async function makeAchievementIcons(browser, base, ACHIEVEMENTS, PROGRAMS, THEME
   await page.evaluate(() => document.fonts.ready);
   const keep = new Set();
   for (const a of ACHIEVEMENTS) {
-    const spec = { cat: a.cat, hidden: !!a.hidden, chip: chipFor(a, PROGRAMS, THEMES), ribbon: tierLabel(a), tint: CAT_TINT[a.cat] || CAT_TINT.bytes };
+    const spec = { cat: a.cat, hidden: !!a.hidden, chip: chipFor(a, PROGRAMS, THEMES), ribbon: tierLabel(a, THEMES), tint: CAT_TINT[a.cat] || CAT_TINT.bytes };
     for (const unlocked of [true, false]) {
       await page.evaluate((s) => window.draw(s), { ...spec, unlocked });
       const file = `${a.id}${unlocked ? '' : '_locked'}.jpg`;
@@ -504,9 +561,9 @@ const SHOTS = [
       await clickProcess(page, 107, 0);
       await page.waitForTimeout(1000);
       const b = await page.locator('.window[data-app=processor] [data-k=process]').boundingBox();
-      await page.mouse.click(b.x + b.width * 0.86, b.y + b.height * 0.12);
+      await page.mouse.click(b.x + b.width * 0.86, b.y + b.height * 0.5);
       await page.waitForTimeout(170);
-      await page.mouse.click(b.x + b.width * 0.14, b.y + b.height * 0.2);
+      await page.mouse.click(b.x + b.width * 0.14, b.y + b.height * 0.62);
       await page.waitForTimeout(110);
     },
   },
@@ -658,27 +715,28 @@ function brandHtml(logo, { x, y, w, h, logoPx, fontPx, dir = 'row', gap, glow = 
 const SCENES = {
   header_capsule: {
     k: 0.66, icons: false,
-    win: [['processor', 840, 40, 380, 400], ['store', 1060, 96, 470, 470]], focus: 'store',
+    // The Byte Processor in front and whole, the Program Store peeking out behind it.
+    win: [['store', 868, 28, 470, 470], ['processor', 1000, 176, 380, 410]], focus: 'processor',
     brand: { x: 10, y: 20, w: 560, h: 370, logoPx: 150, fontPx: 100, dir: 'col' },
   },
   small_capsule: {
-    // A tall desktop anchored at the bottom, so the darker hills sit behind the name.
-    k: 0.5, sh: 900, icons: false,
+    k: 0.5, icons: false,
     win: [], focus: null,
     brand: { x: 0, y: 4, w: 462, h: 150, logoPx: 98, fontPx: 66, dir: 'row', glow: 0.3 },
   },
   main_capsule: {
     k: 0.92, icons: false,
-    win: [['processor', 750, 60, 380, 400], ['store', 940, 150, 470, 470]], focus: 'store',
+    win: [['store', 750, 44, 470, 470], ['processor', 910, 236, 380, 420]], focus: 'processor',
     brand: { x: 10, y: 70, w: 700, h: 520, logoPx: 230, fontPx: 132, dir: 'col' },
   },
   vertical_capsule: {
-    k: 0.86, icons: false,
+    // Tall capsules keep the left of the wallpaper, so the apricot branch stays clear of the name.
+    k: 0.86, icons: false, wp: 'xMinYMid slice',
     win: [['processor', 60, 500, 380, 400], ['store', 330, 560, 470, 470]], focus: 'store',
     brand: { x: 0, y: 20, w: 748, h: 400, logoPx: 190, fontPx: 128, dir: 'col' },
   },
   library_capsule: {
-    k: 0.72, icons: false,
+    k: 0.72, icons: false, wp: 'xMinYMid slice',
     win: [['processor', 50, 560, 380, 400], ['store', 330, 650, 470, 470]], focus: 'store',
     brand: { x: 0, y: 40, w: 600, h: 400, logoPx: 170, fontPx: 104, dir: 'col' },
   },
@@ -700,11 +758,14 @@ async function sceneCapsule(browser, base, K, name) {
       ${icons ? '' : '.desktop-icons { display: none; }'} .windows > .window::after { display: none; }`;
     document.head.appendChild(st);
   }, [sw, sh, sc.k, sc.icons, dy]);
+  if (sc.wp) await page.evaluate((v) => document.querySelector('#desktop-wallpaper svg').setAttribute('preserveAspectRatio', v), sc.wp);
   // Only the windows the scene asks for.
   const ids = sc.win.map((w) => w[0]);
   for (const id of ['processor', 'store']) if (!ids.includes(id)) await page.evaluate((id) => document.querySelector(`.window[data-app=${id}] .tb-close`).click(), id);
   for (const [id, x, y, w, h] of sc.win) await place(page, id, x, y, w, h);
-  if (sc.focus) await page.evaluate((id) => document.querySelector(`.window[data-app=${id}]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), sc.focus);
+  // Stack the windows in the order listed, then give the last word to sc.focus.
+  for (const [id] of sc.win) await focus(page, id);
+  if (sc.focus) await focus(page, sc.focus);
   await page.evaluate(([css, html]) => {
     const st = document.createElement('style');
     st.textContent = css;
@@ -733,11 +794,15 @@ function libraryLogoPage(K) {
 function heroPage(K) {
   const wp = K.THEMES[0].wallpaper();
   const I = K.ICONS;
+  // [icon, left, top, size]. The bubbles rise from the lower right and stay below the
+  // apricot branch (it fills the top of the picture from about x 2150 to 3460).
   const items = [
-    [I.processor, 2840, 380, 270], [I.store, 3220, 190, 200], [I.achievements, 3400, 560, 190], [I.mail, 2540, 170, 160],
-    [I.defrag, 3080, 700, 170], [I.firmware, 2420, 600, 150], [K.programIcon(2), 3520, 90, 140], [K.programIcon(3), 2700, 860, 130],
-    [K.programIcon(5), 3330, 930, 120], [K.programIcon(0), 2250, 330, 120], [K.programIcon(1), 3600, 800, 110], [K.programIcon(7), 2160, 860, 100],
+    [I.processor, 2740, 500, 320], [I.store, 3170, 470, 220], [I.achievements, 3450, 650, 200], [I.mail, 2450, 470, 170],
+    [I.defrag, 3150, 770, 180], [I.firmware, 2290, 700, 160], [K.programIcon(2), 3610, 370, 140], [K.programIcon(3), 2540, 890, 140],
+    [K.programIcon(5), 3380, 980, 130], [K.programIcon(0), 2110, 470, 120], [K.programIcon(1), 3660, 930, 120], [K.programIcon(7), 2060, 940, 100],
+    [I.sorter, 2850, 930, 150],
   ];
+
   const bubbles = items.map(([svg, x, y, s]) => `<div class="hb" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px">
     <div class="hbi" style="width:${Math.round(s * 0.66)}px;height:${Math.round(s * 0.66)}px">${svg}</div></div>`).join('');
   return artPage(K, `<div class="hero"><div class="hwp">${wp}</div>${bubbles}</div>`, `
@@ -805,32 +870,38 @@ function storeText(K) {
   const secret = K.ACHIEVEMENTS.filter((a) => a.hidden).length;
   const progs = K.PROGRAMS.length;
   const versions = K.THEMES.map((t) => t.name);
-  const short = `ByteTime is an idle game played inside ByteTime OS, a made-up desktop from the early 2000s. ` +
-    `Click to process data, buy programs that keep working while you are away, unlock new apps, and upgrade your OS through ${versions.length} sweet versions.`;
+  const short = `ByteTime is an idle game set on the desktop of ByteTime OS, a made-up operating system from the early 2000s. ` +
+    `Click to process data, buy programs that keep working while you are away, unlock new apps, and reinstall your way up through ${versions.length} OS versions named after sweets.`;
   if (short.length > 300) throw new Error(`short description is ${short.length} characters`);
   const about = [
-    `Welcome to ByteTime OS, version ${versions[0]}. Your new computer has one job: turn data into Bytes. Press the big Process chip, buy a Text Pad, and watch the numbers climb from bytes to kilobytes, megabytes and far beyond.`,
-    `Everything happens on a cozy retro desktop. Apps arrive on the desktop as you grow. The Program Store sells ${progs} programs, from a humble Text Pad to a Quantum Drive and much stranger things. The Control Center has upgrades. Mail brings notes from your neighbors and from the OS team, the Task Manager shows where your Bytes come from, the Recycle Bin fills with junk files worth a small bonus, and Defrag is a quick click game that speeds everything up for a while.`,
-    `When progress slows, reinstall. You trade this install for Firmware, which makes every install after it stronger. Earn enough Firmware and you can upgrade the whole OS to the next version. Each version, named after a sweet from ${versions[0]} to ${versions[versions.length - 1]}, brings its own colors, wallpaper and logo, two new programs, and x3 to everything you make.`,
-    `Between installs, ByteTime OS Setup lets you spend Firmware on cosmetics: wallpapers, user pictures, start button colors, sound packs and more. They never change your numbers, and you keep them forever.`,
-    `Your programs keep working while you are away, so there is always something waiting when you come back.`,
+    `ByteTime OS, version ${versions[0]}, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going past yottabytes.`,
+    `The whole game is a desktop, with a taskbar, a start menu and icons you double-click. New apps show up on it as you process more data. The Program Store has ${progs} programs, from a Text Pad up to a Dyson Array (it wraps a star in solar panels to run one spreadsheet). Control Center sells upgrades. Mail brings notes from ByteTime Support, the neighbors and the OS team. Task Manager shows where your Bytes come from. The Recycle Bin collects old files you can delete for Bytes. Defrag and Packet Sorter are short mini-games that pay a speed boost or a pile of Bytes.`,
+    `When an install slows down, reinstall it. You lose your Bytes and programs and get Firmware, which makes every later install faster. Earn enough Firmware and you can upgrade the OS itself. There are ${versions.length} versions, ${versions[0]} to ${versions[versions.length - 1]}. Each one has its own theme, wallpaper and logo, adds two programs, and gives x3 to everything you make.`,
+    `After each reinstall, ByteTime OS Setup lets you spend Firmware on permanent upgrades, or on cosmetics such as wallpapers, user pictures, start button colors and sound packs. Cosmetics do not change your numbers, and you keep them through every OS Upgrade.`,
+    `Programs keep working while the game is closed, for up to 8 hours at first.`,
   ];
   const words = about.join(' ').split(/\s+/).length;
   if (words < 200 || words > 300) throw new Error(`About this game is ${words} words`);
   const features = [
-    `${progs} programs to buy, each one making Bytes for you, with upgrades for every one of them`,
-    `Data in real units, from bytes up to yottabytes and past them`,
+    `${progs} programs that make Bytes on their own, each with its own upgrades`,
+    `Sizes in real units, from bytes up to yottabytes and past them`,
     `${versions.length} OS versions to reach: ${versions.join(', ')}`,
     `Each version has its own theme, wallpaper and logo, all drawn for the game`,
-    `Two layers of progress: Reinstall for Firmware, then OS Upgrade for a permanent x3`,
-    `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Firmware and Achievements`,
+    `Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3`,
+    `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware, Achievements and Performance Monitor`,
+    `Performance Monitor: charts of your output over the last 10 minutes, hour or day, a bar for every past install, records, and each program's share`,
+    `Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)`,
+    `A Music app with ${versions.length} original tracks, one for each OS version, plus a quiet PC fan and drive hum you can turn down or off`,
     `${ach} achievements in ${Object.keys(K.ACHIEVEMENT_CATEGORIES).length} categories, ${secret} of them secret. Each one makes your programs 1% faster and arrives with its own email`,
-    `A small cast of email pen pals: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street`,
-    `Defrag, a 20 second click game that gives a timed boost`,
-    `Offline progress, so your programs keep working while you are away`,
+    `Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street`,
+    `Two mini-games: Defrag (20 seconds, for a timed speed boost) and Packet Sorter (30 seconds, for Bytes)`,
+    `Offline progress, so your programs keep working while the game is closed`,
     `Cosmetics bought with Firmware during Setup: wallpapers, solid colors, user pictures, start button colors, sound packs, a 24-hour clock, large icons and a screensaver`,
     `Sound effects made in code, original art drawn in code`,
     `Display options for UI scale, resolution and full screen, plus texture quality and number format settings`,
+    `Full controller support with an on-screen cursor, and Steam Deck defaults (full screen at 125% UI scale)`,
+    `Up to 4 accounts on one PC, each with its own save, name and picture`,
+    `Accessibility options: color vision modes, larger text and reduced flashing`,
     `Automatic saves with backups, and save export and import`,
   ];
   const tags = ['Incremental', 'Idle', 'Clicker', 'Casual', 'Simulation', 'Retro', 'Relaxing', 'Cute', 'Funny', 'Singleplayer', '2D', 'Indie', 'Management', 'Colorful'];
@@ -865,9 +936,9 @@ ${tags.join(', ')}
 
 ## Notes for the owner
 
-- Steam Achievements and Steam Cloud are being wired up in batch 4. Once they work in a
-  build, consider adding "Steam Achievements" and "Steam Cloud" to the features list and
-  ticking them in the Steamworks store settings.
+- Steam Achievements and Steam Cloud are wired up in the game. Once they work in a real
+  Steam build, consider adding "Steam Achievements", "Steam Cloud" and "Full Controller
+  Support" to the features list and ticking them in the Steamworks store settings.
 - Please run the trademark check on the name ByteTime (see PLAN.md) before the page goes live.
 `;
   return md;
@@ -907,10 +978,11 @@ of the script and run it again.
 ## Store and library art
 
 - Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
-  with the ByteTime wordmark and the Apricot logo on top. They are rendered at the exact
+  with the ByteTime wordmark and the Apricot logo on top. The wide capsules put the Byte
+  Processor in front; the tall ones keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
   size with device scale factor 1, using \`src/css/*.css\` and the bundled Noto Sans.
 - \`library_hero.png\` has no text and no logo, as Steam asks. It is the Apricot wallpaper
-  with the game's app and program icons floating in bubbles on the right.
+  with the game's app and program icons floating in bubbles on the right, below the apricot branch.
 - \`library_logo.png\` is a transparent PNG with only the logo and the wordmark.
 - \`page_background.png\` shows all ${K.THEMES.length} OS version wallpapers in slanted strips, dimmed so
   store text reads well on top of it.
@@ -932,9 +1004,11 @@ ${SHOTS.map((s) => `- \`screenshots/${s.name}.png\`: ${s.desc}`).join('\n')}
   apiName, displayName, description, hidden, icon and iconLocked.
 - apiName is the achievement id in upper case (for example \`BYTES_1KB\`). The game calls
   Steam with exactly these names, so enter them in Steamworks as they are.
-- Icons are 256 x 256 JPG. The unlocked icon is the in-game badge drawn large on a
-  background in its category color, with a corner picture for what it is about and a
-  ribbon for the amount. The locked icon is the same in gray. Secret achievements show a
+- Icons are 256 x 256 JPG. Each one is the in-game badge as a glossy medal: the same
+  ribbon tails, category color and white category mark as the Achievements app (the mark
+  is read from \`badgeIcon()\` in \`src/js/icons.js\`). A corner picture shows what the
+  achievement is about (the program, app or OS version logo) and a label shows the amount
+  or the version name. The locked icon is the same in gray. Secret achievements show a
   question mark when locked, and their real picture once earned.
 - Mark the ${K.ACHIEVEMENTS.filter((a) => a.hidden).length} achievements with hidden = true as Hidden in Steamworks.
 `;

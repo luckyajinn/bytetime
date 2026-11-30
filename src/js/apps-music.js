@@ -6,6 +6,16 @@ import { TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { $, esc, setText } from './apps.js';
 
+// Transport glyphs drawn as SVG, so no system draws them as color emoji.
+const GLYPH = (d) => `<svg class="mu-glyph" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+const GLYPHS = {
+  prev: GLYPH('M2 2h2v8H2zM10 2v8L4.5 6z'),
+  play: GLYPH('M3 1.5v9L10.5 6z'),
+  pause: GLYPH('M2.5 2h2.5v8H2.5zM7 2h2.5v8H7z'),
+  stop: GLYPH('M2.5 2.5h7v7h-7z'),
+  next: GLYPH('M8 2h2v8H8zM2 2v8L7.5 6z'),
+};
+
 const fmt = (sec) => {
   sec = Math.max(0, Math.floor(sec || 0));
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -35,10 +45,10 @@ const music = {
       </div>
       <div class="mu-seek"><div class="mu-seek-fill" data-k="seek"></div></div>
       <div class="mu-controls">
-        <button class="btn mu-btn" data-act="prev" title="Previous track" aria-label="Previous track">&#9198;</button>
-        <button class="btn mu-btn mu-play" data-act="play" title="Play or pause" aria-label="Play or pause">&#9654;</button>
-        <button class="btn mu-btn" data-act="stop" title="Stop" aria-label="Stop">&#9632;</button>
-        <button class="btn mu-btn" data-act="next" title="Next track" aria-label="Next track">&#9197;</button>
+        <button class="btn mu-btn" data-act="prev" title="Previous track" aria-label="Previous track">${GLYPHS.prev}</button>
+        <button class="btn mu-btn mu-play" data-act="play" title="Play or pause" aria-label="Play or pause">${GLYPHS.play}</button>
+        <button class="btn mu-btn" data-act="stop" title="Stop" aria-label="Stop">${GLYPHS.stop}</button>
+        <button class="btn mu-btn" data-act="next" title="Next track" aria-label="Next track">${GLYPHS.next}</button>
         <span class="toolbar-spacer"></span>
         <button class="btn small-btn mu-toggle" data-act="shuffle">Shuffle</button>
         <button class="btn small-btn mu-toggle" data-act="repeat"></button>
@@ -131,8 +141,11 @@ const music = {
     setText($(body, '[data-k=time]'), `${fmt(st.position)} / ${fmt(st.duration)}`);
     $(body, '[data-k=seek]').style.width = st.duration ? Math.min(100, (st.position / st.duration) * 100).toFixed(1) + '%' : '0%';
     const play = $(body, '[data-act=play]');
-    const icon = st.playing ? '⏸' : '▶';
-    if (play.textContent !== icon) play.textContent = icon;
+    const icon = st.playing ? 'pause' : 'play';
+    if (play.dataset.icon !== icon) {
+      play.dataset.icon = icon;
+      play.innerHTML = GLYPHS[icon];
+    }
     $(body, '[data-act=shuffle]').classList.toggle('on', !!prefs.music.shuffle);
     setText($(body, '[data-act=repeat]'), REPEAT_LABEL[prefs.music.repeat] || REPEAT_LABEL.all);
     const sig = s.osVersion + '|' + st.trackId + '|' + st.playing;

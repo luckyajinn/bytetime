@@ -146,7 +146,7 @@ async function closeDialogs(page) {
     for (const who of ['Rex', 'Dot', 'Pip']) window.__bytetime.notify('New mail', `From ${who}: hello`, 'mail');
   });
   await page.waitForTimeout(200);
-  check((await page.textContent('#balloon .balloon-title')) === '3 new mails', `three mails in a row become one balloon ("${await page.textContent('#balloon .balloon-title')}")`);
+  check((await page.textContent('#balloon .balloon-title')) === '3 new messages', `three mails in a row become one balloon ("${await page.textContent('#balloon .balloon-title')}")`);
   await shot(page, '102-opening-merged-balloon.png');
 
   // ---------------------------------------------------------------- after the first reinstall
