@@ -96,6 +96,34 @@ the game save.
    into the red, green or blue bin with the mouse, 1 2 3, or the arrow keys. Each point is
    worth about 6 seconds of output. 4 minute cooldown.
 
+## Balance
+
+The per-version numbers live in `BALANCE` in `src/js/data.js`:
+
+- `firmwareScale`: how many times more data a Firmware point needs than in Apricot.
+  x300 a version up to Fudge, then x225 a version.
+- `osCost`: Firmware earned in a version that the OS Upgrade out of it costs.
+  50, 150, 450, 1,350, 4,050, then x1.5 a version up to 20,502 for Kulfi.
+
+Times from a greedy balance sim. The active player clicks 3 times a second and runs Defrag
+(25 blocks) whenever it is ready; the idle player does neither. Both reinstall once the
+gain is at least half their Firmware total, or enough to afford the next OS Upgrade:
+
+| Version | Active | Idle |
+| --- | --- | --- |
+| Baklava | 2h 12m | 3h 34m |
+| Churro | 3h 23m | 5h 39m |
+| Dango | 4h 17m | 7h 13m |
+| Fudge | 5h 36m | 9h 47m |
+| Gelato | 8h 55m | 16h 54m |
+| Halva | 13h 29m | 27h 36m |
+| Iced Bun | 20h 44m | 45h 17m |
+| Jalebi | 33h 4m | 75h 23m |
+| Kulfi | 54h 33m | 131h 50m |
+
+Real players lose time to reading, menus and breaks, so expect longer. Before this table
+the step size grew x8,100 a version and Kulfi was out of reach.
+
 ## Music and ambience
 
 - 10 original tracks, one per OS version, all generated in code with Web Audio (no audio

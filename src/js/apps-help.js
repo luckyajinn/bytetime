@@ -9,7 +9,7 @@ import {
   APPS, OS_VERSIONS, FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, OFFLINE_CAP_SEC,
   COST_GROWTH, EVENTS, DEFRAG, SORTER, KB,
 } from './data.js';
-import { FIRMWARE_VERSION_SCALE, OS_COST_BASE, OS_COST_GROWTH, OS_MULT, ACHIEVEMENT_BONUS, MAX_OS_VERSION } from './game.js';
+import { firmwareScaleFor, osCostFor, OS_MULT, ACHIEVEMENT_BONUS, MAX_OS_VERSION } from './game.js';
 import { ICONS } from './icons.js';
 import { $, esc } from './apps.js';
 
@@ -68,7 +68,7 @@ function appTable() {
 }
 
 // ---------------------------------------------------------------- OS versions
-const osCost = (v) => Math.round(OS_COST_BASE * Math.pow(OS_COST_GROWTH, v));
+const osCost = (v) => osCostFor(v);
 
 function osTable() {
   const rows = OS_VERSIONS.slice(0, MAX_OS_VERSION + 1).map((name, i) => [
@@ -113,7 +113,7 @@ export const HELP_TOPICS = [
       <ul><li>Firmware and Firmware upgrades</li><li>Apps, mail, achievements and cosmetics</li><li>All-time stats</li></ul>
       <h3>How Firmware is earned</h3>
       <p>Firmware depends on the data processed in this install, with a cube root rule. In Apricot the first point comes at <b>${size(FIRMWARE_BASE)}</b>, 2 points need ${size(FIRMWARE_BASE * 8)}, 3 points need ${size(FIRMWARE_BASE * 27)}, and 10 points need ${size(FIRMWARE_BASE * 1000)}. So twice the Firmware takes eight times the data.</p>
-      <p>Each OS version needs ${num(FIRMWARE_VERSION_SCALE)} times more data per point than the one before. In ${esc(OS_VERSIONS[1])} the first point comes at ${size(FIRMWARE_BASE * FIRMWARE_VERSION_SCALE)}. Programs are much faster there too.</p>
+      <p>Each OS version needs much more data per point than the one before. In ${esc(OS_VERSIONS[1])} the first point comes at ${size(FIRMWARE_BASE * firmwareScaleFor(1))}. Programs are much faster there too.</p>
       <h3>What Firmware does</h3>
       <p>Every point you earn adds <b>+${pct(FIRMWARE_BONUS_EACH)}</b> to all programs, for good. Spending it does not take the bonus away.</p>
       <p>After a reinstall, <b>Setup</b> runs. Spend Firmware there on permanent upgrades such as ${FIRMWARE_UPGRADES.slice(0, 4).map((u) => esc(u.name)).join(', ')} and more, or on cosmetics: wallpapers, color schemes, user pictures, start buttons, sound packs and extras. Owned cosmetics can be switched any time in Settings, Personalize.</p>
@@ -126,7 +126,7 @@ export const HELP_TOPICS = [
     html: () => `
       <p>An <b>OS Upgrade</b> is a bigger reset that moves you to the next version of ByteTime OS. The button is in the Firmware app, under OS Upgrade.</p>
       <h3>Cost</h3>
-      <p>You need <b>${num(OS_COST_BASE)} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Each version after that needs ${OS_COST_GROWTH} times as much. Spent Firmware still counts, because it is Firmware earned that matters.</p>
+      <p>You need <b>${num(osCostFor(0))} Firmware earned in this version</b> to upgrade from ${esc(OS_VERSIONS[0])}. Later versions need more; the table below has every cost. Spent Firmware still counts, because it is Firmware earned that matters.</p>
       <h3>What it wipes</h3>
       <ul><li>Bytes, programs and upgrades</li><li>All Firmware and Firmware upgrades${bulk ? ` (except ${esc(bulk.name)}, which stays)` : ''}</li></ul>
       <h3>What it keeps</h3>

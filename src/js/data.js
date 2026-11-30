@@ -102,6 +102,16 @@ export const UPGRADES = [
 // Firmware: earned by reinstalling, kept forever (until a later OS upgrade).
 // Gain is based on bytes processed this install.
 export const FIRMWARE_BASE = 16 * MB;
+
+// Per OS version (index 0 is Apricot): how many times more data a Firmware point needs
+// than in Apricot, and the Firmware earned in that version an OS Upgrade costs. Tuned with
+// a balance sim so every version, Kulfi included, is reachable. See README, Balance.
+export const BALANCE = {
+  // x300 a version up to Fudge, then x225 a version.
+  firmwareScale: [1, 300, 9e4, 2.7e7, 8.1e9, 1.8225e12, 4.100625e14, 9.22640625e16, 2.07594140625e19, 4.6708681640625e21],
+  // x3 a version up to Fudge, then x1.5 a version.
+  osCost: [50, 150, 450, 1350, 4050, 6075, 9112, 13668, 20502],
+};
 export const FIRMWARE_BONUS_EACH = 0.03; // every Firmware ever earned adds +3% to programs
 
 // Permanent upgrades bought with Firmware. Cost of level n is cost[n].

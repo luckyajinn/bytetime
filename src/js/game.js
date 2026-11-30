@@ -1,7 +1,7 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, FRESH, MB, GB,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, FRESH, MB, GB, BALANCE,
 } from './data.js';
 import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -130,11 +130,15 @@ export function buyFirmware(state, id) {
 
 // Firmware uses a cube root so it cannot snowball, and each OS version needs far
 // more data per point (production there is much higher too).
-export const FIRMWARE_VERSION_SCALE = 300;
+// How many times more data a Firmware point needs in OS version v than in Apricot.
+export function firmwareScaleFor(v) {
+  return BALANCE.firmwareScale[Math.max(0, Math.min(BALANCE.firmwareScale.length - 1, v))];
+}
 
 function firmwareBase(state) {
-  return FIRMWARE_BASE * Math.pow(FIRMWARE_VERSION_SCALE, state.osVersion);
+  return FIRMWARE_BASE * firmwareScaleFor(state.osVersion);
 }
+
 
 // The next thing to aim for, shown in the Byte Processor: { text, at (Bytes processed this
 // install, optional), progress 0..1 or null }.
@@ -233,10 +237,13 @@ function logInstall(state, kind, firmware) {
 
 // ---------------------------------------------------------------- OS Upgrade
 // Firmware needed (earned in this OS version) to move to the next one.
-export const OS_COST_BASE = 50;
-export const OS_COST_GROWTH = 3;
+// Firmware earned in OS version v that the upgrade to v + 1 costs.
+export function osCostFor(v) {
+  return BALANCE.osCost[Math.max(0, Math.min(BALANCE.osCost.length - 1, v))];
+}
+
 export function osUpgradeCost(state) {
-  return Math.round(OS_COST_BASE * Math.pow(OS_COST_GROWTH, state.osVersion));
+  return osCostFor(state.osVersion);
 }
 
 export function canOsUpgrade(state) {

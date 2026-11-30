@@ -130,6 +130,9 @@ async function allTopicsFit(page, label, shotPrefix) {
   check(texts.reinstall.includes('16 MB') && texts.reinstall.includes('+3%') && /double/.test(texts.reinstall), 'Reinstall names the 16 MB first point, +3% per point and the doubling tip');
   check(texts.os.includes('50 Firmware') && texts.os.includes('Kulfi') && texts.os.includes('Apricot') && texts.os.includes('x3') && /cosmetics in Setup/.test(texts.os),
     'OS Upgrade names the cost, the versions, x3 and the cosmetics tip');
+  // The late game table, tuned so Kulfi is reachable: costs rise x1.5 a version after Fudge.
+  check(/Gelato\s*4,050 Firmware/.test(texts.os) && /Kulfi\s*20,502 Firmware/.test(texts.os),
+    'the OS table shows the tuned late game costs (Gelato 4,050, Kulfi 20,502)');
   check(await page.locator(`${WIN} .help-os tbody tr`).count() === 0, 'tables are only rendered for the shown topic');
   check(texts.offline.includes('8 hours') && texts.offline.includes('Long Sleep') && texts.offline.includes('20 hours'), 'Offline names the 8 hour cap and Long Sleep');
   check(texts.saves.includes('%APPDATA%\\ByteTime\\saves') && texts.saves.includes('Copy bug report') && texts.saves.includes('Export to a file') && texts.saves.includes('4'),
