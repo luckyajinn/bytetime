@@ -5,7 +5,7 @@
 // a wrong bin ends the combo and clears the queue (numbers in data.js SORTER).
 import { SORTER } from './data.js';
 import * as G from './game.js';
-import { formatBytes, formatDuration } from './format.js';
+import { formatBytes, formatDuration, formatCountdown } from './format.js';
 import { play } from './sound.js';
 import { $, setText } from './apps.js';
 
@@ -280,20 +280,20 @@ const sorter = {
     this.round = null;
     body.classList.remove('running');
     $(body, '[data-k=packets]').innerHTML = '';
+    const before = bestOf(ctx.state); // a tie with the old best is not "best yet"
     const res = G.finishSorter(ctx.state, r.correct, r.mistakes, r.points);
     const points = res ? res.points : r.points;
     const gain = res ? res.gain : 0;
     this.last = { correct: r.correct, mistakes: r.mistakes, gain, combo: r.bestCombo };
     play(points > 0 ? 'upgrade' : 'error');
     this.update(body, ctx);
-    const best = bestOf(ctx.state);
     ctx.wm.dialog({
       title: 'Sorting complete',
       icon: 'info',
       html: true,
       message: `Sorted <b>${r.correct}</b> packet${r.correct === 1 ? '' : 's'} with <b>${r.mistakes}</b> mistake${r.mistakes === 1 ? '' : 's'}.<br>` +
         (r.bestCombo > 1 ? `Best combo: <b>${r.bestCombo}</b> in a row.<br>` : '') +
-        `Score: <b>${points}</b> point${points === 1 ? '' : 's'}${points > 0 && points >= best ? ' (best yet)' : ''}.<br>` +
+        `Score: <b>${points}</b> point${points === 1 ? '' : 's'}${points > 0 && points > before ? ' (best yet)' : ''}.<br>` +
         (gain > 0 ? `You earned <b>${formatBytes(gain)}</b>.` : 'No Bytes this time. Sort a few packets correctly to score.'),
     });
   },
@@ -349,7 +349,7 @@ const sorter = {
     bar.style.width = '0%';
     setText($(body, '[data-k=time]'), `${DEBUG ? 6 : SORTER.roundSec}s`);
     this.renderLive(body, ctx);
-    setText($(body, '[data-k=status]'), ready ? 'The belt is ready.' : `Cooling down: ${formatDuration(cd)}.`);
+    setText($(body, '[data-k=status]'), ready ? 'The belt is ready.' : `Cooling down: ${formatCountdown(cd)}.`);
     const best = bestOf(s);
     setText($(body, '[data-k=sub]'), best > 0 ? `Best score: ${best} points` : 'No rounds played yet.');
   },

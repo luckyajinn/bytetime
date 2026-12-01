@@ -7,7 +7,10 @@
 // while their tab is showing, so update() stays cheap.
 import { OS_VERSIONS, PROGRAMS, FIRMWARE_BONUS_EACH } from './data.js';
 import * as G from './game.js';
-import { formatBytes, formatRate, formatDuration, formatNumber, formatMult } from './format.js';
+import { formatBytes, formatRate, formatDuration, formatCountdown, formatNumber, formatMult } from './format.js';
+
+// Click output below this is hidden (it would print as 0 B/s).
+const CLICK_SHOWN = 0.05;
 import { ICONS } from './icons.js';
 import { $, esc, setText } from './apps.js';
 
@@ -277,11 +280,11 @@ const taskmgr = {
     });
     // Manual clicking, averaged over the last few seconds; hidden when you are not clicking.
     const crow = $(body, 'tr[data-id=clicks]');
-    crow.hidden = !(click > 0.01);
+    crow.hidden = !(click >= CLICK_SHOWN);
     setText($(crow, '[data-k=n]'), '');
     setText($(crow, '[data-k=r]'), formatRate(click));
     $(crow, '[data-k=bar]').style.width = ((click / total) * 100).toFixed(1) + '%';
-    setText($(body, '[data-k=rate]'), click > 0.01 ? `${formatRate(G.totalRate(s) + click)} (${formatRate(click)} from clicks)` : formatRate(G.totalRate(s)));
+    setText($(body, '[data-k=rate]'), click >= CLICK_SHOWN ? `${formatRate(G.totalRate(s) + click)} (${formatRate(click)} from clicks)` : formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
     setText($(body, '[data-k=clicks]'), formatNumber(s.clicks));
     setText($(body, '[data-k=life]'), formatBytes(s.lifetime));
@@ -353,8 +356,8 @@ const taskmgr = {
     const body = this.body;
     const rate = G.totalRate(s);
     const click = G.clickRate(s);
-    setText($(body, '[data-k=curRate]'), click > 0 ? `${formatRate(rate + click)} (${formatRate(click)} from clicks)` : formatRate(rate));
-    setText($(body, '[data-k=bestRate]'), formatRate(Math.max(num(s.stats.bestRate), rate)));
+    setText($(body, '[data-k=curRate]'), click >= CLICK_SHOWN ? `${formatRate(rate + click)} (${formatRate(click)} from clicks)` : formatRate(rate));
+    setText($(body, '[data-k=bestRate]'), formatRate(Math.max(num(s.stats.bestRate), rate + click)));
     setText($(body, '[data-k=boosts]'), boostsText(s));
 
     const box = $(body, '[data-k=outChart]');
@@ -625,7 +628,7 @@ const taskmgr = {
     $(body, '[data-k=recTotals]').innerHTML = [
       row('total', 'Processed all time'),
       row('eventBytes', 'Bytes from events'),
-      row('packets', 'Data packets claimed'),
+      row('packets', 'Lucky Packets claimed'),
       row('popups', 'Pop-ups claimed'),
       row('clicks', 'Clicks'),
       row('clickBytes', 'Bytes from clicks'),
@@ -649,8 +652,8 @@ const taskmgr = {
     const st = s.stats || {};
     const set = (k, v) => setText($(this.body, `[data-r=${k}]`), v);
     const rate = G.totalRate(s);
-    const bestInstall = Math.max(num(st.bestLifetime), ...s.installLog.map((e) => num(e && e.lifetime)));
-    set('bestRate', formatRate(Math.max(num(st.bestRate), rate)));
+    const bestInstall = Math.max(num(st.bestLifetime), num(s.lifetime), ...s.installLog.map((e) => num(e && e.lifetime)));
+    set('bestRate', formatRate(Math.max(num(st.bestRate), rate + G.clickRate(s))));
     set('fastest', st.fastestReinstall ? formatDuration(st.fastestReinstall) : 'None yet');
     set('biggestEvent', st.biggestEvent ? formatBytes(st.biggestEvent) : 'None yet');
     set('bestLifetime', bestInstall ? formatBytes(bestInstall) : 'None yet');
@@ -682,9 +685,9 @@ function boostsText(s) {
   const parts = [];
   for (const b of s.buffs || []) {
     if (!(b.left > 0)) continue;
-    parts.push(`${b.kind === 'click' ? 'Clicks' : G.isOverdrive(b) ? 'Overdrive' : 'Output'} x${formatNumber(b.mult)} for ${formatDuration(b.left)}`);
+    parts.push(`${b.kind === 'click' ? 'Clicks' : G.isOverdrive(b) ? 'Overdrive' : 'Output'} x${formatMult(b.mult)} for ${formatCountdown(b.left)}`);
   }
-  if (s.defrag && s.defrag.boostLeft > 0) parts.push(`Defrag x${num(s.defrag.boost).toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}`);
+  if (s.defrag && s.defrag.boostLeft > 0) parts.push(`Defrag x${num(s.defrag.boost).toFixed(2)} for ${formatCountdown(s.defrag.boostLeft)}`);
   return parts.length ? parts.join(', ') : 'None right now';
 }
 

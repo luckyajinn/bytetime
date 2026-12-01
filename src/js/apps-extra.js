@@ -3,7 +3,7 @@ import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS, JUNK } fro
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from './achv.js';
 import { themeLogo } from './theme.js';
 import * as G from './game.js';
-import { formatBytes, formatDuration, formatMult } from './format.js';
+import { formatBytes, formatCost, formatDuration, formatCountdown, formatMult } from './format.js';
 import { ICONS, badgeIcon } from './icons.js';
 import { play } from './sound.js';
 import { $, esc, setText, popText } from './apps.js';
@@ -206,8 +206,8 @@ const defrag = {
     btn.disabled = !G.defragReady(s);
     setText($(body, '[data-k=score]'), s.stats.bestDefrag ? `Best run: ${s.stats.bestDefrag} blocks` : '');
     const parts = [];
-    if (s.defrag.boostLeft > 0) parts.push(`Boost active: x${s.defrag.boost.toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}.`);
-    parts.push(G.defragReady(s) ? `Drive is ready to defragment. Fix every block in one run for x${DEFRAG.fullBoost}.` : `Cooling down: ${formatDuration(s.defrag.cooldownLeft)}.`);
+    if (s.defrag.boostLeft > 0) parts.push(`Boost active: x${s.defrag.boost.toFixed(2)} for ${formatCountdown(s.defrag.boostLeft)}.`);
+    parts.push(G.defragReady(s) ? `Drive is ready to defragment. Fix every block in one run for x${DEFRAG.fullBoost}.` : `Cooling down: ${formatCountdown(s.defrag.cooldownLeft)}.`);
     setText($(body, '[data-k=status]'), parts.join(' '));
   },
 };
@@ -227,7 +227,7 @@ const firmware = {
         <div class="fw-chip">${ICONS.firmware}</div>
         <div>
           <div class="fw-title">ByteTime Firmware Utility</div>
-          <div class="fw-sub">Firmware survives reinstalls. Each point ever earned adds +${Math.round(FIRMWARE_BONUS_EACH * 100)}% to all programs.</div>
+          <div class="fw-sub">Firmware survives reinstalls and starts over at an OS Upgrade. Each point earned adds +${Math.round(FIRMWARE_BONUS_EACH * 100)}% to all programs.</div>
         </div>
       </div>
       <div class="fw-stats">
@@ -301,7 +301,7 @@ const firmware = {
       $(body, '[data-k=bankfill]').style.width = Math.min(100, (gain / target) * 100).toFixed(1) + '%';
       bank.classList.toggle('full', gain >= target);
     }
-    setText($(body, '[data-k=next]'), `Next point at ${formatBytes(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);
+    setText($(body, '[data-k=next]'), `Next point at ${formatCost(nextAt)} processed this install (now ${formatBytes(s.lifetime)}).`);
     $(body, '[data-k=prog]').style.width = Math.min(100, ((s.lifetime - prevAt) / (nextAt - prevAt)) * 100).toFixed(1) + '%';
     $(body, '[data-k=reinstall]').disabled = gain < 1;
 

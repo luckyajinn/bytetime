@@ -3,7 +3,7 @@
 import { PROGRAMS, UPGRADES, OS_VERSIONS, OVERDRIVE } from './data.js';
 import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
-import { formatBytes, formatRate, formatNumber, formatDuration, formatMult } from './format.js';
+import { formatBytes, formatCost, formatRate, formatNumber, formatDuration, formatCountdown, formatMult } from './format.js';
 import { ICONS, programIcon } from './icons.js';
 import { prefs } from './prefs.js';
 import { play } from './sound.js';
@@ -111,7 +111,7 @@ const processor = {
     setText($(body, '[data-k=rate]'), formatRate(G.totalRate(s)));
     setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
     const goal = G.nextGoal(s);
-    setText($(body, '[data-k=goaltext]'), goal.at ? `${goal.text} at ${formatBytes(goal.at)}` : goal.text);
+    setText($(body, '[data-k=goaltext]'), goal.at ? `${goal.text} at ${formatCost(goal.at)}` : goal.text);
     const bar = $(body, '[data-k=goalfill]');
     bar.parentElement.hidden = goal.progress == null;
     if (goal.progress != null) bar.style.width = (goal.progress * 100).toFixed(1) + '%';
@@ -122,8 +122,8 @@ const processor = {
     if (showThen) setText(then, `Then: ByteTime OS ${OS_VERSIONS[s.osVersion + 1]} at ${G.osUpgradeCost(s)} Firmware (${G.osProgress(s)} so far)`);
     const boost = $(body, '[data-k=boost]');
     const parts = [];
-    if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
-    for (const b of s.buffs) parts.push(`${G.isOverdrive(b) ? 'Overdrive: output' : b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
+    if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatCountdown(s.defrag.boostLeft)})`);
+    for (const b of s.buffs) parts.push(`${G.isOverdrive(b) ? 'Overdrive: output' : b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatCountdown(b.left)})`);
     // Click streak: the meter under the lamps fills while the player keeps clicking.
     const sm = G.streakMultiplier(s);
     $(body, '[data-k=bits]').style.setProperty('--streak', Math.max(0, Math.min(1, s.streak || 0)).toFixed(3));
@@ -179,7 +179,7 @@ const store = {
           </div>`
         ).join('')}
         <div class="row locked" data-k="locked"><div class="row-icon">${ICONS.lock}</div>
-          <div class="row-main"><div class="row-title">???</div><div class="row-desc">Process more data to find more programs.</div></div></div>
+          <div class="row-main"><div class="row-title">???</div><div class="row-desc" data-k="lockedText">Process more data to find more programs.</div></div></div>
       </div>`;
     $(body, '[data-k=seg]').addEventListener('click', (e) => {
       const b = e.target.closest('.seg-btn');
@@ -216,12 +216,14 @@ const store = {
       body.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.n === '1'));
     }
     let hidden = 0;
+    let later = 0;
     PROGRAMS.forEach((p, i) => {
       const row = $(body, `.program[data-id=${p.id}]`);
       const show = programVisible(s, i);
       row.hidden = !show;
       if (!show) {
-        hidden++;
+        if ((p.os || 0) <= s.osVersion) hidden++;
+        else later++;
         return;
       }
       const n = this.buyCount === 'max' ? Math.max(1, G.maxAffordable(s, p.id)) : this.buyCount;
@@ -230,10 +232,12 @@ const store = {
       setText($(row, '[data-k=owned]'), s.programs[p.id] ? `x${s.programs[p.id]}` : '');
       setText($(row, '[data-k=meta]'), `${formatRate(each)} each, ${formatRate(G.programRate(s, p.id))} total`);
       const buy = $(row, '[data-k=buy]');
-      setText(buy, `Buy ${n > 1 ? n + ' ' : ''}(${formatBytes(cost)})`);
+      setText(buy, `Buy ${n > 1 ? n + ' ' : ''}(${formatCost(cost)})`);
       buy.disabled = s.bytes < cost;
     });
-    $(body, '[data-k=locked]').hidden = hidden === 0;
+    // More data finds the rest of this version's programs; after that only an OS Upgrade adds more.
+    $(body, '[data-k=locked]').hidden = hidden === 0 && later === 0;
+    setText($(body, '[data-k=lockedText]'), hidden > 0 ? 'Process more data to find more programs.' : 'Upgrade the OS to find more programs.');
   },
 };
 
@@ -283,7 +287,7 @@ const control = {
           <div class="upgrade" data-id="${u.id}">
             <div class="upgrade-icon">${u.icon !== undefined ? programIcon(u.icon) : ICONS.processor}</div>
             <div class="upgrade-main"><div class="upgrade-name">${esc(u.name)}</div><div class="upgrade-desc">${esc(u.desc)}</div></div>
-            <button class="btn" data-buy="${u.id}">Buy (${formatBytes(u.cost)})</button>
+            <button class="btn" data-buy="${u.id}">Buy (${formatCost(u.cost)})</button>
           </div>`
             )
             .join('')

@@ -6,23 +6,57 @@ export function setNumberFormat(mode) {
   numberFormat = mode === 'scientific' ? 'scientific' : 'units';
 }
 
+// Rounds v to d decimals: 'down' for amounts the player has (never shows more than there is),
+// 'up' for prices and targets (never shows less than is needed).
+function roundTo(v, d, mode) {
+  const f = Math.pow(10, d);
+  if (mode === 'up') return Math.ceil(v * f - 1e-9) / f;
+  return Math.floor(v * f + 1e-9) / f;
+}
+
+function sci(n, digits, mode) {
+  let e = Math.floor(Math.log10(n));
+  let m = roundTo(n / Math.pow(10, e), digits, mode);
+  if (m >= 10) { m /= 10; e++; }
+  return `${m.toFixed(digits)}e${e} B`;
+}
+
 // Bytes in binary units (1 KB = 1024 B), switching to scientific notation past YB.
-export function formatBytes(n, digits = 2) {
+// round: 'down' (default) for balances and amounts, 'up' for costs and targets.
+export function formatBytes(n, digits = 2, round = 'down') {
   if (!Number.isFinite(n)) return 'Too many bytes';
-  if (n < 0) return '-' + formatBytes(-n, digits);
-  if (numberFormat === 'scientific' && n >= 1048576) return n.toExponential(digits).replace('e+', 'e') + ' B';
-  if (n < 1024) return (n < 10 && n % 1 !== 0 ? n.toFixed(1) : Math.floor(n).toString()) + ' B';
+  if (n < 0) return '-' + formatBytes(-n, digits, round === 'up' ? 'down' : 'up');
+  if (numberFormat === 'scientific' && n >= 1048576) return sci(n, digits, round);
+  if (n < 1024) {
+    if (n < 10 && n % 1 !== 0) return roundTo(n, 1, round).toFixed(1) + ' B';
+    return (round === 'up' ? Math.ceil(n - 1e-9) : Math.floor(n)).toString() + ' B';
+  }
   let i = 0;
   let v = n;
   while (v >= 1024 && i < UNITS.length - 1) {
     v /= 1024;
     i++;
   }
-  if (v >= 1024) return n.toExponential(digits).replace('e+', 'e') + ' B';
-  return v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : digits) + ' ' + UNITS[i];
+  if (v >= 1024) return sci(n, digits, round);
+  let d = v >= 100 ? 0 : v >= 10 ? 1 : digits;
+  let r = roundTo(v, d, round);
+  if (r >= 1024 && i < UNITS.length - 1) {
+    i++;
+    r = roundTo(r / 1024, digits, round);
+    d = digits;
+  }
+  return r.toFixed(d) + ' ' + UNITS[i];
 }
 
+export function formatCost(n) {
+  return formatBytes(n, 2, 'up');
+}
+
+// Rates keep one decimal below 100 B/s, so a few percent more output is visible.
 export function formatRate(n) {
+  if (Number.isFinite(n) && n >= 0 && n < 100 && n % 1 !== 0) {
+    return (n < 1 ? roundTo(n, 2, 'down').toFixed(2) : roundTo(n, 1, 'down').toFixed(1)) + ' B/s';
+  }
   return formatBytes(n) + '/s';
 }
 
@@ -46,8 +80,13 @@ export function formatDuration(sec) {
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
   if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
+  if (m > 0) return s ? `${m}m ${s}s` : `${m}m`;
   return `${s}s`;
+}
+
+// Time left on a timer: rounds up, so a running timer never reads "0s".
+export function formatCountdown(sec) {
+  return formatDuration(Math.ceil(sec - 1e-9));
 }
 
 export function formatClock(date, { h24 = false, seconds = false } = {}) {

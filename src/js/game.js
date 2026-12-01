@@ -127,7 +127,17 @@ export function buyFirmware(state, id) {
   if (cost === null || state.firmware < cost) return false;
   state.firmware -= cost;
   state.fw[id] = fwLevel(state, id) + 1;
+  // Quick Boot bought in Setup (before the install has processed anything) counts right away.
+  if (id === 'quick_boot' && !(state.lifetime > 0)) applyQuickBoot(state);
   return true;
+}
+
+// Quick Boot: each install starts with 10 Text Pads and 5 Screensavers per level.
+function applyQuickBoot(state) {
+  const qb = fwLevel(state, 'quick_boot');
+  if (!qb) return;
+  state.programs.textpad = Math.max(state.programs.textpad || 0, 10 * qb);
+  state.programs.screensaver = Math.max(state.programs.screensaver || 0, 5 * qb);
 }
 
 // Firmware uses a cube root so it cannot snowball, and each OS version needs far
@@ -220,11 +230,7 @@ export function reinstall(state) {
   rollSplits(state, true);
   Object.assign(state, freshInstall());
   state.installStart = state.playTime;
-  const qb = fwLevel(state, 'quick_boot');
-  if (qb) {
-    state.programs.textpad = 10 * qb;
-    state.programs.screensaver = 5 * qb;
-  }
+  applyQuickBoot(state);
   return gain;
 }
 
@@ -340,7 +346,10 @@ export function maxAffordable(state, id) {
   const p = PROGRAMS.find((x) => x.id === id);
   const first = p.baseCost * Math.pow(COST_GROWTH, state.programs[id] || 0) * costDiscount(state);
   if (state.bytes < first) return 0;
-  return Math.max(1, Math.floor(Math.log((state.bytes * (COST_GROWTH - 1)) / first + 1) / Math.log(COST_GROWTH)));
+  let n = Math.max(1, Math.floor(Math.log((state.bytes * (COST_GROWTH - 1)) / first + 1) / Math.log(COST_GROWTH)));
+  // programCost rounds up, so the estimate can be one copy too many.
+  while (n > 1 && programCost(state, id, n) > state.bytes) n--;
+  return n;
 }
 
 function boughtEffects(state) {
@@ -425,13 +434,15 @@ function stepStreak(state, dtSec) {
 
 // A click boost (frenzy) multiplies the whole click, the Cache Hits share included.
 export function clickPower(state) {
-  let power = Math.pow(3, fwLevel(state, 'turbo_click')) * osMultiplier(state);
+  let mult = Math.pow(3, fwLevel(state, 'turbo_click'));
   let share = 0;
   for (const e of boughtEffects(state)) {
-    if (e.type === 'click') power *= e.mult;
+    if (e.type === 'click') mult *= e.mult;
     if (e.type === 'clickFromRate') share += e.share;
   }
-  return (power * streakMultiplier(state) + totalRate(state) * share) * buffMultiplier(state, 'click');
+  // The OS bonus is in both parts once: the base click gets it here, Bytes/s already has it.
+  const base = osMultiplier(state) + totalRate(state) * share;
+  return base * mult * streakMultiplier(state) * buffMultiplier(state, 'click');
 }
 
 function earn(state, amount) {
@@ -458,10 +469,14 @@ export function isOverdrive(b) {
   return b.kind === 'rate' && b.mult === OVERDRIVE.mult;
 }
 
-// Adds a timed boost, or refreshes the same one if it is already running.
+// Adds a timed boost, or refreshes the same one if it is already running. Overdrive and the
+// event boosts are separate; a second event boost of the same kind refreshes the first and
+// keeps the larger size (a surge caught just after buying Lucky Charm does not stack).
 function addBuff(state, kind, mult, seconds) {
-  const existing = state.buffs.find((b) => b.kind === kind && b.mult === mult);
+  const overdrive = isOverdrive({ kind, mult });
+  const existing = state.buffs.find((b) => b.kind === kind && isOverdrive(b) === overdrive);
   if (existing) {
+    existing.mult = Math.max(existing.mult, mult);
     existing.left = Math.max(existing.left, seconds);
     existing.total = seconds;
   } else {
@@ -781,10 +796,12 @@ export function tick(state, dtSec) {
   const rate = totalRate(state);
   earn(state, rate * dtSec);
   state.playTime += dtSec;
-  if (rate > state.stats.bestRate) state.stats.bestRate = rate;
   stepTimers(state, dtSec);
   stepBuffs(state, dtSec);
   stepClickRate(state, dtSec);
+  // Best output counts clicking too, the same as "Current output" in Task Manager.
+  const shown = rate + clickRate(state);
+  if (shown > state.stats.bestRate) state.stats.bestRate = shown;
   stepStreak(state, dtSec);
   if (eventsUnlocked(state)) state.eventTimer -= dtSec;
   recordHistory(state);
@@ -814,9 +831,10 @@ export function creditAway(state, away) {
   const gained = totalRate(state) * seconds;
   d.boostLeft = keepBoost;
   state.buffs = keepBuffs;
-  stepBuffs(state, seconds);
+  // Output is capped, but boosts and cooldowns run out over the whole time away.
+  stepBuffs(state, away);
   if (gained > 0) earn(state, gained);
-  stepTimers(state, seconds);
+  stepTimers(state, away);
   stepClickRate(state, away); // nobody clicked while away
   state.streak = 0;
   state.sinceClick = 99;

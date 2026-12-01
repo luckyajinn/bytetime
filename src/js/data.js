@@ -53,7 +53,7 @@ export const BASE_PROGRAMS = PROGRAMS.filter((p) => !p.os);
 //   click: multiplies click power
 //   program: multiplies one program's output
 //   global: multiplies all program output
-//   clickFromRate: adds a share of Bytes/s to each click
+//   clickFromRate: adds a share of Bytes/s to each click (click upgrades and boosts multiply it)
 //   defragTime: adds seconds to the Defrag boost
 const PROGRAM_TIERS = [
   { suffix: 'v2', label: '2.0', owned: 5, costMult: 12, mult: 2 },
@@ -79,20 +79,20 @@ export const UPGRADES = [
     effect: { type: 'click', mult: 2 }, unlock: { lifetime: 20 } },
   { id: 'double_click', name: 'Double Click Macro', desc: 'Click power x2.', cost: 2500,
     effect: { type: 'click', mult: 2 }, unlock: { clicksInstall: 200 } },
-  { id: 'cache_hits', name: 'Cache Hits', desc: 'Each click also adds 2% of your Bytes/s.', cost: 40000,
-    effect: { type: 'clickFromRate', share: 0.02 }, unlock: { lifetime: 25 * KB } },
-  { id: 'ram_stick', name: 'Extra RAM Stick', desc: 'All programs +25%.', cost: 100000,
+  { id: 'cache_hits', name: 'Cache Hits', desc: 'Each click also adds 0.004% of your Bytes/s. Click upgrades multiply it too.', cost: 40000,
+    effect: { type: 'clickFromRate', share: 0.00004 }, unlock: { lifetime: 25 * KB } },
+  { id: 'ram_stick', name: 'Extra RAM Stick', desc: 'All programs x1.25.', cost: 100000,
     effect: { type: 'global', mult: 1.25 }, unlock: { lifetime: 60 * KB } },
   // Tier 2
-  { id: 'dual_core', name: 'Dual Core CPU', desc: 'All programs +50%.', cost: 2 * MB,
+  { id: 'dual_core', name: 'Dual Core CPU', desc: 'All programs x1.5.', cost: 2 * MB,
     effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 1 * MB } },
   { id: 'gaming_mouse', name: 'Gaming Mouse', desc: 'Click power x3.', cost: 600 * KB,
     effect: { type: 'click', mult: 3 }, unlock: { clicksInstall: 1000, lifetime: 300 * KB } },
-  { id: 'cache_hits_2', name: 'Bigger Cache', desc: 'Each click also adds 3% more of your Bytes/s.', cost: 6 * MB,
-    effect: { type: 'clickFromRate', share: 0.03 }, unlock: { lifetime: 4 * MB } },
+  { id: 'cache_hits_2', name: 'Bigger Cache', desc: 'Each click adds another 0.006% of your Bytes/s (0.01% with Cache Hits).', cost: 6 * MB,
+    effect: { type: 'clickFromRate', share: 0.00006 }, unlock: { lifetime: 4 * MB } },
   { id: 'defrag_scheduler', name: 'Defrag Scheduler', desc: 'Defrag boosts last 60 seconds longer.', cost: 3 * MB,
     effect: { type: 'defragTime', seconds: 60 }, unlock: { app: 'defrag', lifetime: 2 * MB } },
-  { id: 'quad_core', name: 'Quad Core CPU', desc: 'All programs +50%.', cost: 40 * MB,
+  { id: 'quad_core', name: 'Quad Core CPU', desc: 'All programs x1.5.', cost: 40 * MB,
     effect: { type: 'global', mult: 1.5 }, unlock: { lifetime: 24 * MB } },
   { id: 'ssd', name: 'Solid State Drive', desc: 'All programs x2.', cost: 600 * MB,
     effect: { type: 'global', mult: 2 }, unlock: { lifetime: 300 * MB } },
@@ -265,7 +265,7 @@ export const MAILS = [
   // Pip teases the next version while Firmware builds up in Apricot.
   { id: 'pip_baklava_1', from: 'Pip (OS Team)', subject: 'Psst: Baklava', trigger: { firmwareTotal: 10, osVersionBelow: 1 }, body: [
     'Hi, Pip here. You have earned 10 Firmware. At 50 Firmware you can upgrade to ByteTime OS Baklava.',
-    'It is a whole new version. New colors, a new wallpaper, its own music and two new programs, and everything runs three times faster.',
+    'It is a whole new version. New colors, a new wallpaper, its own music and two new programs. Programs and clicks get a permanent x3, though your Firmware starts over.',
   ] },
   { id: 'pip_baklava_2', from: 'Pip (OS Team)', subject: 'Halfway to Baklava', trigger: { firmwareTotal: 25, osVersionBelow: 1 }, body: [
     'Halfway to 50 Firmware. Before you upgrade, spend any spare Firmware on cosmetics in Setup. Cosmetics stay forever.',
@@ -303,7 +303,7 @@ export const MAILS = [
   ] },
   { id: 'firmware_tip', from: 'ByteTime Support', subject: 'About reinstalling', trigger: { lifetime: MB }, body: [
     'A fresh install wipes your Bytes, programs and upgrades. In return, your machine keeps Firmware.',
-    'Firmware never goes away. Every point makes your programs faster, and you can spend it on permanent upgrades.',
+    'Firmware stays through reinstalls and only starts over at an OS Upgrade. Every point makes your programs faster, and you can spend it on upgrades that last until then.',
     'Open the Firmware app to see how much a reinstall would give you right now. The first point comes at 16 MB.',
   ] },
   ...OS_VERSIONS.slice(1).map((v, i) => {

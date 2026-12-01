@@ -36,6 +36,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 ```
 
 - `tests/browser.test.js` plays through the core loop in headless Chromium.
+- `tests/rules.test.mjs` checks that upgrades and on-screen numbers match the rules: every
+  click upgrade is exact, Quick Boot, boosts that refresh instead of stacking, rounding.
 - `tests/batch2.test.js` covers the Recycle Bin, Defrag, Firmware and reinstall, the
   start menu quick settings, the Settings tabs, prefs storage, and old save migration.
 - `tests/electron.test.js` runs the Electron app: file saves, save on close, reload,
@@ -80,8 +82,8 @@ the game save.
 ## Progression
 
 1. Click and buy programs and upgrades to process Bytes.
-2. Reinstall (Firmware app) to trade this install for Firmware, which boosts everything
-   for good and buys permanent upgrades.
+2. Reinstall (Firmware app) to trade this install for Firmware, which boosts all
+   programs until the next OS Upgrade and buys upgrades that last until then.
 3. OS Upgrade (Firmware app) to trade all Firmware for the next ByteTime OS version.
    The Firmware the current install would give counts toward the cost, so there is no
    need to reinstall first.
@@ -131,15 +133,15 @@ gain is at least half their Firmware total, or enough to afford the next OS Upgr
 
 | Version | Active | Idle |
 | --- | --- | --- |
-| Baklava | 2h 8m | 3h 34m |
-| Churro | 3h 19m | 5h 39m |
-| Dango | 4h 12m | 7h 13m |
-| Fudge | 5h 27m | 9h 47m |
-| Gelato | 8h 34m | 16h 54m |
-| Halva | 12h 55m | 27h 36m |
-| Iced Bun | 19h 57m | 45h 17m |
-| Jalebi | 31h 36m | 75h 23m |
-| Kulfi | 51h 22m | 131h 50m |
+| Baklava | 2h 13m | 3h 39m |
+| Churro | 3h 27m | 5h 51m |
+| Dango | 4h 26m | 7h 31m |
+| Fudge | 5h 45m | 10h 8m |
+| Gelato | 8h 51m | 17h 28m |
+| Halva | 13h 15m | 28h 14m |
+| Iced Bun | 20h 16m | 45h 36m |
+| Jalebi | 31h 41m | 76h 54m |
+| Kulfi | 51h 37m | 132h 57m |
 
 Real players lose time to reading, menus and breaks, so expect longer. Before this table
 the step size grew x8,100 a version and Kulfi was out of reach.
