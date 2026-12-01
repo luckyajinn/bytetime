@@ -133,6 +133,10 @@ export const FIRMWARE_UPGRADES = [
 // back to x1 over about 2 seconds. Clicks only; programs are not boosted.
 export const STREAK = { mult: 2, buildSec: 10, gapSec: 2, drainSec: 2 };
 
+// Overdrive: every completed byte (each 256th click lights all eight lamps) runs programs
+// x2 for 8 seconds, one second per bit. A new byte during Overdrive restarts the 8 seconds.
+export const OVERDRIVE = { mult: 2, seconds: 8 };
+
 // Defrag mini-game
 export const DEFRAG = {
   cols: 16,
@@ -179,6 +183,14 @@ export const SORTER = {
   rewardSecPerPoint: 6, // each correct sort is worth 6 seconds of output
   minClicksPerPoint: 3, // and never less than 3 clicks worth per point
   mistakePenalty: 1, // points lost per wrong bin
+  // Combos (owner request): every correct sort in a row speeds the belt and the packet flow
+  // up 8%, to at most x2.5, and is worth more: 1 point, 2 from the 10th in a row, 3 from the
+  // 20th. A wrong bin costs a point, ends the combo (back to starting speed) and clears the
+  // sorts you keyed ahead.
+  queueMax: 5, // sorts you can key ahead for packets still riding the belt
+  comboSpeedStep: 0.08,
+  comboSpeedMax: 2.5,
+  comboTiers: [10, 20],
   bins: ['red', 'green', 'blue'], // three packet types, one bin each
 };
 

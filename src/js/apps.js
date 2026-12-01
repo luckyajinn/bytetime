@@ -1,6 +1,6 @@
 // Desktop apps. Each app has mount(body, ctx) to build its DOM once and
 // update(body, ctx) to refresh numbers about ten times a second.
-import { PROGRAMS, UPGRADES, OS_VERSIONS } from './data.js';
+import { PROGRAMS, UPGRADES, OS_VERSIONS, OVERDRIVE } from './data.js';
 import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatNumber, formatDuration, formatMult } from './format.js';
@@ -96,8 +96,8 @@ const processor = {
         strip.classList.remove('full');
         void strip.offsetWidth;
         strip.classList.add('full');
-        popText(body, e, 'Byte complete');
-        if (ctx.state.clicks === 256) ctx.shell.notify('Byte complete', '256 clicks lit all eight lamps. That is one full byte, so the count starts over.');
+        popText(body, e, 'Byte complete: Overdrive');
+        if (ctx.state.clicks === 256) ctx.shell.notify('Byte complete', `256 clicks lit all eight lamps, one full byte. Overdrive: programs run x${OVERDRIVE.mult} for ${OVERDRIVE.seconds} seconds, one second per bit. Then the count starts over.`);
       }
       // Restart the short "hit" animation so every click (mouse, key or controller) shows.
       btn.classList.remove('hit');
@@ -123,7 +123,7 @@ const processor = {
     const boost = $(body, '[data-k=boost]');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
-    for (const b of s.buffs) parts.push(`${b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
+    for (const b of s.buffs) parts.push(`${G.isOverdrive(b) ? 'Overdrive: output' : b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
     // Click streak: the meter under the lamps fills while the player keeps clicking.
     const sm = G.streakMultiplier(s);
     $(body, '[data-k=bits]').style.setProperty('--streak', Math.max(0, Math.min(1, s.streak || 0)).toFixed(3));

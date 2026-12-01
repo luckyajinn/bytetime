@@ -366,8 +366,10 @@ function buildDesktopIcons() {
     const icon = document.createElement('button');
     icon.className = 'desk-icon';
     icon.dataset.app = app.id;
-    icon.innerHTML = `<span class="desk-icon-img">${ICONS[app.id]}</span><span class="desk-icon-label">${app.name}</span>`;
+    const badge = app.id === 'mail' ? `<span class="desk-alert" aria-hidden="true">${ICONS.mailAlert}</span>` : '';
+    icon.innerHTML = `<span class="desk-icon-img">${ICONS[app.id]}${badge}</span><span class="desk-icon-label">${app.name}</span>`;
     icon.dataset.full = '0';
+    if (app.id === 'mail') icon.classList.toggle('has-unread', G.unreadMail(state) > 0);
     icon.addEventListener('click', () => {
       box.querySelectorAll('.desk-icon').forEach((n) => n.classList.toggle('selected', n === icon));
     });
@@ -493,6 +495,8 @@ function updateTray() {
   mailBtn.classList.toggle('has-unread', unread > 0);
   $('#tray-mail-count').textContent = unread > 0 ? String(unread) : '';
   mailBtn.title = unread ? `${unread} unread message${unread > 1 ? 's' : ''}` : 'No new mail';
+  // The desktop Mail icon shows a hopping "!" while anything is unread.
+  $('#desktop-icons .desk-icon[data-app=mail]')?.classList.toggle('has-unread', unread > 0);
 }
 
 const balloonQueue = [];

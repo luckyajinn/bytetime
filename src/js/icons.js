@@ -84,12 +84,16 @@ export const ICONS = {
      <rect x="13.5" y="10.5" width="5" height="4" rx="1" fill="#f76707" stroke="#9c3a06"/>
      <rect x="19.5" y="14.5" width="5" height="4" rx="1" fill="#4c7fe0" stroke="${NAVY}"/>`
   ),
+  // Unread mail: a white "!" with a red outline, shown over the desktop Mail icon (main.js).
+  mailAlert: svg(
+    `<path d="M3.3 1.4h5.4a1.7 1.7 0 0 1 1.7 1.9l-1.3 9.1a1.7 1.7 0 0 1-1.7 1.5H4.6a1.7 1.7 0 0 1-1.7-1.5L1.6 3.3a1.7 1.7 0 0 1 1.7-1.9z"/>
+     <circle cx="6" cy="17.2" r="2.3"/>`,
+    '0 0 12 20'
+  ),
   mail: svg(
     `<rect x="3.5" y="8.5" width="25" height="17" rx="2" fill="url(#ic-paper)" stroke="#55627a"/>
      <path d="M4.5 24.5l8-7M27.5 24.5l-8-7" stroke="#aeb9c9" fill="none"/>
-     <path d="M4.2 9.6L16 18.5l11.8-8.9" fill="none" stroke="#55627a" stroke-width="1.4" stroke-linejoin="round"/>
-     <circle cx="25" cy="9" r="4" fill="#f59b3a" stroke="#a3540f"/>
-     <circle cx="23.8" cy="7.8" r="1.3" fill="#fff" opacity=".55"/>`
+     <path d="M4.2 9.6L16 18.5l11.8-8.9" fill="none" stroke="#55627a" stroke-width="1.4" stroke-linejoin="round"/>`
   ),
   // Task Manager: a small window with load bars. The line chart is its Performance tab.
   taskmgr: svg(

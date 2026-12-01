@@ -246,6 +246,19 @@ option { background: #fff; color: var(--text); }
 .desk-icon:focus-visible { outline: none; }
 .desk-icon:focus-visible .desk-icon-label { outline: 1px dotted #fff; outline-offset: -1px; }
 .desk-icon.new .desk-icon-img { animation: icon-pulse 1s ease-in-out 4; }
+/* Unread mail: a white "!" with a red outline that hops every 2.4 s. */
+.desk-icon-img { position: relative; }
+.desk-alert { position: absolute; right: -4px; top: -7px; width: 12px; height: 20px; display: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); pointer-events: none; }
+.desk-alert svg { width: 100%; height: 100%; overflow: visible; }
+.desk-alert path, .desk-alert circle { fill: #fff; stroke: #d11a2a; stroke-width: 1.6; stroke-linejoin: round; }
+.desk-icon.has-unread .desk-alert { display: block; transform-origin: 50% 100%; animation: alert-hop 2.4s ease-in-out infinite; }
+@keyframes alert-hop {
+  0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+  63% { transform: translateY(0) scale(1.15, .85); }
+  72% { transform: translateY(-6px) scale(.92, 1.1); }
+  82% { transform: translateY(0) scale(1.12, .88); }
+  90% { transform: translateY(0) scale(1, 1); }
+}
 @keyframes icon-pulse { 50% { transform: scale(1.15); filter: drop-shadow(0 0 8px #ffd59a); } }
 
 /* ------------------------------------------------------------------ windows */
@@ -515,6 +528,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 /* ------------------------------------------------------------------ cosmetic extras */
 body.big-icons .desk-icon { width: 94px; }
 body.big-icons .desk-icon-img { width: 56px; height: 56px; }
+body.big-icons .desk-alert { width: 16px; height: 27px; right: -5px; top: -9px; }
 body.big-icons .desk-icon-label { font-size: 13.5px; }
 .screensaver { position: fixed; inset: 0; z-index: 9500; background: #000; cursor: none; }
 .saver-box { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; font-size: 18px; font-weight: 700; }

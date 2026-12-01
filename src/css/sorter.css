@@ -13,7 +13,7 @@
 .sorter-status { font-weight: 700; color: var(--title-c); }
 .sorter-sub { font-size: 11px; }
 
-.sorter-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sorter-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .sorter-stats div {
   display: flex; flex-direction: column; padding: 3px 8px 4px; background: #fff;
   border: 1px solid var(--field); box-shadow: inset 1px 1px 0 #dcdcd4;
@@ -101,6 +101,13 @@
 /* Glyphs are drawn on a 20 unit grid and shown at 20px, so their edges land on whole pixels. */
 .sorter-glyph { width: 20px; height: 20px; fill: #fff; stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
 .sorter-packet.at-gate { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #f0b429, 0 2px 6px rgba(0, 0, 0, .5); }
+/* A sort keyed ahead: the chosen bin rides on the packet as a small tag until it drops. */
+.pk-tag {
+  position: absolute; right: -7px; top: -8px; width: 16px; height: 16px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--pk); border: 1.5px solid #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.pk-tag .sorter-glyph { width: 12px; height: 12px; stroke-width: 1.5; }
 .sorter-packet.dropping { z-index: 5; transition: transform .24s ease-in, opacity .24s ease-in; opacity: .85; }
 
 /* ---------------------------------------------------------------- bins */

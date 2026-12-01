@@ -1,7 +1,7 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, STREAK, MB, GB, BALANCE,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, STREAK, OVERDRIVE, MB, GB, BALANCE,
 } from './data.js';
 import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -448,7 +448,25 @@ export function click(state) {
   state.clicksInstall++;
   state.stats.clickBytes += gain;
   state.clickAcc = (state.clickAcc || 0) + gain;
+  // A completed byte (every 256th click) starts Overdrive: programs x2 for 8 seconds.
+  if ((state.clicks & 255) === 0) addBuff(state, 'rate', OVERDRIVE.mult, OVERDRIVE.seconds);
   return gain;
+}
+
+// Overdrive is the x2 output boost from a completed byte (event surges are never x2).
+export function isOverdrive(b) {
+  return b.kind === 'rate' && b.mult === OVERDRIVE.mult;
+}
+
+// Adds a timed boost, or refreshes the same one if it is already running.
+function addBuff(state, kind, mult, seconds) {
+  const existing = state.buffs.find((b) => b.kind === kind && b.mult === mult);
+  if (existing) {
+    existing.left = Math.max(existing.left, seconds);
+    existing.total = seconds;
+  } else {
+    state.buffs.push({ kind, mult, left: seconds, total: seconds });
+  }
 }
 
 // Bytes per second the player makes by clicking PROCESS, averaged over about 10 seconds.
@@ -602,9 +620,20 @@ export function sorterReward(state, points) {
   return Math.max(totalRate(state) * SORTER.rewardSecPerPoint * points, clickPower(state) * SORTER.minClicksPerPoint * points);
 }
 
-export function finishSorter(state, correct, mistakes) {
+// Belt and packet flow speed for a combo of correct sorts in a row.
+export function sorterSpeed(combo) {
+  return Math.min(SORTER.comboSpeedMax, 1 + SORTER.comboSpeedStep * Math.max(0, combo | 0));
+}
+
+// Points for a correct sort that brings the combo to `combo`: 1, then 2 and 3 at each tier.
+export function sorterComboPoints(combo) {
+  return 1 + SORTER.comboTiers.filter((n) => combo >= n).length;
+}
+
+// points: the round's score with combos. Without it (old callers), correct minus mistakes.
+export function finishSorter(state, correct, mistakes, points = null) {
   if (!sorterReady(state)) return null;
-  const points = Math.max(0, correct - mistakes * SORTER.mistakePenalty);
+  points = Math.max(0, Math.round(points ?? correct - mistakes * SORTER.mistakePenalty));
   const gain = sorterReward(state, points);
   if (gain > 0) earn(state, gain);
   state.sorter.cooldownLeft = SORTER.cooldownSec;
@@ -730,13 +759,7 @@ export function claimEvent(state, source, reward = null) {
   }
   const kind = reward.kind === 'surge' ? 'rate' : 'click';
   const mult = Math.round(reward.mult * power * 10) / 10;
-  const existing = state.buffs.find((b) => b.kind === kind && b.mult === mult);
-  if (existing) {
-    existing.left = Math.max(existing.left, reward.seconds);
-    existing.total = reward.seconds;
-  } else {
-    state.buffs.push({ kind, mult, left: reward.seconds, total: reward.seconds });
-  }
+  addBuff(state, kind, mult, reward.seconds);
   return { kind: reward.kind, mult, seconds: reward.seconds };
 }
 

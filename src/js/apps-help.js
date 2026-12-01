@@ -6,7 +6,7 @@
 //   HELP_APPS.help.topic = 'reinstall'   then open the app the usual way
 //   ctx.helpTopic = 'reinstall'          read once when the window mounts
 import {
-  APPS, OS_VERSIONS, FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, OFFLINE_CAP_SEC,
+  APPS, OS_VERSIONS, FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, OFFLINE_CAP_SEC, OVERDRIVE,
   COST_GROWTH, EVENTS, DEFRAG, SORTER, STREAK, KB,
 } from './data.js';
 import { firmwareScaleFor, osCostFor, OS_MULT, ACHIEVEMENT_BONUS, MAX_OS_VERSION } from './game.js';
@@ -91,7 +91,7 @@ export const HELP_TOPICS = [
     html: () => `
       <p>ByteTime is about processing data. The more data you process, the more of the OS opens up.</p>
       <h3>Make Bytes</h3>
-      <p>Open <b>Byte Processor</b> and click the big <b>PROCESS</b> button. Every click adds Bytes, and Bytes are what you spend. Keep clicking steadily and the meter under the lamps fills: clicks build up to x${STREAK.mult}. Stop for ${STREAK.gapSec} seconds and it drains again.</p>
+      <p>Open <b>Byte Processor</b> and click the big <b>PROCESS</b> button. Every click adds Bytes, and Bytes are what you spend. Keep clicking steadily and the meter under the lamps fills: clicks build up to x${STREAK.mult}. Stop for ${STREAK.gapSec} seconds and it drains again. The eight lamps count your clicks in binary; when all eight light up (every 256 clicks) you complete a byte, and <b>Overdrive</b> runs your programs x${OVERDRIVE.mult} for ${OVERDRIVE.seconds} seconds.</p>
       <h3>Buy programs</h3>
       <p>Spend Bytes in the <b>Program Store</b>. Programs make Bytes every second without you, even while the game is closed. Each copy of a program costs ${pct(COST_GROWTH - 1)} more than the last one.</p>
       <h3>Buy upgrades</h3>
@@ -144,7 +144,7 @@ export const HELP_TOPICS = [
       <h3>Defrag</h3>
       <p>Click the red blocks before the ${DEFRAG.roundSec} second round ends. The more you fix, the bigger the speed boost to all programs. Each fix also repairs ${DEFRAG.chain} more red block nearby (up to ${DEFRAG.chain + (fwUp('defrag_sweep')?.cost.length || 0)} with ${esc(fwUp('defrag_sweep')?.name || 'upgrades')}). Clicking a gray block that was never red is a miss and takes ${DEFRAG.missPenalty} off your fixed count. Clicking a block you already fixed does nothing. The boost tops out at x${DEFRAG.maxBoost}, unless you fix every block on the drive in one run. Then the round ends at once with <b>x${DEFRAG.fullBoost}</b>. The boost lasts ${Math.round(DEFRAG.boostSec / 60)} minutes, and Defrag needs ${Math.round(DEFRAG.cooldownSec / 60)} minutes to cool down between runs.</p>
       <h3>Packet Sorter</h3>
-      <p>Drop each packet into the bin of its color. Every correct sort is a point, and a wrong bin costs a point. Points pay out as Bytes when the ${SORTER.roundSec} second round ends. The sorter cools down for ${Math.round(SORTER.cooldownSec / 60)} minutes after each round.</p>
+      <p>Drop each packet into the bin of its color. You can key ahead: each press tags the next packet on the belt, and it drops into that bin when it reaches the sort point. Correct sorts in a row build a combo that speeds the belt up and scores more: 1 point, 2 from the ${SORTER.comboTiers[0]}th in a row, 3 from the ${SORTER.comboTiers[1]}th. A wrong bin costs a point, ends the combo and clears the sorts you keyed ahead. Points pay out as Bytes when the ${SORTER.roundSec} second round ends. The sorter cools down for ${Math.round(SORTER.cooldownSec / 60)} minutes after each round.</p>
       <h3>Lucky Packets and pop-up offers</h3>
       <p>Every few minutes a <b>Lucky Packet</b> drifts across the desktop, or a pop-up offer window opens. Click the packet, or the claim button in the pop-up, for a reward. It is a pile of Bytes, a short boost to program output, or a short boost to clicks. Both go away if you wait too long. They start after your first ${size(EVENTS.unlockLifetime)}, and you can turn them off in Settings, Gameplay.</p>
       <p>Two Firmware upgrades help here: <b>${esc(fwUp('lucky_charm').name)}</b> makes every prize stronger, and <b>${esc(fwUp('packet_radar').name)}</b> makes them come more often. Each has ${fwUp('lucky_charm').cost.length} levels.</p>

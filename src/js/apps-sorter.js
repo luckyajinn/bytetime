@@ -1,5 +1,8 @@
 // Packet Sorter mini-game. Packets ride a conveyor belt to the sort point and the
-// player drops each one into the matching bin before the round runs out.
+// player drops each one into the matching bin before the round runs out. Sorts can be
+// keyed ahead: each press is tagged on the next packet and drops it when it reaches the
+// sort point. Correct sorts in a row (the combo) speed the belt up and are worth more;
+// a wrong bin ends the combo and clears the queue (numbers in data.js SORTER).
 import { SORTER } from './data.js';
 import * as G from './game.js';
 import { formatBytes, formatDuration } from './format.js';
@@ -29,13 +32,10 @@ const glyph = (color) => `<svg class="sorter-glyph" viewBox="0 0 20 20" aria-hid
 const PACKET_PX = 30;
 const GAP_PX = 8;
 const GATE = 0.5; // the sort point sits in the middle of the belt, above the middle bin
-const SPEED_START = 0.32; // belt widths per second at the start of a round
-const SPEED_END = 0.62; // and at the end
-const SPAWN_START = 0.78; // seconds between new packets at the start
-const SPAWN_END = 0.4; // and at the end
+const SPEED_START = 0.32; // belt widths per second with no combo (times G.sorterSpeed)
+const SPAWN_START = 0.78; // seconds between new packets with no combo (divided by it)
 const READY_PX = 6; // how close to the sort point a packet must be to count as waiting
 
-const pointsFor = (correct, mistakes) => Math.max(0, correct - mistakes * SORTER.mistakePenalty);
 const cooldownOf = (s) => Math.max(0, Number(s?.sorter?.cooldownLeft) || 0);
 const bestOf = (s) => Number(s?.stats?.bestSorter) || 0;
 
@@ -67,6 +67,7 @@ const sorter = {
         <div><span>Time left</span><b data-k="time"></b></div>
         <div><span>Sorted</span><b data-k="correct"></b></div>
         <div><span>Mistakes</span><b data-k="mistakes"></b></div>
+        <div><span>Combo</span><b data-k="combo"></b></div>
         <div><span>Reward</span><b data-k="reward"></b></div>
       </div>
       <div class="sorter-bar"><div class="sorter-bar-fill" data-k="bar"></div></div>
@@ -75,7 +76,7 @@ const sorter = {
           <div class="sorter-belt" data-k="belt">
             <div class="sorter-gate" aria-hidden="true"><span>SORT</span></div>
             <div class="sorter-packets" data-k="packets"></div>
-            <div class="sorter-idle" data-k="idle"><span>Press Start Sorting. Each packet waits at the sort point until you pick its bin.</span></div>
+            <div class="sorter-idle" data-k="idle"><span>Press Start Sorting. Each packet waits at the sort point until you pick its bin. You can key ahead: sorts queue up for the next packets.</span></div>
           </div>
           <div class="sorter-rollers" aria-hidden="true"></div>
         </div>
@@ -93,7 +94,7 @@ const sorter = {
             </button>`).join('')}
         </div>
       </div>
-      <div class="statusbar">Each correct sort is a point. A wrong bin costs a point. Keys: 1 2 3 or Left Down Right.</div>`;
+      <div class="statusbar">Correct sorts in a row speed the belt up and score more (x2 from ${SORTER.comboTiers[0]}, x3 from ${SORTER.comboTiers[1]}). A wrong bin costs a point and resets it. Keys: 1 2 3 or Left Down Right.</div>`;
 
     $(body, '[data-k=start]').addEventListener('click', () => this.start(body, ctx));
     $(body, '[data-k=bins]').addEventListener('click', (e) => {
@@ -127,7 +128,7 @@ const sorter = {
     $(body, '[data-k=packets]').innerHTML = '';
     for (const c of BINS) setText($(body, `[data-count=${c}]`), '0');
     this.round = {
-      ctx, roundSec, correct: 0, mistakes: 0,
+      ctx, roundSec, correct: 0, mistakes: 0, points: 0, combo: 0, bestCombo: 0,
       startAt: now, endsAt: now + roundSec * 1000, last: now,
       packets: [], spawnIn: 0.15, beltOffset: 0, lastColor: null, streak: 0,
     };
@@ -143,9 +144,6 @@ const sorter = {
     return Math.min(1, Math.max(0, (now - r.startAt) / (r.roundSec * 1000)));
   },
 
-  speedMult(p) {
-    return (SPEED_START + (SPEED_END - SPEED_START) * p) / SPEED_START;
-  },
 
   spawn() {
     const r = this.round;
@@ -159,7 +157,7 @@ const sorter = {
     node.dataset.color = color;
     node.innerHTML = glyph(color);
     $(this.body, '[data-k=packets]').appendChild(node);
-    r.packets.push({ color, x: 0, node }); // starts under the intake hatch
+    r.packets.push({ color, x: 0, node, bin: null }); // starts under the intake hatch
   },
 
   step(t) {
@@ -172,18 +170,18 @@ const sorter = {
     }
     const dt = Math.min(0.1, Math.max(0, (t - r.last) / 1000));
     r.last = t;
-    const p = this.progress(t);
+    const mult = G.sorterSpeed(r.combo);
     const w = Math.max(1, this.beltW);
     const size = PACKET_PX / w;
     const spacing = (PACKET_PX + GAP_PX) / w;
     const gate = GATE - size / 2; // left edge of a packet sitting at the sort point
-    const speed = SPEED_START + (SPEED_END - SPEED_START) * p;
+    const speed = SPEED_START * mult;
 
     r.spawnIn -= dt;
     const tail = r.packets[r.packets.length - 1];
     if (r.spawnIn <= 0 && (!tail || tail.x >= spacing)) {
       this.spawn();
-      r.spawnIn = SPAWN_START + (SPAWN_END - SPAWN_START) * p;
+      r.spawnIn = SPAWN_START / mult;
     }
 
     let limit = gate;
@@ -198,22 +196,56 @@ const sorter = {
       }
     });
 
+    // A packet with a queued sort drops as soon as it reaches the sort point.
+    const front = r.packets[0];
+    if (front && front.ready && front.bin) this.resolve(front);
+
     r.beltOffset = (r.beltOffset + speed * dt * w) % 24;
     $(body, '[data-k=belt]').style.backgroundPositionX = r.beltOffset.toFixed(1) + 'px';
     r.raf = requestAnimationFrame((n) => this.step(n));
   },
 
-  // Send the packet at the sort point to a bin. Does nothing if no packet is waiting.
+  // Tag the next untagged packet with a bin. The packet at the sort point drops at once;
+  // packets still riding the belt drop when they get there. Up to SORTER.queueMax ahead.
   sort(bin) {
     const r = this.round;
     if (!r || !BIN_INFO[bin]) return;
-    const front = r.packets[0];
+    const pk = r.packets.find((x) => !x.bin);
+    if (!pk || r.packets.filter((x) => x.bin).length >= SORTER.queueMax) return;
+    pk.bin = bin;
+    const tag = document.createElement('span');
+    tag.className = `pk-tag bin-${bin}`;
+    tag.innerHTML = glyph(bin);
+    pk.node.appendChild(tag);
+    pk.node.classList.add('queued');
     const w = Math.max(1, this.beltW);
-    if (!front || (GATE - PACKET_PX / w / 2 - front.x) * w > READY_PX * 3) return;
+    if (pk === r.packets[0] && (GATE - PACKET_PX / w / 2 - pk.x) * w <= READY_PX * 3) this.resolve(pk);
+    else this.renderLive(this.body, r.ctx);
+  },
+
+  // Drop the front packet into its tagged bin and score it.
+  resolve(front) {
+    const r = this.round;
+    const bin = front.bin;
     r.packets.shift();
     const ok = front.color === bin;
-    if (ok) r.correct++;
-    else r.mistakes++;
+    if (ok) {
+      r.correct++;
+      r.combo++;
+      r.bestCombo = Math.max(r.bestCombo, r.combo);
+      r.points += G.sorterComboPoints(r.combo);
+    } else {
+      r.mistakes++;
+      r.points = Math.max(0, r.points - SORTER.mistakePenalty);
+      r.combo = 0;
+      // A wrong bin clears every sort keyed ahead.
+      for (const pk of r.packets) {
+        if (!pk.bin) continue;
+        pk.bin = null;
+        pk.node.classList.remove('queued');
+        pk.node.querySelector('.pk-tag')?.remove();
+      }
+    }
     play(ok ? 'fix' : 'error');
 
     const body = this.body;
@@ -248,10 +280,10 @@ const sorter = {
     this.round = null;
     body.classList.remove('running');
     $(body, '[data-k=packets]').innerHTML = '';
-    const res = G.finishSorter(ctx.state, r.correct, r.mistakes);
-    const points = res ? res.points : pointsFor(r.correct, r.mistakes);
+    const res = G.finishSorter(ctx.state, r.correct, r.mistakes, r.points);
+    const points = res ? res.points : r.points;
     const gain = res ? res.gain : 0;
-    this.last = { correct: r.correct, mistakes: r.mistakes, gain };
+    this.last = { correct: r.correct, mistakes: r.mistakes, gain, combo: r.bestCombo };
     play(points > 0 ? 'upgrade' : 'error');
     this.update(body, ctx);
     const best = bestOf(ctx.state);
@@ -260,8 +292,9 @@ const sorter = {
       icon: 'info',
       html: true,
       message: `Sorted <b>${r.correct}</b> packet${r.correct === 1 ? '' : 's'} with <b>${r.mistakes}</b> mistake${r.mistakes === 1 ? '' : 's'}.<br>` +
+        (r.bestCombo > 1 ? `Best combo: <b>${r.bestCombo}</b> in a row.<br>` : '') +
         `Score: <b>${points}</b> point${points === 1 ? '' : 's'}${points > 0 && points >= best ? ' (best yet)' : ''}.<br>` +
-        (gain > 0 ? `You earned <b>${formatBytes(gain)}</b>.` : 'No Bytes this time. You need more correct sorts than mistakes.'),
+        (gain > 0 ? `You earned <b>${formatBytes(gain)}</b>.` : 'No Bytes this time. Sort a few packets correctly to score.'),
     });
   },
 
@@ -284,8 +317,9 @@ const sorter = {
     const r = this.round || this.last;
     setText($(body, '[data-k=correct]'), String(r ? r.correct : 0));
     setText($(body, '[data-k=mistakes]'), String(r ? r.mistakes : 0));
+    setText($(body, '[data-k=combo]'), this.round ? (r.combo > 0 ? `${r.combo} (x${G.sorterComboPoints(r.combo)})` : '0') : r && r.combo ? `best ${r.combo}` : '0');
     let reward = '-';
-    if (this.round) reward = formatBytes(G.sorterReward(ctx.state, pointsFor(r.correct, r.mistakes)));
+    if (this.round) reward = formatBytes(G.sorterReward(ctx.state, r.points));
     else if (r) reward = formatBytes(r.gain);
     setText($(body, '[data-k=reward]'), reward);
   },
@@ -301,7 +335,8 @@ const sorter = {
       const left = Math.max(0, (r.endsAt - now) / 1000);
       const p = this.progress(now);
       setText($(body, '[data-k=status]'), 'Sorting packets...');
-      setText($(body, '[data-k=sub]'), `Score so far: ${pointsFor(r.correct, r.mistakes)} points. Belt speed x${this.speedMult(p).toFixed(1)}`);
+      const queued = r.packets.filter((x) => x.bin).length;
+      setText($(body, '[data-k=sub]'), `Score so far: ${r.points} points. Belt speed x${G.sorterSpeed(r.combo).toFixed(1)}${queued ? `, ${queued} queued` : ''}`);
       setText($(body, '[data-k=time]'), `${Math.ceil(left)}s`);
       bar.style.width = (p * 100).toFixed(1) + '%';
       btn.disabled = true;

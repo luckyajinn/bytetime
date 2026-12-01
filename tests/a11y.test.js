@@ -317,20 +317,20 @@ const overflowX = (page) => S(page, () => {
   await setOpt(page, 'reduceFlashing', true);
   const others = await S(page, () => {
     const add = (html) => { const d = document.createElement('div'); d.innerHTML = html; document.querySelector('#desktop').appendChild(d); return d; };
-    const holder = add('<div class="tour-target">x</div><div class="app-defrag running"><div class="cell bad"></div></div><div class="sorter-bin bad"><div class="sorter-bin-box"></div></div>');
+    const holder = add('<div class="tour-target">x</div><div class="app-defrag running"><div class="cell bad"></div></div><div class="sorter-bin bad"><div class="sorter-bin-box"></div></div><button class="desk-icon has-unread stand-in"><span class="desk-icon-img"><span class="desk-alert"></span></span></button>');
     document.querySelector('.tray-mail').classList.add('has-unread');
     document.querySelector('.tray-save').classList.add('active');
     const get = (sel, pseudo) => getComputedStyle(document.querySelector(sel), pseudo || null).animationName;
     const r = {
       tour: get('.tour-target'), cell: get('.app-defrag.running .cell.bad'), shake: get('.sorter-bin.bad'),
-      flash: get('.sorter-bin.bad .sorter-bin-box', '::after'), mail: get('.tray-mail'), save: get('.tray-save'),
+      flash: get('.sorter-bin.bad .sorter-bin-box', '::after'), mail: get('.tray-mail'), save: get('.tray-save'), alert: get('.desk-icon.stand-in .desk-alert'),
       tourOutline: getComputedStyle(document.querySelector('.tour-target')).outlineStyle,
     };
     holder.remove();
     document.querySelector('.tray-save').classList.remove('active');
     return r;
   });
-  check(Object.entries(others).filter(([k]) => k !== 'tourOutline').every(([, v]) => v === 'none'), 'reduce flashing: tour glow, Defrag pop-in, sorter flash and shake, mail wiggle and save blink all stop');
+  check(Object.entries(others).filter(([k]) => k !== 'tourOutline').every(([, v]) => v === 'none'), 'reduce flashing: tour glow, Defrag pop-in, sorter flash and shake, mail wiggle, unread "!" hop and save blink all stop');
   check(others.tourOutline === 'solid', 'reduce flashing: the tour target keeps a steady outline');
   await setOpt(page, 'reduceFlashing', false);
   check((await classes(page)) === '', 'turning reduce flashing off removes the class');

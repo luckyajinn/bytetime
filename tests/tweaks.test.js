@@ -26,6 +26,27 @@ async function closeDialogs(page) {
   await page.waitForSelector('.window[data-app=processor]');
   await S(page, () => { window.__bytetime.state.eventTimer = 1e9; });
 
+  // ---------------------------------------------------------------- unread mail "!" on the desktop Mail icon
+  await S(page, () => window.__bytetime.give(2048));
+  await page.waitForSelector('.desk-icon[data-app=mail]');
+  await page.waitForTimeout(400);
+  await closeDialogs(page);
+  const alertOn = await S(page, () => {
+    const a = document.querySelector('.desk-icon[data-app=mail] .desk-alert');
+    return { shown: getComputedStyle(a).display !== 'none', anim: getComputedStyle(a).animationName, dot: !!document.querySelector('.desk-icon[data-app=mail] .desk-icon-img > svg circle') };
+  });
+  check(alertOn.shown && alertOn.anim === 'alert-hop', `unread mail shows a hopping "!" on the Mail icon (${alertOn.anim})`);
+  check(!alertOn.dot, 'the Mail icon itself no longer has the orange dot');
+  await shot(page, '97-mail-alert.png');
+  // Leave one Inbox mail unread (achievement mail lives in its own folder).
+  await S(page, () => { const s = window.__bytetime.state; const keep = s.mail.find((m) => !m.id.startsWith('ach:')); s.mail.forEach((m) => { m.read = m !== keep; }); });
+  await page.dblclick('.desk-icon[data-app=mail]');
+  await page.waitForSelector('.window[data-app=mail] .mail-item.unread');
+  await page.click('.window[data-app=mail] .mail-item.unread');
+  await page.waitForTimeout(200);
+  check(await S(page, () => getComputedStyle(document.querySelector('.desk-icon[data-app=mail] .desk-alert')).display === 'none'), 'reading the last unread mail hides the "!"');
+  await S(page, () => document.querySelector('.window[data-app=mail] .tb-close').click());
+
   // ---------------------------------------------------------------- the PROCESS chip
   check(await page.isVisible('.proc-board .proc-button .proc-cap'), 'PROCESS is a chip on a circuit board');
   for (let i = 0; i < 5; i++) await page.click('[data-k=process]');
@@ -36,6 +57,14 @@ async function closeDialogs(page) {
   await page.keyboard.press('Enter');
   const lamps2 = await S(page, () => [...document.querySelectorAll('[data-k=bits] i')].map((i) => (i.classList.contains('on') ? 1 : 0)).join(''));
   check(lamps2 === '00000110', 'a keyboard press counts and pulses too');
+  // Overdrive: the 256th click completes a byte and runs programs x2 for 8 seconds.
+  await S(page, () => { const s = window.__bytetime.state; s.clicks = 255; s.buffs = []; s.programs.textpad = Math.max(1, s.programs.textpad); });
+  await page.click('[data-k=process]');
+  await page.waitForTimeout(250);
+  const od = await S(page, () => ({ buffs: JSON.stringify(window.__bytetime.state.buffs.map((b) => [b.kind, b.mult, Math.round(b.left)])), pill: document.querySelector('[data-k=boost]').textContent }));
+  check(od.buffs === '[["rate",2,8]]' && od.pill.includes('Overdrive: output x2'), `a completed byte starts Overdrive, programs x2 for 8 s (${od.pill})`);
+  await shot(page, '96-overdrive.png');
+  await S(page, () => { window.__bytetime.state.buffs = []; });
   const chipColor = await S(page, () => getComputedStyle(document.querySelector('.proc-cap')).backgroundImage);
   await S(page, () => window.__bytetime.applyTheme(3));
   await page.waitForTimeout(200);

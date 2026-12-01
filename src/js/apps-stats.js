@@ -682,7 +682,7 @@ function boostsText(s) {
   const parts = [];
   for (const b of s.buffs || []) {
     if (!(b.left > 0)) continue;
-    parts.push(`${b.kind === 'click' ? 'Clicks' : 'Output'} x${formatNumber(b.mult)} for ${formatDuration(b.left)}`);
+    parts.push(`${b.kind === 'click' ? 'Clicks' : G.isOverdrive(b) ? 'Overdrive' : 'Output'} x${formatNumber(b.mult)} for ${formatDuration(b.left)}`);
   }
   if (s.defrag && s.defrag.boostLeft > 0) parts.push(`Defrag x${num(s.defrag.boost).toFixed(2)} for ${formatDuration(s.defrag.boostLeft)}`);
   return parts.length ? parts.join(', ') : 'None right now';

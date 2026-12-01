@@ -6,7 +6,7 @@
 // and well formed records, and lists are trimmed to their caps. A valid save comes
 // through unchanged. Pure and fast: no DOM, no game.js import (game.js imports this).
 import {
-  COST_GROWTH, PROGRAMS, UPGRADES, APPS, MAILS, OS_VERSIONS, FIRMWARE_UPGRADES, DEFRAG, SORTER, JUNK, EVENTS,
+  COST_GROWTH, PROGRAMS, UPGRADES, APPS, MAILS, OS_VERSIONS, FIRMWARE_UPGRADES, DEFRAG, SORTER, JUNK, EVENTS, OVERDRIVE,
 } from './data.js';
 import { ACHIEVEMENTS } from './achievements-data.js';
 import { COSMETICS, cosmeticById, defaultCosmetics, ownsCosmetic } from './cosmetics.js';
@@ -44,6 +44,7 @@ const TOGGLE_IDS = new Set(COSMETICS.filter((c) => c.kind === 'toggle').map((c) 
 const CHARM_MAX = FIRMWARE_UPGRADES.find((u) => u.id === 'lucky_charm')?.cost.length || 0;
 const BUFFS = new Map(EVENTS.rewards.filter((r) => r.mult).flatMap((r) => Array.from({ length: CHARM_MAX + 1 }, (_, lvl) =>
   [`${r.kind === 'surge' ? 'rate' : 'click'}:${Math.round(r.mult * (1 + EVENTS.charmPerLevel * lvl) * 10) / 10}`, r.seconds])));
+BUFFS.set(`rate:${OVERDRIVE.mult}`, OVERDRIVE.seconds); // a completed byte
 const DEFRAG_MAX_SEC = DEFRAG.boostSec + UPGRADES.reduce((a, u) => a + (u.effect.type === 'defragTime' ? u.effect.seconds : 0), 0);
 const JUNK_ID = /^[0-9a-z]{1,40}$/i;
 
