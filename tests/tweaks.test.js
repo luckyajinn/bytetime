@@ -1,5 +1,5 @@
 // Owner tweaks after the council: Buy All, the Defrag miss penalty, and manual clicking in
-// the reports (Task Manager and Performance Monitor). Run: node tests/tweaks.test.js
+// the reports (Task Manager and its Performance tab). Run: node tests/tweaks.test.js
 const { chromium } = require('playwright');
 const { serve, check, results, shot } = require('./helpers');
 
@@ -58,18 +58,16 @@ async function closeDialogs(page) {
   await shot(page, '98-taskmgr-clicks.png');
   await S(page, () => document.querySelector('.window[data-app=taskmgr] .tb-close').click());
 
-  await S(page, () => { const s = window.__bytetime.state; if (!s.apps.includes('perfmon')) s.apps.push('perfmon'); });
+  // The Performance tab of Task Manager counts clicking too.
   await page.click('#start-button');
-  await page.click('.start-item[data-app=perfmon]');
-  await page.waitForSelector('.window[data-app=perfmon]');
+  await page.click('.start-item[data-app=taskmgr]');
+  await page.waitForSelector('.window[data-app=taskmgr]');
+  await page.click('.window[data-app=taskmgr] .set-tab[data-tab=output]');
   for (let i = 0; i < 30; i++) await page.click('[data-k=process]', { delay: 0 }).catch(() => {});
   await page.waitForTimeout(1200);
-  check((await page.textContent('.window[data-app=perfmon] [data-k=curRate]')).includes('from clicks'), 'Performance Monitor current output includes clicking');
-  await page.click('.window[data-app=perfmon] .set-tab[data-tab=programs]');
-  await page.waitForTimeout(1200);
-  check((await page.textContent('.window[data-app=perfmon] [data-k=progList]')).includes('PROCESS (your clicks)'), 'the Programs tab shares output with your clicks');
-  await shot(page, '99-perfmon-clicks.png');
-  await S(page, () => document.querySelector('.window[data-app=perfmon] .tb-close').click());
+  check((await page.textContent('.window[data-app=taskmgr] [data-k=curRate]')).includes('from clicks'), 'the Performance tab current output includes clicking');
+  await shot(page, '99-taskmgr-performance-clicks.png');
+  await S(page, () => document.querySelector('.window[data-app=taskmgr] .tb-close').click());
   const hist = await S(page, () => {
     const s = window.__bytetime.state;
     s.playTime += 61;
@@ -165,6 +163,12 @@ async function closeDialogs(page) {
   check(c2.fixed === 6 && c2.bad.includes(102) && c2.bad.includes(20), `with Defrag Sweep a fix repairs up to 3 more nearby (${c2.fixed} fixed, red left: ${c2.bad.join(' ')})`);
   check((await score()).startsWith('Fixed: 6'), 'all of them count');
   await shot(page, '100-defrag-chain.png');
+  // Clicking a block that is already fixed does nothing: no miss, no change to the score.
+  // This is what an auto clicker resting on one spot does after its first fix.
+  const cFree = await step({ click: [34, 34, 34, 100, 101] });
+  check(cFree.fixed === cFree.before.fixed, 'clicking blocks you already fixed changes nothing');
+  const rFree = await score();
+  check(rFree.startsWith('Fixed: 6') && !rFree.includes('Missed'), `and does not count as a miss (${rFree})`);
   // A miss takes 3 off the score and changes no other block.
   const c3 = await step({ click: [0], clear: [0] });
   check(c3.fixed === c3.before.fixed && c3.bad.length === c3.before.bad, `a miss leaves every other block as it was (${c3.fixed} blue, ${c3.bad.length} red before and after)`);
@@ -176,7 +180,8 @@ async function closeDialogs(page) {
   check((await S(page, () => window.__bytetime.game.defragChain(window.__bytetime.state))) === 3, 'Defrag Sweep tops out at 3 nearby blocks');
   await S(page, () => { window.__bytetime.state.fw.defrag_sweep = 0; });
   await page.waitForSelector('.dialog:has-text("Defrag complete")', { timeout: 8000 });
-  check((await page.textContent('.modal-overlay .dialog-message')).includes('missed click'), 'the result names the missed clicks');
+  const res = await page.textContent('.modal-overlay .dialog-message');
+  check(/You fixed \d+ blocks, but \d+ missed clicks took them all back/.test(res), `when misses cancel every fix, the result still says how many blocks were fixed ("${res.slice(0, 90)}")`);
   await closeDialogs(page);
 
   // ---------------------------------------------------------------- a full drive pays x5
@@ -263,7 +268,7 @@ async function closeDialogs(page) {
     out.os = s.osVersion;
     out.firmware = s.firmwareTotal;
     out.reinstalls = s.reinstalls;
-    out.goal = (() => { const t = g.newState(); t.firmwareTotal = 40; t.lifetime = 1000 * 16 * 1048576; t.programs.textpad = 1; t.apps = t.apps.concat(['control', 'mail', 'recycle', 'taskmgr', 'defrag', 'sorter', 'firmware', 'achievements', 'perfmon']); return g.nextGoal(t).text; })();
+    out.goal = (() => { const t = g.newState(); t.firmwareTotal = 40; t.lifetime = 1000 * 16 * 1048576; t.programs.textpad = 1; t.apps = t.apps.concat(['control', 'mail', 'recycle', 'taskmgr', 'defrag', 'sorter', 'firmware', 'achievements']); return g.nextGoal(t).text; })();
     return out;
   });
   check(os.pending === 10 && os.progress === 50 && os.can && !os.short, `40 Firmware earned plus 10 from this install is enough for Baklava, 49 is not (${os.progress}, ${os.can}, ${os.short})`);

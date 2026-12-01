@@ -90,8 +90,28 @@ const S = (page, fn, arg) => page.evaluate(fn, arg);
   const rateBoost = await S(page, () => Number(document.querySelector('[data-k=rate]').textContent.split(' ')[0]));
   check(rateBoost > rateBase * 6, `the surge multiplies output (${rateBase} to ${rateBoost})`);
   await page.waitForTimeout(5300);
-  // The boost line may still show the new mouse bonus of a first install, but not the surge.
+  // The boost line may still show a click streak, but not the surge.
   check((await S(page, () => window.__bytetime.state.buffs.length)) === 0 && !(await page.textContent('[data-k=boost]')).includes('Output x7'), `the surge ends on time (${r0} Text Pads)`);
+
+  // ---------------------------------------------------------------- Lucky Charm and Packet Radar (Firmware upgrades)
+  const lucky = await S(page, async () => {
+    const G = await import('/js/game.js');
+    const { EVENTS } = await import('/js/data.js');
+    const s = window.__bytetime.state;
+    const gap = (st) => { let a = 0; for (let i = 0; i < 400; i++) a += G.nextEventGap(() => i / 400, st); return a / 400; };
+    const out = { gap0: gap(s) };
+    s.fw.lucky_charm = 1;
+    s.fw.packet_radar = 3;
+    out.gap3 = gap(s);
+    out.surge = G.claimEvent(s, 'packet', EVENTS.rewards.find((r) => r.kind === 'surge')).mult;
+    out.frenzy = G.claimEvent(s, 'packet', EVENTS.rewards.find((r) => r.kind === 'frenzy')).mult;
+    return out;
+  });
+  check(lucky.surge === 10.5 && lucky.frenzy === 75, `Lucky Charm level 1 makes prizes 50% stronger (Output x${lucky.surge}, Clicks x${lucky.frenzy})`);
+  check(Math.abs(lucky.gap3 * 1.75 - lucky.gap0) < 1, `Packet Radar level 3 brings events 75% more often (${lucky.gap0.toFixed(0)} s to ${lucky.gap3.toFixed(0)} s apart)`);
+  await page.waitForTimeout(400);
+  check((await page.textContent('[data-k=boost]')).includes('Output x10.5'), 'the stronger surge shows on the Byte Processor');
+  await S(page, () => { const s = window.__bytetime.state; s.buffs = []; s.fw.lucky_charm = 0; s.fw.packet_radar = 0; });
 
   // ---------------------------------------------------------------- automatic spawning and the setting
   await answerDialogs(page);

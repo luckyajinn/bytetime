@@ -40,7 +40,10 @@ const MAIL_IDS = new Set([...MAILS.map((m) => m.id), ...ACHIEVEMENTS.map((a) => 
 const FW_MAX = new Map(FIRMWARE_UPGRADES.map((u) => [u.id, u.cost.length]));
 const TOGGLE_IDS = new Set(COSMETICS.filter((c) => c.kind === 'toggle').map((c) => c.id));
 // Event boosts: "kind:mult" to the longest time that boost can last.
-const BUFFS = new Map(EVENTS.rewards.filter((r) => r.mult).map((r) => [`${r.kind === 'surge' ? 'rate' : 'click'}:${r.mult}`, r.seconds]));
+// Every boost size an event can give: the base size at each Lucky Charm level (same rounding as claimEvent).
+const CHARM_MAX = FIRMWARE_UPGRADES.find((u) => u.id === 'lucky_charm')?.cost.length || 0;
+const BUFFS = new Map(EVENTS.rewards.filter((r) => r.mult).flatMap((r) => Array.from({ length: CHARM_MAX + 1 }, (_, lvl) =>
+  [`${r.kind === 'surge' ? 'rate' : 'click'}:${Math.round(r.mult * (1 + EVENTS.charmPerLevel * lvl) * 10) / 10}`, r.seconds])));
 const DEFRAG_MAX_SEC = DEFRAG.boostSec + UPGRADES.reduce((a, u) => a + (u.effect.type === 'defragTime' ? u.effect.seconds : 0), 0);
 const JUNK_ID = /^[0-9a-z]{1,40}$/i;
 
@@ -121,6 +124,8 @@ export function sanitizeState(s) {
   for (const k of ['firmware', 'firmwareTotal']) fix(s, k, 0, LIMITS.firmware);
   for (const k of ['clicks', 'clicksInstall', 'reinstalls', 'osUpgrades']) fix(s, k, 0, LIMITS.count, true);
   for (const k of ['playTime', 'installStart']) fix(s, k, 0, LIMITS.count);
+  fix(s, 'streak', 0, 1);
+  fix(s, 'sinceClick', 0, LIMITS.count);
   fix(s, 'junkTimer', 30, JUNK.maxGapSec);
   fix(s, 'eventTimer', 200, EVENTS.maxGapSec);
   fix(s, 'startedAt', now, LIMITS.date);

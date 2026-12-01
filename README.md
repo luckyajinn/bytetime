@@ -47,7 +47,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 - `tests/theme-preview.js` and `tests/cosmetics-preview.js` (`npm run preview`) render the
   themes and cosmetic art to screenshots for review.
 - `tests/batch5.test.js` covers random events, boosts and the Random events setting.
-- `tests/stats.test.js` covers the Performance Monitor, with full and empty saves.
+- `tests/stats.test.js` covers the Task Manager tabs (Processes, Performance, Installs, Records),
+  with full and empty saves.
 - `tests/sorter.test.js`, `tests/tutorial.test.js`, `tests/gamepad.test.js` (a fake gamepad)
   and `tests/deck.test.js` cover batch 6.
 - `tests/music.test.js` renders every track offline (levels, no clicks, each track its own
@@ -91,13 +92,16 @@ the game save.
 5. Random events: a Lucky Packet drifts across the desktop now and then, and pop-up offer
    windows appear. Clicking the packet, or the real claim button in a pop-up, gives bonus
    Bytes, an output surge (x7 for 60 s) or a click frenzy (x50 for 15 s). They can be
-   turned off in Settings, Gameplay.
-6. Performance Monitor (unlocks at 2 MB): output over time, a chart per install, records
-   and totals, and each program's share of output.
+   turned off in Settings, Gameplay. Two Firmware upgrades help: Lucky Charm makes every
+   prize 50% stronger per level (up to x2.5), and Packet Radar brings events 25% more often
+   per level (up to 75%). The balance sim has no events, so it never buys these two.
+6. Task Manager (unlocks at 20 KB): Processes shows each program's share of output; the
+   Performance, Installs and Records tabs chart output over time, a bar per install, and
+   records and totals.
 7. Defrag (unlocks at 64 KB): a 20 second click game. Each red block you click is fixed,
    along with the closest red block nearby (up to 3 nearby with the Defrag Sweep Firmware
-   upgrade). Clicking a block that is not red takes 3 off your fixed count and changes
-   nothing else. More fixed blocks give a bigger timed boost, up to x2.5. Fix every block
+   upgrade). Clicking a gray block that was never red takes 3 off your fixed count;
+   clicking a block you already fixed does nothing. More fixed blocks give a bigger timed boost, up to x2.5. Fix every block
    on the grid in one run and the round ends at once with x5.
 8. Packet Sorter (unlocks at 4 MB): a 30 second mini-game. Sort packets from a conveyor belt
    into the red, green or blue bin with the mouse, 1 2 3, or the arrow keys. Each point is
@@ -213,7 +217,7 @@ src/js/save.js          Game save storage, export, import
 src/js/prefs.js         Device preferences (display, graphics, sound, gameplay)
 src/js/sound.js         Sound effects made with Web Audio, no audio files
 src/js/wm.js            Window manager and dialog boxes
-src/js/apps.js          Byte Processor, Program Store, Control Center, Mail, Task Manager
+src/js/apps.js          Byte Processor, Program Store, Control Center, Mail
 src/js/apps-extra.js    Recycle Bin, Defrag, Firmware (with OS Upgrade), Achievements
 src/js/settings-app.js  Settings app
 src/js/registry.js      App list by id
@@ -232,8 +236,8 @@ src/js/gamepad.js       Controller support (loaded as its own module)
 src/js/music.js         Music engine and the 10 tracks
 src/js/ambience.js      Fan hum and drive clicks
 src/js/apps-music.js    Music app
-src/js/apps-stats.js    Performance Monitor
-src/css/stats.css       Performance Monitor styles
+src/js/apps-stats.js    Task Manager: Processes, Performance, Installs and Records tabs
+src/css/stats.css       Task Manager chart styles
 src/css/components.css  Login, start menu columns, tray volume, balloons, tooltips, Setup window
 src/js/main.js          Boot, login, desktop, start menu, prefs, loop
 ```

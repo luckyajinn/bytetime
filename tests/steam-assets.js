@@ -380,7 +380,7 @@ function buildSave(K, o) {
   return s;
 }
 
-// One-minute output samples for Performance Monitor, the way the game records them:
+// One-minute output samples for the Task Manager's Performance tab, the way the game records them:
 // each install climbs from a slow start to its peak, a reinstall drops the line, and
 // every install peaks a little higher than the one before. The last sample meets the
 // current output. h: { installs: [minutes, ...] } oldest first, the last is this install.
@@ -568,26 +568,25 @@ const SHOTS = [
     },
   },
   {
-    // Gelato, a long session: Performance Monitor's Output chart over several installs
-    // and the Task Manager with big numbers.
+    // Gelato, a long session: the Task Manager's Performance tab over several installs,
+    // next to the Program Store with big numbers.
     name: '02-gelato-performance',
-    desc: "Gelato: Performance Monitor's Output chart over a long session of reinstalls, next to the Task Manager with exabyte numbers.",
+    desc: "Gelato: the Task Manager's Performance tab charting output over a long session of reinstalls, next to the Program Store with its late programs.",
     save: { os: 5, lifetime: 7e23, total: 4e25, programs: LATE_PROGRAMS(5), reinstalls: 26, firmware: 4, firmwareTotal: 210, playTime: 58 * 3600,
       keepAch: veteran(5), clicks: 41000, history: { installs: [52, 47, 58, 44, 61, 49, 55, 40] } },
     async run(page) {
       await closeApp(page, 'processor');
-      await closeApp(page, 'store');
       await openApp(page, 'taskmgr');
-      await openApp(page, 'perfmon');
-      await place(page, 'taskmgr', 800, 20, 470, 660);
-      await place(page, 'perfmon', 206, 40, 610, 520);
-      await page.click('.window[data-app=perfmon] [data-range="86400"]');
-      await focus(page, 'taskmgr');
+      await place(page, 'store', 920, 20, 350, 660);
+      await place(page, 'taskmgr', 196, 40, 700, 540);
+      await page.click('.window[data-app=taskmgr] .set-tab[data-tab=output]');
+      await page.click('.window[data-app=taskmgr] [data-range="86400"]');
+      await focus(page, 'store');
       await page.evaluate(() => {
-        const b = document.querySelector('.window[data-app=taskmgr] .window-body');
+        const b = document.querySelector('.window[data-app=store] .window-body');
         b.scrollTop = b.scrollHeight;
       });
-      await focus(page, 'perfmon');
+      await focus(page, 'taskmgr');
       await park(page, 1240, 660);
     },
   },
@@ -888,8 +887,8 @@ function storeText(K) {
     `${versions.length} OS versions to reach: ${versions.join(', ')}`,
     `Each version has its own theme, wallpaper and logo, all drawn for the game`,
     `Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3`,
-    `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware, Achievements and Performance Monitor`,
-    `Performance Monitor: charts of your output over the last 10 minutes, hour or day, a bar for every past install, records, and each program's share`,
+    `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware and Achievements`,
+    `Task Manager: each program's share of your output, a Performance chart over the last 10 minutes, hour or day, a bar for every past install, and records`,
     `Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)`,
     `A Music app with ${versions.length} original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings)`,
     `A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off`,

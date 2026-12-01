@@ -1,5 +1,6 @@
-// Performance Monitor in headless Chromium: every tab with a filled save, the range
-// buttons, hover tooltips, another theme, and a brand-new save with empty states.
+// Task Manager in headless Chromium: every tab (Processes, Performance, Installs, Records)
+// with a filled save, the range buttons, hover tooltips, another theme, and a brand-new
+// save with empty states.
 // Run: node tests/stats.test.js
 const { chromium } = require('playwright');
 const path = require('path');
@@ -24,7 +25,7 @@ async function answerDialogs(page, open = null) {
 }
 
 const S = (page, fn, arg) => page.evaluate(fn, arg);
-const WIN = '.window[data-app=perfmon]';
+const WIN = '.window[data-app=taskmgr]';
 
 async function login(browser, base, errors) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -39,19 +40,19 @@ async function login(browser, base, errors) {
   return page;
 }
 
-async function openPerfmon(page) {
+async function openTaskMgr(page) {
   await page.waitForTimeout(600);
   await answerDialogs(page);
   await S(page, () => {
     const s = window.__bytetime.state;
-    if (!s.apps.includes('perfmon')) s.apps.push('perfmon');
+    if (!s.apps.includes('taskmgr')) s.apps.push('taskmgr');
   });
   await page.click('#start-button');
-  await page.click('.start-item[data-app=perfmon]');
+  await page.click('.start-item[data-app=taskmgr]');
   await page.waitForSelector(WIN);
   // Room for the window and its tooltips.
   await S(page, () => {
-    for (const w of document.querySelectorAll('.window')) if (w.dataset.app !== 'perfmon') w.querySelector('.tb-min')?.click();
+    for (const w of document.querySelectorAll('.window')) if (w.dataset.app !== 'taskmgr') w.querySelector('.tb-min')?.click();
   });
   await page.waitForTimeout(300);
   await answerDialogs(page);
@@ -129,12 +130,24 @@ async function tab(page, id) {
     const k = G.totalRate(s) / s.history[s.history.length - 1].r;
     for (const h of s.history) h.r *= k;
   });
-  await openPerfmon(page);
+  await openTaskMgr(page);
 
-  // Output tab
-  check(await page.isVisible(`${WIN} .set-tab.active[data-tab=output]`), 'opens on the Output tab');
+  // Processes tab: the old Task Manager view, and still the first tab
+  check(await page.isVisible(`${WIN} .set-tab.active[data-tab=processes]`), 'Task Manager opens on the Processes tab');
+  const tabNames = (await page.locator(`${WIN} .set-tab`).allTextContents()).map((x) => x.trim());
+  check(tabNames.join(',') === 'Processes,Performance,Installs,Records', `tabs are Processes, Performance, Installs, Records (${tabNames.join(', ')})`);
+  const progs = await page.locator(`${WIN} .tm-table tr[data-id]:not([hidden]):not(.tm-clicks)`).count();
+  check(progs === 7, `one row per owned program (${progs})`);
+  const shares = await S(page, () => [...document.querySelectorAll('.window[data-app=taskmgr] .tm-table tr[data-id]:not([hidden]) [data-k=bar]')].map((b) => parseFloat(b.style.width)));
+  const sum = shares.reduce((a, b) => a + b, 0);
+  check(Math.abs(sum - 100) < 2, `shares add up to 100% (${sum.toFixed(1)})`);
+  check((await page.textContent(`${WIN} [data-k=rate]`)).includes('/s'), 'Totals show the total output');
+  await winShot(page, 'stats-processes.png');
+
+  // Performance tab
+  await tab(page, 'output');
   await page.waitForSelector(`${WIN} [data-k=outChart] svg .pm-line`);
-  const pathLen = () => S(page, () => document.querySelector('.window[data-app=perfmon] [data-k=outChart] .pm-line').getAttribute('d').split(/[ML]/).length - 1);
+  const pathLen = () => S(page, () => document.querySelector('.window[data-app=taskmgr] [data-k=outChart] .pm-line').getAttribute('d').split(/[ML]/).length - 1);
   const hourPts = await pathLen();
   check(hourPts >= 55 && hourPts <= 65, `Last hour shows about 60 points (${hourPts})`);
   const led = await page.textContent(`${WIN} [data-k=led]`);
@@ -153,16 +166,17 @@ async function tab(page, id) {
   const dayPts = await pathLen();
   check(dayPts >= 600, `Last 24 h shows every sample (${dayPts})`);
   check(await page.isVisible(`${WIN} [data-range="86400"].active`), 'the chosen range button is marked');
-  const segs = await S(page, () => document.querySelector('.window[data-app=perfmon] [data-k=outChart] .pm-line').getAttribute('d').split('M').length - 1);
+  const segs = await S(page, () => document.querySelector('.window[data-app=taskmgr] [data-k=outChart] .pm-line').getAttribute('d').split('M').length - 1);
   check(segs === 1, `play-time axis has no false gaps (${segs} segment)`);
 
-  // Hover tooltip on the line chart
+  // Hover tooltip on the line chart (achievement balloons from the made-up save must not cover it)
+  await S(page, () => { const b = document.getElementById('balloon'); if (b) b.style.display = 'none'; });
   const box = await page.locator(`${WIN} [data-k=outChart]`).boundingBox();
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
   await page.waitForTimeout(100);
   const tip = await page.locator('.pm-tip').textContent();
   check(await page.isVisible('.pm-tip') && /B\/s/.test(tip) && /of play/.test(tip), `hover shows the exact value (${tip})`);
-  check(await S(page, () => document.querySelector('.window[data-app=perfmon] .pm-cross').getAttribute('visibility') === 'visible'), 'hover shows the crosshair');
+  check(await S(page, () => document.querySelector('.window[data-app=taskmgr] .pm-cross').getAttribute('visibility') === 'visible'), 'hover shows the crosshair');
   await page.waitForTimeout(1100); // survives a redraw
   check(await page.isVisible('.pm-tip'), 'tooltip stays through a redraw');
   await winShot(page, 'stats-output-24h.png');
@@ -195,17 +209,6 @@ async function tab(page, id) {
   check(/Program multiplier\s*x\d/.test(rec), 'records show the program multiplier');
   await winShot(page, 'stats-records.png');
 
-  // Programs tab
-  await tab(page, 'programs');
-  const progs = await page.locator(`${WIN} .pm-prog`).count();
-  check(progs === 7, `one bar per owned program (${progs})`);
-  const pcts = await page.locator(`${WIN} .pm-prog-pct`).allTextContents();
-  const nums = pcts.map((p) => (p.startsWith('<') ? 0.05 : parseFloat(p)));
-  check(nums.every((v, i) => i === 0 || v <= nums[i - 1]), `sorted by share (${pcts.join(', ')})`);
-  const sum = nums.reduce((a, b) => a + b, 0);
-  check(Math.abs(sum - 100) < 2, `shares add up to 100% (${sum.toFixed(1)})`);
-  await winShot(page, 'stats-programs.png');
-
   // Another theme
   await S(page, () => window.__bytetime.applyTheme(4));
   await tab(page, 'output');
@@ -216,14 +219,14 @@ async function tab(page, id) {
   await tab(page, 'records');
   await winShot(page, 'stats-theme4-records.png');
   await S(page, () => window.__bytetime.applyTheme(9));
-  await tab(page, 'programs');
-  await winShot(page, 'stats-theme9-programs.png');
+  await tab(page, 'processes');
+  await winShot(page, 'stats-theme9-processes.png');
 
   // Maximize redraws at the new size
   await click(page, `${WIN} .tb-max`);
   await tab(page, 'output');
   await page.waitForTimeout(1200);
-  const w = await S(page, () => Number(document.querySelector('.window[data-app=perfmon] [data-k=outChart] svg').getAttribute('width')));
+  const w = await S(page, () => Number(document.querySelector('.window[data-app=taskmgr] [data-k=outChart] svg').getAttribute('width')));
   check(w > 900, `chart redraws to fill a maximized window (${w}px)`);
   await click(page, `${WIN} .tb-max`);
   await click(page, `${WIN} .tb-close`);
@@ -231,7 +234,8 @@ async function tab(page, id) {
 
   // ---------------------------------------------------------------- brand-new save
   const fresh = await login(browser, base, errors);
-  await openPerfmon(fresh);
+  await openTaskMgr(fresh);
+  await tab(fresh, 'output');
   // The game takes its first sample (0 B/s) on the first tick.
   const first = await fresh.textContent(`${WIN} [data-k=outChart]`);
   check(first.includes('No output yet') || first.includes('Collecting data'), `a new save shows the Output empty state (${first.trim().slice(0, 40)})`);
@@ -250,8 +254,8 @@ async function tab(page, id) {
   await winShot(fresh, 'stats-empty-installs.png');
   await tab(fresh, 'records');
   check((await fresh.textContent(`${WIN} .pm-records`)).includes('None yet'), 'records say None yet');
-  await tab(fresh, 'programs');
-  check((await fresh.textContent(`${WIN} [data-k=progList]`)).includes('No programs running yet'), 'Programs empty state');
+  await tab(fresh, 'processes');
+  check((await fresh.locator(`${WIN} .tm-table tr[data-id]:not([hidden])`).count()) === 0, 'no process rows on a new save');
   // One sample later the line appears.
   await S(fresh, () => {
     const s = window.__bytetime.state;

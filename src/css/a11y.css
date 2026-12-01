@@ -36,7 +36,7 @@ body.cv-redgreen .app-sorter {
   --pk-green: #a6dc5a; --pk-green-dark: #3d6a10; --pk-green-soft: #eef8e0;
   --pk-blue: #1d4fa8; --pk-blue-dark: #0f2f6e; --pk-blue-soft: #e1e9f7;
 }
-body.cv-redgreen .app-perfmon { --pm-reinstall: #5aa0f0; --pm-os: #f08a24; }
+body.cv-redgreen .app-taskmgr { --pm-reinstall: #5aa0f0; --pm-os: #f08a24; }
 body.cv-redgreen .pm-sw-reinstall { background: #5aa0f0; }
 body.cv-redgreen .pm-sw-os { background: #f08a24; }
 /* Achievement categories: seven hues picked for protan and deutan separation. */
@@ -70,7 +70,7 @@ body.cv-blueyellow .app-sorter {
   --pk-green: #4cc38a; --pk-green-dark: #1b6e4a; --pk-green-soft: #e0f5ea;
   --pk-blue: #24318f; --pk-blue-dark: #121a5a; --pk-blue-soft: #e3e5f5;
 }
-body.cv-blueyellow .app-perfmon { --pm-reinstall: #2ab3a0; --pm-os: #f0506e; }
+body.cv-blueyellow .app-taskmgr { --pm-reinstall: #2ab3a0; --pm-os: #f0506e; }
 body.cv-blueyellow .pm-sw-reinstall { background: #2ab3a0; }
 body.cv-blueyellow .pm-sw-os { background: #f0506e; }
 body.cv-blueyellow .bdg-bytes { --bdg: #2a2af0; }

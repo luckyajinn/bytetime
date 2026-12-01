@@ -60,7 +60,7 @@ scale 1.5), which is how the game looks in full screen at that setting and keeps
 readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 instead.
 
 - `screenshots/01-apricot-processor.png`: Apricot, the first OS version: the PROCESS chip mid-click with its binary lamps and +Bytes pops, the Program Store, the Control Center and a Lucky Packet drifting past.
-- `screenshots/02-gelato-performance.png`: Gelato: Performance Monitor's Output chart over a long session of reinstalls, next to the Task Manager with exabyte numbers.
+- `screenshots/02-gelato-performance.png`: Gelato: the Task Manager's Performance tab charting output over a long session of reinstalls, next to the Program Store with its late programs.
 - `screenshots/03-setup-personalize.png`: ByteTime OS Setup after a reinstall, on the Personalize page: color schemes, user pictures and start buttons bought with Firmware.
 - `screenshots/04-dango-firmware.png`: Dango: the Firmware app with the green banked Firmware bar and OS Upgrade ready for the next version.
 - `screenshots/05-kulfi-late-game.png`: Kulfi, the last version: the start menu, a Packet Sorter round in progress and the Music app playing the Kulfi track.

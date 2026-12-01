@@ -1,4 +1,4 @@
-// The opening: early events, re-spaced unlocks, Rex's mail chain, the new mouse bonus,
+// The opening: early events, re-spaced unlocks, Rex's mail chain, the click streak,
 // reactions, balloon merging, and the minute 15 to 120 hooks (two-point first reinstall,
 // the Baklava line, split times, the reinstall-era mails). Run: node tests/opening.test.js
 const { chromium } = require('playwright');
@@ -35,15 +35,19 @@ async function closeDialogs(page) {
     const s = g.newState();
     const out = {};
     out.firstTimer = s.eventTimer;
-    out.click0 = g.clickPower(s);
-    s.playTime = 750;
-    out.click750 = g.clickPower(s);
-    s.playTime = 900;
-    out.click900 = g.clickPower(s);
-    s.playTime = 100;
-    s.reinstalls = 1;
-    out.clickAfterReinstall = g.clickPower(s);
-    s.reinstalls = 0;
+    // Click streak: steady clicking builds clicks from x1 to x2, a pause drains it.
+    const k = g.newState();
+    out.click0 = g.clickPower(k);
+    for (let i = 0; i < 25; i++) { g.click(k); g.tick(k, 0.2); }
+    out.clickHalf = g.streakMultiplier(k);
+    for (let i = 0; i < 40; i++) { g.click(k); g.tick(k, 0.2); }
+    out.clickFull = g.streakMultiplier(k);
+    g.tick(k, 5);
+    out.clickRested = g.streakMultiplier(k);
+    const later = g.newState();
+    later.reinstalls = 3; later.osVersion = 4;
+    for (let i = 0; i < 60; i++) { g.click(later); g.tick(later, 0.2); }
+    out.clickLater = g.streakMultiplier(later);
     // Events: first a packet with a Burst, then a Frenzy, then the usual mix.
     s.programs.textpad = 5;
     out.firstPending = g.firstEventPending(s);
@@ -63,14 +67,15 @@ async function closeDialogs(page) {
     // Two-point first reinstall.
     const r = g.newState();
     r.lifetime = 40 * 1024 * 1024; // gain 1
-    out.goal1 = g.nextGoal(Object.assign(r, { apps: [...r.apps, 'control', 'mail', 'recycle', 'taskmgr', 'defrag', 'sorter', 'firmware', 'achievements', 'perfmon'], programs: { ...r.programs, textpad: 1 } })).text;
+    out.goal1 = g.nextGoal(Object.assign(r, { apps: [...r.apps, 'control', 'mail', 'recycle', 'taskmgr', 'defrag', 'sorter', 'firmware', 'achievements'], programs: { ...r.programs, textpad: 1 } })).text;
     r.lifetime = 130 * 1024 * 1024; // gain 2
     out.goal2 = g.nextGoal(r).text;
     return out;
   });
   check(rules.firstTimer === 60, `a new account's first event is due a minute after events start (${rules.firstTimer} s)`);
-  check(Math.abs(rules.click0 / 1 - 2) < 1e-9 && Math.abs(rules.click750 - 1.5) < 1e-9 && rules.click900 === 1, `new mouse: clicks x2 at first, x1.5 at 12.5 min, x1 at 15 min (${rules.click0}, ${rules.click750}, ${rules.click900})`);
-  check(rules.clickAfterReinstall === 1, 'the new mouse bonus never returns after a reinstall');
+  check(rules.click0 === 1 && Math.abs(rules.clickHalf - 1.5) < 0.05 && rules.clickFull === 2 && rules.clickRested === 1,
+    `click streak: x1 at rest, about x1.5 after 5 s of clicking, x2 after 10 s, back to x1 after a pause (${rules.click0}, ${rules.clickHalf.toFixed(2)}, ${rules.clickFull}, ${rules.clickRested})`);
+  check(rules.clickLater === 2, 'the click streak works in every install, after reinstalls and OS Upgrades too');
   check(rules.firstPending && rules.r1 === 'burst' && rules.r2 === 'frenzy', `the first event is a Burst, the second a Frenzy (${rules.r1}, ${rules.r2})`);
   check(rules.gap1 >= 70 && rules.gap1 <= 110, `the second event follows 70 to 110 s after the first (${rules.gap1.toFixed(0)} s)`);
   check(rules.missedGap >= 45 && rules.missedGap <= 75, `a missed first packet comes back in 45 to 75 s (${rules.missedGap.toFixed(0)} s)`);
@@ -78,8 +83,11 @@ async function closeDialogs(page) {
   check(rules.pipBaklava && !rules.pipInBaklava, "Pip's Baklava teasers only arrive while still in Apricot");
   check(rules.goal1.startsWith('Next: Firmware +2') && rules.goal2.startsWith('Next: reinstall for +2'), `the first reinstall is suggested at +2 Firmware, not +1 ("${rules.goal1}", "${rules.goal2}")`);
 
-  // ---------------------------------------------------------------- the new mouse, on screen
-  check((await page.textContent('[data-k=boost]')).includes('New mouse: clicks x2'), 'the Byte Processor shows the new mouse bonus, with no countdown');
+  // ---------------------------------------------------------------- the click streak, on screen
+  check(await page.isHidden('[data-k=boost]') || !(await page.textContent('[data-k=boost]')).includes('Click streak'), 'no click streak before any clicking');
+  for (let i = 0; i < 30; i++) { await page.click('[data-k=process]'); await page.waitForTimeout(150); }
+  const streakUi = await G(() => ({ text: document.querySelector('[data-k=boost]').textContent, meter: Number(getComputedStyle(document.querySelector('[data-k=bits]')).getPropertyValue('--streak')) }));
+  check(/Click streak: clicks x1\.[2-9]/.test(streakUi.text) && streakUi.meter > 0.2, `steady clicking shows the streak and fills the meter under the lamps ("${streakUi.text}", ${streakUi.meter})`);
 
   // ---------------------------------------------------------------- first copy of a program, a full byte
   for (let i = 0; i < 6; i++) await page.click('[data-k=process]');
@@ -126,7 +134,7 @@ async function closeDialogs(page) {
   await closeDialogs(page);
   await G(() => window.__bytetime.give(1048576));
   await page.waitForTimeout(500);
-  check(await G(() => window.__bytetime.state.apps.includes('firmware') && !window.__bytetime.state.apps.includes('perfmon')), 'Firmware opens at 1 MB, Performance Monitor waits for 2 MB');
+  check(await G(() => window.__bytetime.state.apps.includes('firmware') && !window.__bytetime.state.apps.includes('sorter')), 'Firmware opens at 1 MB, Packet Sorter waits for 4 MB');
   const mails = await G(() => window.__bytetime.state.mail.map((m) => m.id));
   check(mails.includes('rex_1'), 'Rex sends his first challenge');
   await closeDialogs(page);
@@ -165,7 +173,7 @@ async function closeDialogs(page) {
   await page.waitForSelector('#balloon:has-text("Split time")', { timeout: 20000 });
   const split = await page.textContent('#balloon .balloon-text');
   check(/^1\.00 MB at .+ (faster than|slower than|about the same as) your last install\.$/.test(split), `a split time compares this install with the last ("${split}")`);
-  check(!(await G(() => window.__bytetime.game.freshMultiplier(window.__bytetime.state) > 1)), 'no new mouse bonus in the second install');
+  check(await G(() => window.__bytetime.state.streak === 0 && window.__bytetime.game.streakMultiplier(window.__bytetime.state) === 1), 'the streak starts from zero in the next install');
 
   check(errors.length === 0, `no page or console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();

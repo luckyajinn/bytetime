@@ -1,7 +1,7 @@
 // Game state and rules. No DOM code in this file.
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
-  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, FRESH, MB, GB, BALANCE,
+  FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, STREAK, MB, GB, BALANCE,
 } from './data.js';
 import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -62,6 +62,8 @@ export function newState() {
     tutorial: { step: 0, done: false }, // the skippable tour for new players
     windows: [], // open windows at the last save: { id, x, y, w, h, min }
     splits: { cur: {}, last: {} }, // seconds into the install at each SPLIT_MARKS mark, this one and the last
+    streak: 0, // click streak, 0 to 1 (see STREAK)
+    sinceClick: 99, // seconds of play since the last click on PROCESS
     clickRate: 0, // Bytes per second from manual clicks, a running average for the reports
     clickAcc: 0, // click Bytes since the last tick
     settings: { autosaveSec: 10, userName: 'User' },
@@ -402,13 +404,23 @@ export function totalRate(state) {
   return PROGRAMS.reduce((sum, p) => sum + programRate(state, p.id), 0);
 }
 
-// New mouse bonus for clicks: only the account's very first install, by play time in it.
-export function freshMultiplier(state) {
-  if (state.reinstalls > 0 || state.osVersion > 0) return 1;
-  const t = state.playTime - (state.installStart || 0);
-  if (t <= FRESH.fullSec) return FRESH.mult;
-  if (t >= FRESH.endSec) return 1;
-  return FRESH.mult - (FRESH.mult - 1) * ((t - FRESH.fullSec) / (FRESH.endSec - FRESH.fullSec));
+// Click streak: x1 to x2 on clicks while the player keeps pressing PROCESS.
+export function streakMultiplier(state) {
+  const s = Math.max(0, Math.min(1, state.streak || 0));
+  return 1 + (STREAK.mult - 1) * s;
+}
+
+// A click after a short gap adds the time since the last one, so the streak fills after
+// about STREAK.buildSec seconds of steady clicking at any speed. A lone click adds nothing.
+function stepStreakOnClick(state) {
+  const gap = state.sinceClick ?? 99;
+  if (gap < STREAK.gapSec) state.streak = Math.min(1, (state.streak || 0) + gap / STREAK.buildSec);
+  state.sinceClick = 0;
+}
+
+function stepStreak(state, dtSec) {
+  state.sinceClick = (state.sinceClick ?? 99) + dtSec;
+  if (state.sinceClick > STREAK.gapSec) state.streak = Math.max(0, (state.streak || 0) - dtSec / STREAK.drainSec);
 }
 
 // A click boost (frenzy) multiplies the whole click, the Cache Hits share included.
@@ -419,7 +431,7 @@ export function clickPower(state) {
     if (e.type === 'click') power *= e.mult;
     if (e.type === 'clickFromRate') share += e.share;
   }
-  return (power * freshMultiplier(state) + totalRate(state) * share) * buffMultiplier(state, 'click');
+  return (power * streakMultiplier(state) + totalRate(state) * share) * buffMultiplier(state, 'click');
 }
 
 function earn(state, amount) {
@@ -429,6 +441,7 @@ function earn(state, amount) {
 }
 
 export function click(state) {
+  stepStreakOnClick(state);
   const gain = clickPower(state);
   earn(state, gain);
   state.clicks++;
@@ -663,6 +676,14 @@ function firstInstall(state) {
   return state.reinstalls === 0 && state.osVersion === 0;
 }
 
+// Lucky Charm makes every prize stronger; Packet Radar makes events come more often.
+export function eventPower(state) {
+  return 1 + EVENTS.charmPerLevel * fwLevel(state, 'lucky_charm');
+}
+export function eventFrequency(state) {
+  return 1 + EVENTS.radarPerLevel * fwLevel(state, 'packet_radar');
+}
+
 // The first events of an account come sooner, and a missed first packet comes back soon.
 export function nextEventGap(rng = Math.random, state = null) {
   const f = EVENTS.first;
@@ -671,7 +692,7 @@ export function nextEventGap(rng = Math.random, state = null) {
     if (n === 0) return f.missedGap[0] + rng() * (f.missedGap[1] - f.missedGap[0]);
     if (n < f.earlyCount) return f.earlyGap[0] + rng() * (f.earlyGap[1] - f.earlyGap[0]);
   }
-  return EVENTS.minGapSec + rng() * (EVENTS.maxGapSec - EVENTS.minGapSec);
+  return (EVENTS.minGapSec + rng() * (EVENTS.maxGapSec - EVENTS.minGapSec)) / (state ? eventFrequency(state) : 1);
 }
 
 // The very first event an account gets is a Lucky Packet with a Burst.
@@ -699,22 +720,24 @@ export function claimEvent(state, source, reward = null) {
   if (source === 'popup') state.stats.popups++;
   // After an early event is caught, the next one follows the early or normal gap, not the short retry.
   if (first || second) state.eventTimer = Math.max(state.eventTimer, nextEventGap(Math.random, state));
+  const power = eventPower(state);
   if (reward.kind === 'burst') {
-    const gain = Math.max(totalRate(state) * (first ? EVENTS.first.burstSec : EVENTS.burstRateSec), clickPower(state) * (first ? EVENTS.first.minClicks : EVENTS.burstMinClicks));
+    const gain = power * Math.max(totalRate(state) * (first ? EVENTS.first.burstSec : EVENTS.burstRateSec), clickPower(state) * (first ? EVENTS.first.minClicks : EVENTS.burstMinClicks));
     earn(state, gain);
     state.stats.eventBytes += gain;
     state.stats.biggestEvent = Math.max(state.stats.biggestEvent, gain);
     return { kind: 'burst', gain };
   }
   const kind = reward.kind === 'surge' ? 'rate' : 'click';
-  const existing = state.buffs.find((b) => b.kind === kind && b.mult === reward.mult);
+  const mult = Math.round(reward.mult * power * 10) / 10;
+  const existing = state.buffs.find((b) => b.kind === kind && b.mult === mult);
   if (existing) {
     existing.left = Math.max(existing.left, reward.seconds);
     existing.total = reward.seconds;
   } else {
-    state.buffs.push({ kind, mult: reward.mult, left: reward.seconds, total: reward.seconds });
+    state.buffs.push({ kind, mult, left: reward.seconds, total: reward.seconds });
   }
-  return { kind: reward.kind, mult: reward.mult, seconds: reward.seconds };
+  return { kind: reward.kind, mult, seconds: reward.seconds };
 }
 
 function stepBuffs(state, dtSec) {
@@ -739,6 +762,7 @@ export function tick(state, dtSec) {
   stepTimers(state, dtSec);
   stepBuffs(state, dtSec);
   stepClickRate(state, dtSec);
+  stepStreak(state, dtSec);
   if (eventsUnlocked(state)) state.eventTimer -= dtSec;
   recordHistory(state);
 }
@@ -771,6 +795,8 @@ export function creditAway(state, away) {
   if (gained > 0) earn(state, gained);
   stepTimers(state, seconds);
   stepClickRate(state, away); // nobody clicked while away
+  state.streak = 0;
+  state.sinceClick = 99;
   return { away, seconds, gained };
 }
 

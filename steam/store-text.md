@@ -34,8 +34,8 @@ Programs keep working while the game is closed, for up to 8 hours at first.
 - 10 OS versions to reach: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi
 - Each version has its own theme, wallpaper and logo, all drawn for the game
 - Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3
-- Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware, Achievements and Performance Monitor
-- Performance Monitor: charts of your output over the last 10 minutes, hour or day, a bar for every past install, records, and each program's share
+- Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware and Achievements
+- Task Manager: each program's share of your output, a Performance chart over the last 10 minutes, hour or day, a bar for every past install, and records
 - Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)
 - A Music app with 10 original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings)
 - A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off

@@ -69,6 +69,8 @@ const recycle = {
 };
 
 // ---------------------------------------------------------------- Defrag
+const missText = (n) => `${n} missed click${n === 1 ? '' : 's'}`;
+const blocksText = (n) => `<b>${n}</b> block${n === 1 ? '' : 's'}`;
 const defrag = {
   id: 'defrag',
   title: 'Defrag',
@@ -98,6 +100,9 @@ const defrag = {
     $(body, '[data-k=grid]').addEventListener('pointerdown', (e) => {
       const cell = e.target.closest('.cell');
       if (!cell || !this.round) return;
+      // A block you already fixed is safe to click again: nothing happens. This keeps an
+      // auto clicker resting on one spot from cancelling its own fixes.
+      if (cell.classList.contains('fixed')) return;
       if (cell.classList.contains('bad')) {
         // A fix also repairs the closest fragmented blocks nearby (1, up to 3 with Defrag Sweep).
         const grid = [...$(body, '[data-k=grid]').children];
@@ -112,6 +117,7 @@ const defrag = {
           c.classList.remove('bad', 'chain');
           c.classList.add('fixed');
           this.round.fixed++;
+          this.round.repaired++;
         }
         for (const n of near) {
           void n.c.offsetWidth; // restart the flash
@@ -122,8 +128,8 @@ const defrag = {
         if (grid.every((c) => c.classList.contains('fixed'))) this.finish(body, ctx, true);
         return;
       }
-      // Clicking anything else is a miss: it takes blocks off the score (no other block
-      // changes), so clicking all over the grid costs more than it pays.
+      // Clicking a block that was never red is a miss: it takes blocks off the score (no
+      // other block changes), so clicking all over the grid costs more than it pays.
       this.round.misses++;
       this.round.fixed = Math.max(0, this.round.fixed - DEFRAG.missPenalty);
       cell.classList.remove('miss');
@@ -139,7 +145,7 @@ const defrag = {
     const cells = [...grid.children];
     cells.forEach((c) => (c.className = 'cell'));
     const roundSec = DEBUG ? 4 : DEFRAG.roundSec;
-    this.round = { fixed: 0, misses: 0, endsAt: performance.now() + roundSec * 1000, roundSec };
+    this.round = { fixed: 0, repaired: 0, misses: 0, endsAt: performance.now() + roundSec * 1000, roundSec };
     body.classList.add('running');
     const spawn = () => {
       const free = cells.filter((c) => !c.classList.contains('bad') && !c.classList.contains('fixed') && !c.classList.contains('miss'));
@@ -169,10 +175,14 @@ const defrag = {
       html: true,
       message: full
         ? `Every block on the drive is fixed.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
-        : (r.fixed > 0
-        ? `Fixed <b>${r.fixed}</b> blocks.<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
-        : 'No blocks were fixed, so there is no boost this time.') +
-        (r.misses ? `<br><span class="muted">${r.misses} missed click${r.misses === 1 ? '' : 's'} took up to ${DEFRAG.missPenalty} blocks each off the score.</span>` : ''),
+        : r.fixed > 0
+          ? `Fixed ${blocksText(r.repaired)}.` +
+            (r.repaired > r.fixed ? ` ${missText(r.misses)} took ${r.repaired - r.fixed} off, so ${r.fixed} count.` : '') +
+            `<br>Programs run <b>x${boost.toFixed(2)}</b> faster for ${formatDuration(G.defragBoostSeconds(ctx.state))}.`
+          : r.repaired > 0
+            ? `You fixed ${blocksText(r.repaired)}, but ${missText(r.misses)} took ${r.repaired === 1 ? 'it' : 'them all'} back, so there is no boost this time.` +
+              `<br><span class="muted">Only red blocks count. Clicking a gray block costs ${DEFRAG.missPenalty}.</span>`
+            : 'No blocks were fixed, so there is no boost this time.',
     });
   },
   unmount() {

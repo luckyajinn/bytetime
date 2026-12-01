@@ -122,7 +122,7 @@ async function seedInstalls(page) {
 }
 
 const SCENE_A = [['mail', 8, 400, 440, 362], ['store', 944, 8, 328, 754], ['taskmgr', 456, 438, 480, 324], ['defrag', 8, 8, 440, 384], ['sorter', 456, 8, 480, 424]];
-const SCENE_B = [['firmware', 640, 416, 632, 346], ['settings', 8, 416, 624, 346], ['achievements', 616, 8, 656, 400], ['perfmon', 8, 8, 600, 400]];
+const SCENE_B = [['firmware', 640, 416, 632, 346], ['settings', 8, 416, 624, 346], ['achievements', 616, 8, 656, 400], ['taskmgr', 8, 8, 600, 400]];
 
 // Scene A: Defrag and Packet Sorter mid-round, with a right and a wrong sort frozen on screen.
 async function sceneA(page, name) {
@@ -169,7 +169,7 @@ async function sceneA(page, name) {
 
 async function sceneB(page, name) {
   await layout(page, SCENE_B);
-  await page.click(`${win('perfmon')} .set-tab[data-tab=installs]`);
+  await page.click(`${win('taskmgr')} .set-tab[data-tab=installs]`);
   await page.click(`${win('settings')} .set-tab[data-tab=access]`);
   await page.waitForTimeout(400);
   await shot(page, `a11y-${name}-b.png`);

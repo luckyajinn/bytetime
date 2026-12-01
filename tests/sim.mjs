@@ -12,12 +12,14 @@ const marks = [KB, 50 * KB, MB, 8 * MB, 32 * MB, 128 * MB, GB];
 let next = 0;
 let installStart = 0;
 const log = [];
+const NO_EVENTS = new Set(['lucky_charm', 'packet_radar']);
 
 function buyStuff() {
   for (const u of G.visibleUpgrades(s).sort((a, b) => a.cost - b.cost)) G.buyUpgrade(s, u.id);
-  // Firmware upgrades, cheapest first
+  // Firmware upgrades, cheapest first. The sim has no random events, so it skips the two
+  // event upgrades (Lucky Charm, Packet Radar) that would do nothing here.
   for (;;) {
-    const opts = FIRMWARE_UPGRADES.map((u) => [u.id, G.fwNextCost(s, u.id)]).filter(([, c]) => c !== null && c <= s.firmware);
+    const opts = FIRMWARE_UPGRADES.filter((u) => !NO_EVENTS.has(u.id)).map((u) => [u.id, G.fwNextCost(s, u.id)]).filter(([, c]) => c !== null && c <= s.firmware);
     if (!opts.length) break;
     opts.sort((a, b) => a[1] - b[1]);
     G.buyFirmware(s, opts[0][0]);

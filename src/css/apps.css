@@ -83,6 +83,9 @@ body.no-flash .proc-button.hit .proc-chip, body.no-flash .proc-board:has(.proc-b
 .proc-bits i { width: 9px; height: 6px; border-radius: 1px; background: color-mix(in srgb, var(--orb-c) 35%, #101010); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
 .proc-bits i:nth-child(4) { margin-right: 5px; }
 .proc-bits i.on { background: linear-gradient(180deg, #fff, var(--orb-a) 40%, var(--orb-b)); box-shadow: 0 0 5px 1px var(--orb-b); }
+/* Click streak meter under the lamps: fills while the player keeps clicking (--streak, 0 to 1). */
+.proc-bits::after { content: ''; position: absolute; left: 6px; bottom: -6px; height: 3px; border-radius: 2px; width: calc((100% - 12px) * var(--streak, 0)); background: linear-gradient(90deg, var(--orb-a), var(--orb-b)); box-shadow: 0 0 4px var(--orb-b); transition: width .12s linear; }
+body.no-flash .proc-bits::after { box-shadow: none; }
 body.q-low .proc-board { background: var(--pcb); }
 body.q-low .proc-traces { display: none; }
 .proc-goal { margin: 0 14px 8px; font-size: 11px; color: #6b5a3e; text-align: center; }

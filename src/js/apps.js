@@ -1,6 +1,6 @@
 // Desktop apps. Each app has mount(body, ctx) to build its DOM once and
 // update(body, ctx) to refresh numbers about ten times a second.
-import { PROGRAMS, UPGRADES, OS_VERSIONS, FRESH } from './data.js';
+import { PROGRAMS, UPGRADES, OS_VERSIONS } from './data.js';
 import { mailDef, isAchievementMail } from './achv.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatNumber, formatDuration, formatMult } from './format.js';
@@ -124,15 +124,12 @@ const processor = {
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatDuration(s.defrag.boostLeft)})`);
     for (const b of s.buffs) parts.push(`${b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatDuration(b.left)})`);
-    const fm = G.freshMultiplier(s);
-    if (fm > 1) {
-      // Shown plainly, with no countdown: it is a welcome gift, not a timer to beat.
-      const t = s.playTime - (s.installStart || 0);
-      parts.unshift(t < FRESH.fullSec ? `New mouse: clicks x${formatMult(fm)} for your first 10 minutes of play`
-        : `New mouse: clicks x${fm.toFixed(2)}, easing back to x1 by minute 15`);
-    }
+    // Click streak: the meter under the lamps fills while the player keeps clicking.
+    const sm = G.streakMultiplier(s);
+    $(body, '[data-k=bits]').style.setProperty('--streak', Math.max(0, Math.min(1, s.streak || 0)).toFixed(3));
+    if (sm > 1.005) parts.unshift(`Click streak: clicks x${sm.toFixed(2)}`);
     boost.hidden = parts.length === 0;
-    if (!boost.hidden) setText(boost, parts.join('  |  '));
+    setText(boost, parts.join('  |  '));
   },
 };
 
@@ -394,68 +391,5 @@ const mail = {
   },
 };
 
-// ---------------------------------------------------------------- Task Manager
-const taskmgr = {
-  id: 'taskmgr',
-  title: 'Task Manager',
-  width: 480,
-  height: 440,
-  mount(body) {
-    body.classList.add('app-taskmgr');
-    body.innerHTML = `
-      <div class="section-label">Processes</div>
-      <table class="tm-table">
-        <thead><tr><th>Program</th><th>Count</th><th>Output</th><th>Share</th></tr></thead>
-        <tbody>${PROGRAMS.map(
-          (p) => `<tr data-id="${p.id}"><td>${esc(p.name)}</td><td data-k="n"></td><td data-k="r"></td>
-            <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr>`
-        ).join('')}
-          <tr data-id="clicks" class="tm-clicks"><td>PROCESS (your clicks)</td><td data-k="n"></td><td data-k="r"></td>
-            <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr></tbody>
-      </table>
-      <div class="section-label">Performance</div>
-      <div class="tm-stats">
-        <div><span>Total output</span><b data-k="rate"></b></div>
-        <div><span>Click power</span><b data-k="power"></b></div>
-        <div><span>Clicks (all time)</span><b data-k="clicks"></b></div>
-        <div><span>Processed this install</span><b data-k="life"></b></div>
-        <div><span>Processed all time</span><b data-k="total"></b></div>
-        <div><span>Uptime</span><b data-k="time"></b></div>
-        <div><span>Firmware bonus</span><b data-k="fw"></b></div>
-        <div><span>Reinstalls</span><b data-k="reinstalls"></b></div>
-        <div><span>Achievements</span><b data-k="ach"></b></div>
-        <div><span>OS version</span><b data-k="os"></b></div>
-      </div>`;
-  },
-  update(body, ctx) {
-    const s = ctx.state;
-    const click = G.clickRate(s);
-    const total = G.totalRate(s) + click || 1;
-    PROGRAMS.forEach((p) => {
-      const row = $(body, `tr[data-id=${p.id}]`);
-      const r = G.programRate(s, p.id);
-      row.hidden = s.programs[p.id] === 0;
-      setText($(row, '[data-k=n]'), String(s.programs[p.id]));
-      setText($(row, '[data-k=r]'), formatRate(r));
-      $(row, '[data-k=bar]').style.width = ((r / total) * 100).toFixed(1) + '%';
-    });
-    // Manual clicking, averaged over the last few seconds; hidden when you are not clicking.
-    const crow = $(body, 'tr[data-id=clicks]');
-    crow.hidden = !(click > 0.01);
-    setText($(crow, '[data-k=n]'), '');
-    setText($(crow, '[data-k=r]'), formatRate(click));
-    $(crow, '[data-k=bar]').style.width = ((click / total) * 100).toFixed(1) + '%';
-    setText($(body, '[data-k=rate]'), click > 0.01 ? `${formatRate(G.totalRate(s) + click)} (${formatRate(click)} from clicks)` : formatRate(G.totalRate(s)));
-    setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
-    setText($(body, '[data-k=clicks]'), formatNumber(s.clicks));
-    setText($(body, '[data-k=life]'), formatBytes(s.lifetime));
-    setText($(body, '[data-k=total]'), formatBytes(s.totalLifetime));
-    setText($(body, '[data-k=time]'), formatDuration(s.playTime));
-    setText($(body, '[data-k=os]'), `ByteTime OS ${OS_VERSIONS[s.osVersion]} (x${formatMult(G.osMultiplier(s))})`);
-    setText($(body, '[data-k=fw]'), `x${formatMult(G.firmwareMultiplier(s))}`);
-    setText($(body, '[data-k=reinstalls]'), String(s.reinstalls));
-    setText($(body, '[data-k=ach]'), `${s.achievements.length} (+${s.achievements.length}%)`);
-  },
-};
-
-export const CORE_APPS = { processor, store, control, mail, taskmgr };
+// Task Manager lives in apps-stats.js, with its Performance, Installs and Records tabs.
+export const CORE_APPS = { processor, store, control, mail };

@@ -91,7 +91,7 @@ export const ICONS = {
      <circle cx="25" cy="9" r="4" fill="#f59b3a" stroke="#a3540f"/>
      <circle cx="23.8" cy="7.8" r="1.3" fill="#fff" opacity=".55"/>`
   ),
-  // Task Manager: a small window with load bars. Performance Monitor is the line chart.
+  // Task Manager: a small window with load bars. The line chart is its Performance tab.
   taskmgr: svg(
     `<rect x="3.5" y="4.5" width="25" height="23" rx="2" fill="url(#ic-steel)" stroke="${STEEL}"/>
      <rect x="4" y="5" width="24" height="4" rx="1.5" fill="#3d6fd1"/><path d="M5 5.5h22" stroke="#fff" stroke-opacity=".45"/>
@@ -179,7 +179,7 @@ export const ICONS = {
      <rect x="10.5" y="22.5" width="11" height="5" rx="1" fill="#7a5416" stroke="#3d2a08"/>
      <path d="M12 24h8" stroke="#fff" stroke-opacity=".3"/>`
   ),
-  perfmon: svg(
+  chart: svg(
     `<rect x="3.5" y="3.5" width="25" height="20" rx="2" fill="url(#ic-dark)" stroke="${INK}"/>
      <path d="M4 10.5h24M4 16.5h24M10.5 4v19M16.5 4v19M22.5 4v19" stroke="#2b7a3a" stroke-opacity=".7"/>
      <path d="M5.5 19.5l4-3 4 1 4-6 4 2 4.5-7" fill="none" stroke="#ffcf3a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>

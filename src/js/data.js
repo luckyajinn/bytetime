@@ -124,12 +124,14 @@ export const FIRMWARE_UPGRADES = [
   { id: 'cheap_licenses', name: 'Cheap Licenses', desc: 'Programs cost 5% less per level.', cost: [4, 9, 18] },
   { id: 'defrag_pro', name: 'Defrag Pro', desc: 'Each block fixed in Defrag is worth 50% more boost.', cost: [3] },
   { id: 'defrag_sweep', name: 'Defrag Sweep', desc: 'Each fix in Defrag also fixes 1 more nearby fragmented block per level (up to 3).', cost: [2, 5] },
+  { id: 'lucky_charm', name: 'Lucky Charm', desc: 'Lucky Packet and pop-up prizes are 50% stronger per level: more Bytes, and bigger output and click boosts.', cost: [2, 5, 10] },
+  { id: 'packet_radar', name: 'Packet Radar', desc: 'Lucky Packets and pop-ups come 25% more often per level.', cost: [2, 5, 10] },
 ];
 
-// New mouse: in an account's very first install, clicks count x2 for the first 10 minutes
-// of play, then ease back to x1 by minute 15. Clicks only (programs are not boosted, so the
-// economy and the first reinstall barely move). Play time only, so it waits while away.
-export const FRESH = { mult: 2, fullSec: 600, endSec: 900 };
+// Click streak: steady clicking on PROCESS builds the click bonus from x1 up to x2 over about
+// 10 seconds of play, however fast the clicks come. After 2 seconds without a click it drains
+// back to x1 over about 2 seconds. Clicks only; programs are not boosted.
+export const STREAK = { mult: 2, buildSec: 10, gapSec: 2, drainSec: 2 };
 
 // Defrag mini-game
 export const DEFRAG = {
@@ -166,6 +168,8 @@ export const EVENTS = {
   ],
   burstRateSec: 240, // a burst pays 4 minutes of output...
   burstMinClicks: 30, // ...but never less than 30 clicks worth
+  charmPerLevel: 0.5, // Lucky Charm Firmware upgrade: every prize +50% per level
+  radarPerLevel: 0.25, // Packet Radar Firmware upgrade: events 25% more often per level
 };
 
 // Packet Sorter mini-game: sort packets into the right bins before time runs out.
@@ -206,7 +210,6 @@ export const APPS = [
   { id: 'sorter', name: 'Packet Sorter', unlock: { lifetime: 4 * MB }, hint: 'Process 4 MB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
   { id: 'achievements', name: 'Achievements', unlock: { achievements: 4 }, hint: 'Earn 4 achievements' },
-  { id: 'perfmon', name: 'Performance Monitor', unlock: { lifetime: 2 * MB }, hint: 'Process 2 MB' },
   { id: 'music', name: 'Music', unlock: null, hint: '' },
   { id: 'help', name: 'Help and Controls', unlock: null, hint: '' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
@@ -258,9 +261,9 @@ export const MAILS = [
   { id: 'pip_baklava_3', from: 'Pip (OS Team)', subject: 'Almost there', trigger: { firmwareTotal: 40, osVersionBelow: 1 }, body: [
     '40 Firmware. One or two more reinstalls and Baklava is yours. The upgrade button is in the Firmware app, right under Reinstall.',
   ] },
-  { id: 'settling', from: 'ByteTime Support', subject: 'Your new machine is settling in', trigger: { playTime: 600, firstInstall: true, playTimeUnder: 1200 }, body: [
-    'A new ByteTime machine comes with a new mouse. For your first ten minutes of play its ball is perfectly clean, so every click counts double.',
-    'Over the next five minutes it picks up a little dust and eases back to normal. Nothing is lost, and your programs are not affected.',
+  { id: 'settling', from: 'ByteTime Support', subject: 'Your mouse warms up', trigger: { playTime: 600, firstInstall: true, playTimeUnder: 1200 }, body: [
+    'Click PROCESS steadily and your mouse warms up. The meter under the lamps fills, and clicks build up to double.',
+    'Stop for a couple of seconds and it cools back down. Your programs are not affected either way.',
   ] },
   { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 4 * KB }, body: [
     'Old files pile up in the Recycle Bin over time.',
@@ -272,7 +275,7 @@ export const MAILS = [
   ] },
   { id: 'taskmgr_tip', from: 'ByteTime Support', subject: 'New tool: Task Manager', trigger: { lifetime: 20 * KB }, body: [
     'You have processed 20 KB. Task Manager is now on your desktop.',
-    'Use it to see which programs are pulling their weight.',
+    'Processes shows which programs are pulling their weight. Performance graphs your output over time.',
   ] },
   { id: 'defrag_tip', from: 'ByteTime Support', subject: 'Your drive is fragmented', trigger: { lifetime: 64 * KB }, body: [
     'Our scan found fragmented blocks on your drive. Run Defrag and click the red blocks to fix them.',

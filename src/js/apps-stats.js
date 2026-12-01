@@ -1,20 +1,21 @@
-// Performance Monitor: graphs and records built from the save.
-// Output: Bytes/s over play time from state.history (log scale).
+// Task Manager: what is running now, and graphs and records built from the save.
+// Processes: each program's count, output and share, plus live totals (every frame).
+// Performance: Bytes/s over play time from state.history (log scale).
 // Installs: Bytes processed per finished install from state.installLog (log scale).
-// Records: best values and all-time totals. Programs: share of current output.
+// Records: best values and all-time totals.
 // Charts are inline SVG drawn here. They redraw at most once a second, and only
 // while their tab is showing, so update() stays cheap.
 import { OS_VERSIONS, PROGRAMS, FIRMWARE_BONUS_EACH } from './data.js';
 import * as G from './game.js';
-import { formatBytes, formatRate, formatDuration, formatNumber } from './format.js';
+import { formatBytes, formatRate, formatDuration, formatNumber, formatMult } from './format.js';
 import { ICONS } from './icons.js';
 import { $, esc, setText } from './apps.js';
 
 const TABS = [
-  { id: 'output', label: 'Output', icon: 'perfmon' },
+  { id: 'processes', label: 'Processes', icon: 'taskmgr' },
+  { id: 'output', label: 'Performance', icon: 'chart' },
   { id: 'installs', label: 'Installs', icon: 'disk' },
   { id: 'records', label: 'Records', icon: 'achievements' },
-  { id: 'programs', label: 'Programs', icon: 'taskmgr' },
 ];
 
 const RANGES = [
@@ -102,21 +103,20 @@ function barPath(x, y, w, base) {
 const f1 = (v) => Math.round(v * 10) / 10;
 
 // ---------------------------------------------------------------- the app
-const perfmon = {
-  id: 'perfmon',
-  title: 'Performance Monitor',
-  width: 640,
+const taskmgr = {
+  id: 'taskmgr',
+  title: 'Task Manager',
+  width: 620,
   height: 480,
-  tab: 'output',
+  tab: 'processes',
   range: 3600,
   mount(body, ctx) {
-    body.classList.add('app-perfmon');
+    body.classList.add('app-taskmgr');
     this.ctx = ctx;
     this.body = body;
     this.last = 0;
     this.dirty = true;
     this.installSig = '';
-    this.progSig = null;
     this.outGeo = null;
     this.barGeo = null;
     this.hover = null;
@@ -124,7 +124,31 @@ const perfmon = {
       <div class="set-tabs" role="tablist">${TABS.map(
         (t) => `<button class="set-tab" role="tab" data-tab="${t.id}"><span class="set-tab-icon">${ICONS[t.icon]}</span>${t.label}</button>`
       ).join('')}</div>
-      <div class="pm-page pm-output" data-page="output" role="tabpanel">
+      <div class="pm-page pm-processes" data-page="processes" role="tabpanel">
+        <table class="tm-table">
+          <thead><tr><th>Program</th><th>Count</th><th>Output</th><th>Share</th></tr></thead>
+          <tbody>${PROGRAMS.map(
+            (p) => `<tr data-id="${p.id}"><td>${esc(p.name)}</td><td data-k="n"></td><td data-k="r"></td>
+              <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr>`
+          ).join('')}
+            <tr data-id="clicks" class="tm-clicks"><td>PROCESS (your clicks)</td><td data-k="n"></td><td data-k="r"></td>
+              <td><div class="bar"><div class="bar-fill" data-k="bar"></div></div></td></tr></tbody>
+        </table>
+        <div class="section-label">Totals</div>
+        <div class="tm-stats">
+          <div><span>Total output</span><b data-k="rate"></b></div>
+          <div><span>Click power</span><b data-k="power"></b></div>
+          <div><span>Clicks (all time)</span><b data-k="clicks"></b></div>
+          <div><span>Processed this install</span><b data-k="life"></b></div>
+          <div><span>Processed all time</span><b data-k="total"></b></div>
+          <div><span>Uptime</span><b data-k="time"></b></div>
+          <div><span>Firmware bonus</span><b data-k="fw"></b></div>
+          <div><span>Reinstalls</span><b data-k="reinstalls"></b></div>
+          <div><span>Achievements</span><b data-k="ach"></b></div>
+          <div><span>OS version</span><b data-k="os"></b></div>
+        </div>
+      </div>
+      <div class="pm-page pm-output" data-page="output" role="tabpanel" hidden>
         <div class="pm-toolbar">
           <div class="seg pm-ranges" data-k="ranges">${RANGES.map(
             (r) => `<button class="seg-btn" data-range="${r.sec}">${r.label}</button>`
@@ -156,9 +180,6 @@ const perfmon = {
         <fieldset><legend>Totals</legend><div class="pm-kv" data-k="recTotals"></div></fieldset>
         <fieldset><legend>Multipliers</legend><div class="pm-kv" data-k="recMult"></div></fieldset>
       </div>
-      <div class="pm-page pm-programs" data-page="programs" role="tabpanel" hidden>
-        <div class="pm-prog-head" data-k="progHead"></div>
-        <div class="pm-screen pm-prog-list" data-k="progList"></div>
       </div>`;
     this.buildRecords(body);
 
@@ -211,14 +232,13 @@ const perfmon = {
     this.body = null;
   },
   show(tabId) {
-    if (!TABS.some((t) => t.id === tabId)) tabId = 'output';
+    if (!TABS.some((t) => t.id === tabId)) tabId = 'processes';
     this.tab = tabId;
     const body = this.body;
     body.querySelectorAll('.set-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === tabId));
     body.querySelectorAll('.pm-page').forEach((p) => (p.hidden = p.dataset.page !== tabId));
     this.clearHover();
     this.installSig = '';
-    this.progSig = null;
     this.redraw();
   },
   markRanges() {
@@ -229,15 +249,48 @@ const perfmon = {
     this.dirty = false;
     const s = this.ctx.state;
     setText($(this.body, '[data-k=led]'), formatRate(G.totalRate(s) + G.clickRate(s)));
-    if (this.tab === 'output') this.renderOutput(s);
+    if (this.tab === 'processes') this.renderProcesses(s);
+    else if (this.tab === 'output') this.renderOutput(s);
     else if (this.tab === 'installs') this.renderInstalls(s);
     else if (this.tab === 'records') this.renderRecords(s);
-    else if (this.tab === 'programs') this.renderPrograms(s);
   },
   update(body, ctx) {
     this.ctx = ctx;
+    // The process list is cheap and should feel live; charts redraw once a second.
+    if (this.tab === 'processes') return this.renderProcesses(ctx.state);
     if (!this.dirty && performance.now() - this.last < REDRAW_MS) return;
     this.redraw();
+  },
+
+  // ---------------------------------------------------------------- Processes tab
+  renderProcesses(s) {
+    const body = this.body;
+    const click = G.clickRate(s);
+    const total = G.totalRate(s) + click || 1;
+    PROGRAMS.forEach((p) => {
+      const row = $(body, `tr[data-id=${p.id}]`);
+      const r = G.programRate(s, p.id);
+      row.hidden = s.programs[p.id] === 0;
+      setText($(row, '[data-k=n]'), String(s.programs[p.id]));
+      setText($(row, '[data-k=r]'), formatRate(r));
+      $(row, '[data-k=bar]').style.width = ((r / total) * 100).toFixed(1) + '%';
+    });
+    // Manual clicking, averaged over the last few seconds; hidden when you are not clicking.
+    const crow = $(body, 'tr[data-id=clicks]');
+    crow.hidden = !(click > 0.01);
+    setText($(crow, '[data-k=n]'), '');
+    setText($(crow, '[data-k=r]'), formatRate(click));
+    $(crow, '[data-k=bar]').style.width = ((click / total) * 100).toFixed(1) + '%';
+    setText($(body, '[data-k=rate]'), click > 0.01 ? `${formatRate(G.totalRate(s) + click)} (${formatRate(click)} from clicks)` : formatRate(G.totalRate(s)));
+    setText($(body, '[data-k=power]'), formatBytes(G.clickPower(s)));
+    setText($(body, '[data-k=clicks]'), formatNumber(s.clicks));
+    setText($(body, '[data-k=life]'), formatBytes(s.lifetime));
+    setText($(body, '[data-k=total]'), formatBytes(s.totalLifetime));
+    setText($(body, '[data-k=time]'), formatDuration(s.playTime));
+    setText($(body, '[data-k=os]'), `ByteTime OS ${osName(s.osVersion)} (x${formatMult(G.osMultiplier(s))})`);
+    setText($(body, '[data-k=fw]'), `x${formatMult(G.firmwareMultiplier(s))}`);
+    setText($(body, '[data-k=reinstalls]'), String(s.reinstalls));
+    setText($(body, '[data-k=ach]'), `${s.achievements.length} (+${s.achievements.length}%)`);
   },
 
   // ---------------------------------------------------------------- tooltip
@@ -623,39 +676,6 @@ const perfmon = {
     set('achMult', `${multText(G.achievementMultiplier(s))} (${s.achievements.length})`);
     set('liveMult', multText(G.defragBoost(s) * G.buffMultiplier(s, 'rate')));
   },
-
-  // ---------------------------------------------------------------- Programs tab
-  renderPrograms(s) {
-    const body = this.body;
-    const click = G.clickRate(s);
-    const total = G.totalRate(s) + click;
-    const rows = PROGRAMS.filter((p) => (s.programs[p.id] || 0) > 0)
-      .map((p) => ({ p, n: s.programs[p.id], r: G.programRate(s, p.id) }));
-    // Manual clicking on PROCESS counts as a source too, averaged over the last few seconds.
-    if (click > 0) rows.push({ p: { name: 'PROCESS (your clicks)' }, n: null, r: click });
-    rows.sort((a, b) => b.r - a.r);
-    const progCount = rows.filter((x) => x.n !== null).length;
-    const head = rows.length
-      ? `<b>${formatRate(total)}</b> from ${progCount} program${progCount === 1 ? '' : 's'}${click > 0 ? ' and your clicks' : ''}. Share of current output:`
-      : '';
-    const list = rows.map(({ p, n, r }) => {
-      const share = total > 0 ? r / total : 0;
-      const pct = share * 100;
-      return `<div class="pm-prog${n === null ? ' pm-prog-click' : ''}">
-        <span class="pm-prog-name">${esc(p.name)}${n === null ? '' : ` <span class="pm-prog-n">x${formatNumber(n)}</span>`}</span>
-        <span class="pm-meter"><span class="pm-meter-fill" style="width:${Math.max(pct > 0 ? 0.6 : 0, pct).toFixed(1)}%"></span></span>
-        <span class="pm-prog-pct">${pct >= 10 ? pct.toFixed(0) + '%' : pct >= 0.1 ? pct.toFixed(1) + '%' : pct > 0 ? '&lt;0.1%' : '0%'}</span>
-        <span class="pm-prog-rate">${formatRate(r)}</span></div>`;
-    }).join('');
-    const sig = head + list;
-    if (sig === this.progSig) return;
-    this.progSig = sig;
-    $(body, '[data-k=progHead]').innerHTML = head;
-    $(body, '[data-k=progHead]').hidden = !rows.length;
-    $(body, '[data-k=progList]').innerHTML = rows.length
-      ? list
-      : '<div class="pm-empty">No programs running yet. Buy one in the Program Store.</div>';
-  },
 };
 
 function boostsText(s) {
@@ -668,4 +688,4 @@ function boostsText(s) {
   return parts.length ? parts.join(', ') : 'None right now';
 }
 
-export const STATS_APPS = { perfmon };
+export const STATS_APPS = { taskmgr };

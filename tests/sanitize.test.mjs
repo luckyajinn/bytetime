@@ -323,6 +323,8 @@ broken('history and installLog over their caps', (r) => {
   r.installLog = Array.from({ length: 900 }, () => ({ ...r.installLog[0] }));
 }, (s) => ['trimmed to 1440 and 300, newest kept', s.history.length === 1440 && s.installLog.length === 300 && s.history[1439].t === 2999]);
 broken('history [null] (would throw in recordHistory)', (r) => { r.history = [null]; r.playTime = 1; });
+broken('a Lucky Charm boost is kept, a made-up size is dropped', (r) => { r.fw = { lucky_charm: 2 }; r.buffs = [{ kind: 'rate', mult: 14, left: 30, total: 60 }, { kind: 'rate', mult: 13, left: 30, total: 60 }]; },
+  (s) => ['x14 kept, x13 dropped', s.buffs.length === 1 && s.buffs[0].mult === 14]);
 broken('buffs with huge multiplier', (r) => { r.buffs = [{ kind: 'rate', mult: 1e308, left: 1e9, total: 1 }, null, 'x']; },
   (s) => ['dropped', s.buffs.length === 0]);
 broken('recycle with script in the id', (r) => { r.recycle = [{ id: '"><img src=x>', name: 'a', size: 1 }, { id: 'abc', name: 'b', size: 'x' }]; },
