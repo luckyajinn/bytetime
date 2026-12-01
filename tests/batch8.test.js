@@ -89,6 +89,17 @@ async function answerDialogs(page) {
   await page.check('#set-sound-ambienceOn');
   await page.waitForTimeout(300);
   check((await S(page, () => window.__bytetime.music().state().playing && window.__bytetime.ambience().running)) === true, 'turning them back on starts both again');
+  // Music style: by default the sound chip follows the OS version (8-bit in Apricot).
+  check((await page.inputValue('#set-sound-musicStyle')) === 'auto' && (await S(page, () => window.__bytetime.music().style())) === 'console8',
+    'Music style starts as "Follows the OS version", which is 8-bit in Apricot');
+  await page.selectOption('#set-sound-musicStyle', 'original');
+  await page.waitForTimeout(200);
+  check((await S(page, () => window.__bytetime.music().style())) === 'original' && (await S(page, () => window.__bytetime.prefs.sound.musicStyle)) === 'original',
+    'choosing Original switches the music and is saved as a device setting');
+  await page.selectOption('#set-sound-musicStyle', 'auto');
+  await page.waitForTimeout(200);
+  check((await S(page, () => window.__bytetime.music().style())) === 'console8', 'back to Follows the OS version, the music returns to 8-bit');
+  await shot(page, '82-music-style.png');
   await page.click('.window[data-app=settings] .tb-close');
 
   // ---------------------------------------------------------------- an OS Upgrade unlocks the next track

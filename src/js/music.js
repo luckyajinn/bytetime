@@ -736,9 +736,105 @@ export const TRACKS = DEFS.map((d) => ({
   mood: d.mood, key: d.key, meter: d.meter,
 }));
 
+// ---------------------------------------------------------------------------------------
+// Music styles: the same notes played on different sound chips. 'original' is the full
+// sound the tracks were written for. The other styles rewrite each track's instruments
+// (never its notes) and are compiled the first time they are needed.
+
+export const MUSIC_STYLES = ['console8', 'handheld', 'bit16', 'original'];
+
+// By default the sound chip upgrades with the OS: 8-bit for Apricot to Churro, handheld for
+// Dango and Fudge, 16-bit for Gelato to Iced Bun, and the full sound for Jalebi and Kulfi.
+export function styleForOs(v) {
+  return v <= 2 ? 'console8' : v <= 4 ? 'handheld' : v <= 7 ? 'bit16' : 'original';
+}
+
+// Held chords become fast arpeggios, the way chip music fakes chords on one channel.
+function chordsToArps(def, opts) {
+  const steps = Math.max(1, Math.round(def.beats / def.step));
+  const pattern = '0120'.repeat(Math.ceil(steps / 4)).slice(0, steps);
+  const parts = [];
+  for (const [k, o] of Object.entries(def.inst)) {
+    if (o.role !== 'chords') continue;
+    parts.push(k);
+    def.inst[k] = { role: 'arp', voice: 'chip', vib: 0, low: o.low || 57, send: 0, ...opts };
+  }
+  for (const sec of Object.values(def.sections)) {
+    for (const k of parts) if (sec[k] !== undefined && sec[k] !== 0 && sec[k] !== false) sec[k] = pattern;
+  }
+}
+
+const STYLE_FX = {
+  // 8-bit home console: two pulse channels, a plain triangle bass, noise drums, arpeggios
+  // for chords and no echo.
+  console8(def) {
+    let mel = 0;
+    for (const [k, o] of Object.entries(def.inst)) {
+      if (o.role === 'melody') {
+        const lead = mel++ === 0;
+        def.inst[k] = { role: 'melody', voice: 'chip', hard: true, duty: lead ? 0.25 : 0.125, cutoff: 14000, sus: 0.6, release: 0.03, vib: lead ? 6 : 0, vol: lead ? 0.42 : 0.24, pan: lead ? 0.1 : -0.2, send: 0 };
+      } else if (o.role === 'arp') {
+        def.inst[k] = { role: 'arp', voice: 'chip', hard: true, duty: 0.125, cutoff: 14000, sus: 0.3, release: 0.02, vib: 0, low: o.low || 62, vol: 0.14, pan: 0.2, send: 0 };
+      } else if (o.role === 'bass') {
+        def.inst[k] = { role: 'bass', voice: 'bass', wave: 'triangle', low: o.low || 36, cutoff: 16000, vol: 0.75, send: 0 };
+      } else if (o.role === 'drum') o.send = 0;
+    }
+    chordsToArps(def, { hard: true, duty: 0.5, cutoff: 14000, sus: 0.35, release: 0.02, vol: 0.13, pan: -0.15 });
+    def.delay = { beats: def.delay.beats, fb: 0, mix: 0 };
+  },
+  // Handheld: a thinner, hollow pocket-console voice, crushed to 4 bits and band-limited.
+  handheld(def) {
+    let mel = 0;
+    for (const [k, o] of Object.entries(def.inst)) {
+      if (o.role === 'melody') {
+        const lead = mel++ === 0;
+        def.inst[k] = { role: 'melody', voice: 'chip', hard: true, duty: lead ? 0.5 : 0.25, cutoff: 9000, sus: 0.55, release: 0.04, vib: lead ? 5 : 0, vol: lead ? 0.4 : 0.22, pan: lead ? 0.3 : -0.3, send: 0 };
+      } else if (o.role === 'arp') {
+        def.inst[k] = { role: 'arp', voice: 'chip', hard: true, duty: 0.25, cutoff: 9000, sus: 0.25, release: 0.02, vib: 0, low: o.low || 62, vol: 0.12, pan: 0.3, send: 0 };
+      } else if (o.role === 'bass') {
+        def.inst[k] = { role: 'bass', voice: 'bass', wave: 'triangle', low: o.low || 36, cutoff: 9000, vol: 0.7, send: 0 };
+      } else if (o.role === 'drum') o.send = 0;
+    }
+    chordsToArps(def, { hard: true, duty: 0.125, cutoff: 9000, sus: 0.3, release: 0.02, vol: 0.12, pan: -0.3 });
+    def.delay = { beats: def.delay.beats, fb: 0, mix: 0 };
+    def.crush = true;
+  },
+  // 16-bit: a vibrato pulse lead, FM keys and bells, a punchy FM bass and a short echo.
+  bit16(def) {
+    let mel = 0;
+    for (const [k, o] of Object.entries(def.inst)) {
+      if (o.role === 'melody') {
+        const lead = mel++ === 0;
+        def.inst[k] = lead
+          ? { role: 'melody', voice: 'chip', duty: 0.25, cutoff: 5200, sus: 0.7, release: 0.12, vib: 12, vol: 0.4, pan: 0.1, send: 0.3 }
+          : { role: 'melody', voice: 'fm', ratio: 2, index: 1.3, idecay: 0.18, decay: 0.7, release: 0.25, vol: 0.22, pan: -0.25, send: 0.35 };
+      } else if (o.role === 'chords') {
+        def.inst[k] = { role: 'chords', voice: 'fm', ratio: 1, index: 0.9, idecay: 0.5, decay: 2.4, release: 0.5, low: o.low || 55, vol: 0.26, send: 0.2 };
+      } else if (o.role === 'arp') {
+        def.inst[k] = { role: 'arp', voice: 'chip', duty: 0.125, cutoff: 6000, sus: 0.3, release: 0.05, vib: 0, low: o.low || 62, vol: 0.14, pan: 0.25, send: 0.3 };
+      } else if (o.role === 'bass') {
+        def.inst[k] = { role: 'bass', voice: 'fm', ratio: 1, index: 2.6, idecay: 0.09, decay: 0.5, release: 0.08, low: o.low || 36, vol: 0.55, send: 0 };
+      }
+    }
+    def.delay = { beats: def.delay.beats, fb: 0.2, mix: 0.16 };
+  },
+};
+
+const VARIANTS = {};
+function variant(id, style) {
+  if (!STYLE_FX[style] || !BY_ID[id]) return { def: BY_ID[id], comp: COMPILED[id] };
+  const key = `${id}|${style}`;
+  if (!VARIANTS[key]) {
+    const def = structuredClone(BY_ID[id]);
+    STYLE_FX[style](def);
+    VARIANTS[key] = { def, comp: compile(def) };
+  }
+  return VARIANTS[key];
+}
+
 // Debug and test helper: the compiled note data of a track (copies, safe to change).
-export function _debugTrack(id) {
-  const c = COMPILED[id];
+export function _debugTrack(id, style = 'original') {
+  const c = BY_ID[id] && variant(id, style).comp;
   if (!c) return null;
   return { events: c.events.map((e) => ({ ...e })), warnings: [...c.warnings], sections: c.sectionStarts.map((s) => ({ ...s })), bars: c.bars, duration: c.duration };
 }
@@ -773,15 +869,35 @@ export function createMusic(ctx, destination) {
     for (let i = 0; i < data.length; i++) data[i] = r() * 2 - 1;
   }
   const waves = {};
-  const pulseWave = (duty) => {
-    if (!waves[duty]) {
-      const n = 28;
+  // A soft pulse (rolled off, for the original sound) or a hard one with the full set of
+  // harmonics, for the chip styles.
+  const pulseWave = (duty, hard = false) => {
+    const key = (hard ? 'h' : 's') + duty;
+    if (!waves[key]) {
+      const n = hard ? 120 : 28;
       const real = new Float32Array(n);
       const imag = new Float32Array(n);
-      for (let k = 1; k < n; k++) real[k] = ((2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty)) * Math.pow(0.9, k);
-      waves[duty] = ctx.createPeriodicWave(real, imag);
+      for (let k = 1; k < n; k++) real[k] = ((2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty)) * (hard ? 1 : Math.pow(0.9, k));
+      waves[key] = ctx.createPeriodicWave(real, imag);
     }
-    return waves[duty];
+    return waves[key];
+  };
+  // 4-bit crush for the handheld style.
+  let crushCurve = null;
+  const crushNodes = () => {
+    if (!crushCurve) {
+      crushCurve = new Float32Array(65536);
+      for (let i = 0; i < crushCurve.length; i++) crushCurve[i] = Math.round(((i / 65535) * 2 - 1) * 7.5) / 7.5;
+    }
+    const pre = ctx.createGain();
+    pre.gain.value = 1.4;
+    const ws = ctx.createWaveShaper();
+    ws.curve = crushCurve;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 7000;
+    pre.connect(ws).connect(lp);
+    return { input: pre, output: lp, nodes: [pre, ws, lp] };
   };
 
   // Player state.
@@ -795,6 +911,7 @@ export function createMusic(ctx, destination) {
   let disposed = false;
   let timer = null;
   let chain = false; // offline: a suspend step is pending
+  let style = 'original';
   const playbacks = new Set(); // includes fading ones
   const listeners = new Set();
   const history = [];
@@ -802,7 +919,8 @@ export function createMusic(ctx, destination) {
   // --- small node helpers
   const osc = (type, f) => {
     const o = ctx.createOscillator();
-    if (type.startsWith('pulse')) o.setPeriodicWave(pulseWave(Number(type.slice(5))));
+    if (type.startsWith('pulseh')) o.setPeriodicWave(pulseWave(Number(type.slice(6)), true));
+    else if (type.startsWith('pulse')) o.setPeriodicWave(pulseWave(Number(type.slice(5))));
     else o.type = type;
     o.frequency.value = f;
     return o;
@@ -938,7 +1056,7 @@ export function createMusic(ctx, destination) {
       register(pb, [a, b], [gb, g], end);
     },
     chip(pb, ch, t, f, d, v, o) {
-      const s = osc(`pulse${o.duty}`, f);
+      const s = osc(`${o.hard ? 'pulseh' : 'pulse'}${o.duty}`, f);
       const flt = filter('lowpass', o.cutoff, 0.3);
       const g = gainNode();
       const end = adsr(g.gain, t, d, 0.17 * v, 0.004, 0.12, o.sus, o.release + 0.02);
@@ -1135,8 +1253,7 @@ export function createMusic(ctx, destination) {
 
   // --- playbacks: one per started track, each with its own fade gain and delay
   function makePlayback(id, startAt, fromPos, fadeIn) {
-    const def = BY_ID[id];
-    const comp = COMPILED[id];
+    const { def, comp } = variant(id, style);
     const pb = {
       id, def, comp, start: startAt - fromPos, idx: 0, voices: new Set(), channels: {},
       nodes: [], lfos: [], fading: false, killAt: Infinity,
@@ -1149,7 +1266,12 @@ export function createMusic(ctx, destination) {
     } else {
       pb.out.gain.value = 1;
     }
-    level.connect(pb.out).connect(input);
+    if (def.crush) {
+      const cr = crushNodes();
+      level.connect(cr.input);
+      cr.output.connect(pb.out).connect(input);
+      pb.nodes.push(...cr.nodes);
+    } else level.connect(pb.out).connect(input);
     pb.bus = level;
     pb.nodes.push(level, pb.out);
 
@@ -1488,6 +1610,21 @@ export function createMusic(ctx, destination) {
 
     setShuffle(on) {
       shuffle = !!on;
+    },
+
+    // Change the sound chip. A playing track crossfades to the new style where it is.
+    setStyle(s) {
+      if (!MUSIC_STYLES.includes(s) || s === style) return;
+      style = s;
+      if (disposed || !current || paused || !trackId) return;
+      const pos = position();
+      fadeOut(current, 0.6);
+      current = makePlayback(trackId, ctx.currentTime + 0.03, pos, 0.6);
+      startNow(current);
+    },
+
+    style() {
+      return style;
     },
 
     setRepeat(mode) {

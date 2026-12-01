@@ -139,6 +139,11 @@ the step size grew x8,100 a version and Kulfi was out of reach.
   previous and next, shuffle, repeat, a visualizer, a track list and its own volume. Music
   keeps playing when the app is closed and stops on the login screen.
 - PC ambience: a fan hum and hard drive clicks that get busier as your output grows.
+- Music style (Settings, Sound): the same songs on a different sound chip. By default the
+  chip upgrades with the OS: 8-bit for Apricot to Churro, handheld (4-bit crushed) for Dango
+  and Fudge, 16-bit for Gelato to Iced Bun, and the full original sound for Jalebi and Kulfi.
+  It can also be fixed to any one of them. The styles rewrite each track's instruments, never
+  its notes (STYLE_FX in src/js/music.js).
 - Settings, Sound: music and ambience volumes, and switches for each.
 
 ## New players

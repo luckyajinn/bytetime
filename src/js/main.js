@@ -17,7 +17,7 @@ import { ICONS, installIconDefs } from './icons.js';
 import { formatBytes, formatRate, formatClock, formatDuration, formatMult, setNumberFormat } from './format.js';
 import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
 import { play, setSoundPack, audioBus, updateBus } from './sound.js';
-import { createMusic, TRACKS } from './music.js';
+import { createMusic, TRACKS, MUSIC_STYLES, styleForOs } from './music.js';
 import { createAmbience, intensityForRate } from './ambience.js';
 import { VERSION } from './version.js';
 import { installErrorLog, logError } from './errorlog.js';
@@ -339,7 +339,9 @@ async function logIn() {
       html: true,
       message: `Upgrade complete. You are now running <b>ByteTime OS ${OS_VERSIONS[state.osVersion]}</b>.<br>` +
         `Programs and clicks are x${G.osMultiplier(state)} for good. Firmware starts over. Reinstall to earn it again, ` +
-        `and save up ${G.osUpgradeCost(state)} Firmware for the next version.`,
+        `and save up ${G.osUpgradeCost(state)} Firmware for the next version.` +
+        (!MUSIC_STYLES.includes(prefs.sound.musicStyle) && musicStyle() !== musicStyle(state.osVersion - 1)
+          ? `<br><br>The sound chip was upgraded too. Music now plays ${STYLE_NAMES[musicStyle()]}.` : ''),
     });
   }
   if (pendingOffline) {
@@ -856,6 +858,7 @@ onPrefsChange((group, key, value) => {
   if (group === 'sound' || group === '*') {
     updateBus();
     if (loggedIn && (key === 'musicOn' || key === 'ambienceOn' || group === '*')) startAudio();
+    if (key === 'musicStyle') musicPlayer?.setStyle(musicStyle());
   }
   if (group === 'sound' && key === 'muted' && value) G.recordEvent(state, 'mute');
   if (group === 'graphics' && key === 'quality' && value === 'low') G.recordEvent(state, 'lowQuality');
@@ -984,6 +987,14 @@ function applyLook() {
 
 // ---------------------------------------------------------------- music and ambience
 // Audio starts after the player signs in (a click), as browsers require a user gesture.
+// The sound chip the music plays on: the Settings choice, or by default the one that
+// comes with this OS version.
+function musicStyle(osVersion = state.osVersion) {
+  const s = prefs.sound.musicStyle;
+  return MUSIC_STYLES.includes(s) ? s : styleForOs(osVersion);
+}
+const STYLE_NAMES = { console8: 'on an 8-bit chip', handheld: 'on a handheld chip', bit16: 'on a 16-bit chip', original: 'in its full original sound' };
+
 function unlockedTracks() {
   return TRACKS.filter((t) => t.os <= state.osVersion).map((t) => t.id);
 }
@@ -1010,6 +1021,7 @@ function startAudio() {
   ensureAudio();
   updateBus();
   if (musicPlayer) {
+    musicPlayer.setStyle(musicStyle());
     musicPlayer.setPlaylist(unlockedTracks());
     musicPlayer.setShuffle(!!prefs.music.shuffle);
     musicPlayer.setRepeat(prefs.music.repeat || 'all');

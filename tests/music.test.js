@@ -314,6 +314,65 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   check(disposed.a.playbacks === 0 && !disposed.a.timer, 'dispose stops everything and clears the timer');
   check(!disposed.threw && !disposed.playing, 'calls after dispose are ignored');
 
+  // --- Music styles: the same notes on different sound chips
+  const styles = await S(() => ({
+    list: M.MUSIC_STYLES,
+    byOs: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(M.styleForOs),
+    compiled: M.TRACKS.flatMap((t) => M.MUSIC_STYLES.map((s) => {
+      const d = M._debugTrack(t.id, s);
+      return { id: t.id, s, warnings: d.warnings.length, same: Math.abs(d.duration - M._debugTrack(t.id).duration) < 0.01, notes: d.events.length };
+    })),
+  }));
+  check(styles.list.join() === 'console8,handheld,bit16,original', 'four music styles: 8-bit, handheld, 16-bit and original');
+  check(styles.byOs.join() === 'console8,console8,console8,handheld,handheld,bit16,bit16,bit16,original,original',
+    `by default the sound chip upgrades with the OS (${styles.byOs.join(', ')})`);
+  check(styles.compiled.every((c) => c.warnings === 0), 'every track compiles in every style with no warnings');
+  check(styles.compiled.every((c) => c.same && c.notes > 300), 'every style keeps the track length and a full set of notes');
+
+  const styleRenders = await S(async () => {
+    const out = {};
+    for (const style of M.MUSIC_STYLES) {
+      const sr = 44100;
+      const ctx = new OfflineAudioContext(2, 8 * sr, sr);
+      const player = M.createMusic(ctx, ctx.destination);
+      player.setStyle(style);
+      player.play('apricot');
+      const buf = await ctx.startRendering();
+      const L = buf.getChannelData(0); const R = buf.getChannelData(1);
+      let peak = 0; let sum = 0; let bad = 0; let diff = 0; let prev = 0;
+      for (let i = 0; i < L.length; i++) {
+        if (!Number.isFinite(L[i]) || !Number.isFinite(R[i])) bad++;
+        peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+        if (i > 3 * sr) { const m = (L[i] + R[i]) / 2; sum += m * m; diff += (m - prev) ** 2; prev = m; }
+      }
+      // diff / sum rises with high-frequency content: a cheap brightness measure.
+      out[style] = { peak, bad, rms: Math.sqrt(sum / (L.length - 3 * sr)), bright: diff / sum, style: player.style() };
+      player.dispose();
+    }
+    return out;
+  });
+  for (const [s, r] of Object.entries(styleRenders)) {
+    check(r.style === s && r.bad === 0 && r.rms > 0.005 && r.peak < 0.9, `${s}: Apricot renders, not silent and not clipping (rms ${r.rms.toFixed(4)}, peak ${r.peak.toFixed(3)})`);
+  }
+  check(styleRenders.console8.bright > styleRenders.original.bright * 1.5, `8-bit sounds brighter than the original (${styleRenders.console8.bright.toFixed(4)} vs ${styleRenders.original.bright.toFixed(4)})`);
+
+  const live = await S(async () => {
+    const p2 = M.createMusic(window.ac || (window.ac = new AudioContext()));
+    p2.play('apricot');
+    await new Promise((r) => setTimeout(r, 900));
+    const before = p2.state().position;
+    p2.setStyle('console8');
+    const during = p2._stats().playbacks;
+    const after = p2.state();
+    p2.setStyle('console8');
+    const again = p2._stats().playbacks;
+    p2.dispose();
+    return { before, during, after, again, style: p2.style() };
+  });
+  check(live.style === 'console8' && live.during === 2, 'changing the style crossfades the playing track to the new chip');
+  check(live.after.playing && Math.abs(live.after.position - live.before) < 0.3, `the track keeps its place when the style changes (${live.before.toFixed(2)} to ${live.after.position.toFixed(2)} s)`);
+  check(live.again === 2, 'setting the same style again does nothing');
+
   check(errors.length === 0, `no page errors ${errors.slice(0, 3).join(' | ')}`);
 
   await browser.close();
