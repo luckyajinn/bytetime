@@ -33,6 +33,9 @@ docs before uploading.
 | library logo | `store/library_logo.png` | 1280 x 720 |
 | screenshots | `screenshots/*.png` | 1920 x 1080 |
 | achievement icons | `achievements/<id>.jpg`, `achievements/<id>_locked.jpg` | 256 x 256 |
+| community icon | `icons/community_icon.jpg` | 184 x 184 |
+| client icon | `icons/client_icon.ico` | 16 to 256 |
+| trailer | `trailer/bytetime-trailer.mp4` | 1920 x 1080, 30 fps |
 
 Before uploading, compare these sizes with the current Steamworks pages "Store Graphical
 Assets" and "Library Assets". If Valve has changed a size, change `CAPSULES` at the top
@@ -53,7 +56,7 @@ of the script and run it again.
 
 ## Screenshots
 
-5 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
+8 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
 the game's own rules, so every number, unlock and email is one the game would show.
 They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page at device
 scale 1.5), which is how the game looks in full screen at that setting and keeps text
@@ -64,6 +67,19 @@ readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 in
 - `screenshots/03-setup-personalize.png`: ByteTime OS Setup after a reinstall, on the Personalize page: color schemes, user pictures and start buttons bought with Firmware.
 - `screenshots/04-dango-firmware.png`: Dango: the Firmware app with the green banked Firmware bar and OS Upgrade ready for the next version.
 - `screenshots/05-kulfi-late-game.png`: Kulfi, the last version: the start menu, a Packet Sorter round in progress and the Music app playing the Kulfi track.
+- `screenshots/06-baklava-defrag.png`: Baklava: a Defrag round in progress, red blocks turning blue as they are fixed, with the Byte Processor beside it.
+- `screenshots/07-fudge-achievements.png`: Fudge: the Achievements app, with over half the badges unlocked and one picked to show how it was earned.
+- `screenshots/08-halva-mail.png`: Halva: Mail with new messages from the ByteTime OS team, and the Recycle Bin filling up with old files to delete for Bytes.
+
+## Icons and trailer
+
+- `icons/community_icon.jpg` (184 x 184 JPG, the apricot logo on title bar blue) and
+  `icons/client_icon.ico` (16, 24, 32, 48, 64, 128 and 256 px) go in Steamworks, Library
+  Assets. The same .ico is the exe icon (`build/icon.ico`). Each size is drawn
+  from the logo SVG, not scaled down. Make them again with `node tests/make-icon.js`.
+- `trailer/bytetime-trailer.mp4` is 30 s of real gameplay with the game's own music,
+  H.264 at about 6 Mbps (two-pass, 10 Mbps target) and AAC 192 kbps. Steam asks for a
+  high bitrate source of 5 Mbps or more. Make it again with `node tests/trailer.js`.
 
 ## Achievements
 

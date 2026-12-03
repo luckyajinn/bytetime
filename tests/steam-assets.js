@@ -664,6 +664,61 @@ const SHOTS = [
       await page.waitForTimeout(200);
     },
   },
+  {
+    // Baklava, mid-Defrag: red blocks being fixed, the boost growing, Byte Processor beside it.
+    name: '06-baklava-defrag',
+    desc: 'Baklava: a Defrag round in progress, red blocks turning blue as they are fixed, with the Byte Processor beside it.',
+    save: { os: 1, lifetime: 2.2e12, bytes: 5.1e11, total: 6e13, programs: LATE_PROGRAMS(1), reinstalls: 11, firmware: 6, firmwareTotal: 64, fw: { overclock: 2, turbo_click: 1 },
+      keepAch: veteran(1), playTime: 9 * 3600, clicks: 16000 },
+    async run(page) {
+      await closeApp(page, 'store');
+      await openApp(page, 'defrag');
+      await place(page, 'processor', 150, 60, 380, 420);
+      await place(page, 'defrag', 560, 40);
+      await focus(page, 'defrag');
+      // Stop part way, while red blocks are left (fixing them all ends the round at once).
+      await defragFor(page, 1700, 260);
+      await park(page, 1240, 690);
+    },
+  },
+  {
+    // Fudge: the Achievements app with a badge selected, many unlocked.
+    name: '07-fudge-achievements',
+    desc: 'Fudge: the Achievements app, with over half the badges unlocked and one picked to show how it was earned.',
+    save: { os: 4, lifetime: 6e19, bytes: 2e19, total: 8e20, programs: LATE_PROGRAMS(4), reinstalls: 22, firmware: 8, firmwareTotal: 900,
+      fw: { overclock: 4, turbo_click: 3, bulk_buy: 1, quick_boot: 1 }, keepAch: [...veteran(4), 'reinstall_25', 'firmware_500', 'all_50', 'all_100', 'webcrawler_100', 'mediaplayer_100'],
+      playTime: 30 * 3600, clicks: 52000, stats: { junkDeleted: 400, defragRuns: 60, bestDefrag: 49, sorterRuns: 18, bestSorter: 31 } },
+    async run(page) {
+      await closeApp(page, 'store');
+      await openApp(page, 'achievements');
+      await place(page, 'processor', 120, 70);
+      await place(page, 'achievements', 470, 16, 640, 660);
+      await focus(page, 'achievements');
+      await page.click('.window[data-app=achievements] .ach-badge.got >> nth=6');
+      await park(page, 1240, 690);
+    },
+  },
+  {
+    // Halva: Mail with a few unread messages and a story mail open, the Recycle Bin filling up.
+    name: '08-halva-mail',
+    desc: 'Halva: Mail with new messages from the ByteTime OS team, and the Recycle Bin filling up with old files to delete for Bytes.',
+    save: { os: 6, lifetime: 3e27, bytes: 9e26, total: 5e28, programs: LATE_PROGRAMS(6), reinstalls: 30, firmware: 5, firmwareTotal: 1500,
+      fw: { overclock: 4, turbo_click: 3, bulk_buy: 1 }, keepAch: veteran(6), playTime: 52 * 3600, unread: 3, recycle: JUNK_FILES },
+    async run(page) {
+      await closeApp(page, 'store');
+      await closeApp(page, 'processor');
+      await openApp(page, 'mail');
+      await openApp(page, 'recycle');
+      await place(page, 'recycle', 900, 290, 380, 330);
+      await place(page, 'mail', 150, 30, 720, 520);
+      await focus(page, 'mail');
+      await page.evaluate(() => {
+        const items = [...document.querySelectorAll('.window[data-app=mail] .mail-item')].filter((n) => !n.dataset.id.startsWith('ach:'));
+        (items.find((n) => !n.classList.contains('unread')) || items[0])?.click();
+      });
+      await park(page, 1240, 690);
+    },
+  },
 ];
 
 async function makeScreenshots(browser, base, K) {
@@ -970,6 +1025,9 @@ ${docsNote}
 ${rows}
 | screenshots | \`screenshots/*.png\` | 1920 x 1080 |
 | achievement icons | \`achievements/<id>.jpg\`, \`achievements/<id>_locked.jpg\` | 256 x 256 |
+| community icon | \`icons/community_icon.jpg\` | 184 x 184 |
+| client icon | \`icons/client_icon.ico\` | 16 to 256 |
+| trailer | \`trailer/bytetime-trailer.mp4\` | 1920 x 1080, 30 fps |
 
 Before uploading, compare these sizes with the current Steamworks pages "Store Graphical
 Assets" and "Library Assets". If Valve has changed a size, change \`CAPSULES\` at the top
@@ -997,6 +1055,16 @@ scale 1.5), which is how the game looks in full screen at that setting and keeps
 readable in the store. \`--ui-scale=100\` renders a 1920 x 1080 page at scale 1 instead.
 
 ${SHOTS.map((s) => `- \`screenshots/${s.name}.png\`: ${s.desc}`).join('\n')}
+
+## Icons and trailer
+
+- \`icons/community_icon.jpg\` (184 x 184 JPG, the apricot logo on title bar blue) and
+  \`icons/client_icon.ico\` (16, 24, 32, 48, 64, 128 and 256 px) go in Steamworks, Library
+  Assets. The same .ico is the exe icon (\`build/icon.ico\`). Each size is drawn
+  from the logo SVG, not scaled down. Make them again with \`node tests/make-icon.js\`.
+- \`trailer/bytetime-trailer.mp4\` is 30 s of real gameplay with the game's own music,
+  H.264 at about 6 Mbps (two-pass, 10 Mbps target) and AAC 192 kbps. Steam asks for a
+  high bitrate source of 5 Mbps or more. Make it again with \`node tests/trailer.js\`.
 
 ## Achievements
 

@@ -26,6 +26,7 @@ const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'steam', 'trailer');
 const OUT = path.join(OUT_DIR, 'bytetime-trailer.mp4');
 const FPS = 30;
+const VIDEO_KBPS = 10000; // Steam asks for 5,000 kbps or more
 const VIEW = { width: 1280, height: 720 };
 const DSF = 1.5;
 
@@ -719,11 +720,17 @@ async function main() {
   ff(['-i', apricot, '-i', later, '-filter_complex', graph(second), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '48000', audio]);
 
   // Video: constant 30 fps from the frame timestamps, a short fade from black at the very
-  // start (the boot screen is black anyway) and to black at the end.
+  // start (the boot screen is black anyway) and to black at the end. Steam re-encodes
+  // uploads and asks for a high bitrate source (5 Mbps or more), so this is a two-pass
+  // encode at VIDEO_KBPS instead of a quality target (a mostly still desktop came out
+  // near 1 Mbps with -crf 20).
+  const vf = `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p,fade=t=in:st=0:d=0.4,fade=t=out:st=${(total - 0.45).toFixed(3)}:d=0.45`;
+  const venc = ['-c:v', 'libx264', '-preset', 'slow', '-b:v', `${VIDEO_KBPS}k`, '-maxrate', `${VIDEO_KBPS * 2}k`, '-bufsize', `${VIDEO_KBPS * 4}k`,
+    '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-passlogfile', path.join(WORK, 'x264')];
+  ff(['-f', 'concat', '-safe', '0', '-i', list, '-vf', vf, ...venc, '-pass', '1', '-an', '-t', total.toFixed(3), '-f', 'null', '-']);
   ff([
     '-f', 'concat', '-safe', '0', '-i', list, '-i', audio,
-    '-vf', `fps=${FPS},scale=1920:1080:flags=lanczos,format=yuv420p,fade=t=in:st=0:d=0.4,fade=t=out:st=${(total - 0.45).toFixed(3)}:d=0.45`,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-r', String(FPS),
+    '-vf', vf, ...venc, '-pass', '2',
     '-c:a', 'copy', '-shortest', '-movflags', '+faststart', '-t', total.toFixed(3), OUT,
   ]);
   const size = fs.statSync(OUT).size;

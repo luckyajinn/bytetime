@@ -1,6 +1,6 @@
 {
   "name": "bytetime",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "An incremental game played inside a retro desktop OS.",
   "main": "main.js",
   "scripts": {
@@ -54,7 +54,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "artifactName": "ByteTime-${version}-win-x64.${ext}"
     },
     "linux": {
