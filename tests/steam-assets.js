@@ -945,7 +945,7 @@ function storeText(K) {
     `Desktop apps that unlock as you play: Program Store, Control Center, Mail, Task Manager, Recycle Bin, Defrag, Packet Sorter, Firmware and Achievements`,
     `Task Manager: each program's share of your output, a Performance chart over the last 10 minutes, hour or day, a bar for every past install, and records`,
     `Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)`,
-    `A Music app with ${versions.length} original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings)`,
+    `A Music app with ${versions.length} original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings), with sound effects on the same chip`,
     `A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off`,
     `${ach} achievements in ${Object.keys(K.ACHIEVEMENT_CATEGORIES).length} categories, ${secret} of them secret. Each one makes your programs 1% faster and arrives with its own email`,
     `Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street`,

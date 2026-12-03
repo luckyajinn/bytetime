@@ -16,6 +16,7 @@ export class WindowManager {
     this.windows = new Map(); // appId -> { win, btn, app, minimized }
     this.z = 10;
     this.cascade = 0;
+    this.onUserClose = null; // called when the player closes a window with its X button
   }
 
   // place: { x, y, w, h } to reopen a window where the player left it.
@@ -73,7 +74,11 @@ export class WindowManager {
     win.addEventListener('pointerdown', () => this.focus(app.id), true);
     win.querySelector('.tb-min').addEventListener('click', (e) => { e.stopPropagation(); this.minimize(app.id); });
     win.querySelector('.tb-max').addEventListener('click', (e) => { e.stopPropagation(); this.toggleMax(app.id); });
-    win.querySelector('.tb-close').addEventListener('click', (e) => { e.stopPropagation(); this.close(app.id); });
+    win.querySelector('.tb-close').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.close(app.id);
+      this.onUserClose?.(app.id);
+    });
     const titlebar = win.querySelector('.titlebar');
     titlebar.addEventListener('dblclick', (e) => { if (!e.target.closest('.tb-btn')) this.toggleMax(app.id); });
     this.makeDraggable(win, titlebar);

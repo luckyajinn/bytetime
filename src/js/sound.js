@@ -1,5 +1,8 @@
 // Sound effects, synthesized with Web Audio at play time. No audio files are used.
+// On the chip music styles the effects play on the same chip (chipsfx.js); the 'original'
+// style and the Soft and Chiptune sound packs keep the tone sounds below.
 import { prefs } from './prefs.js';
+import { CHIP_STYLES, SR, renderChip, renderClassic, loudness } from './chipsfx.js';
 
 let ctx = null;
 let bus = null;
@@ -100,10 +103,75 @@ function shape(p) {
   return p;
 }
 
+// New sounds with no tone version: the OS Upgrade uses the reinstall sweep, and window open
+// and close are silent outside the chip styles.
+const CLASSIC_ALIAS = { osupgrade: 'reinstall' };
+
+// Which chip the effects use: main.js passes a function that returns the current music style.
+let styleOf = () => 'original';
+export function setSfxStyle(fn) {
+  styleOf = typeof fn === 'function' ? fn : () => fn;
+}
+function sfxStyle() {
+  if (pack !== 'classic') return 'original'; // a bought sound pack wins
+  try {
+    const st = styleOf();
+    return CHIP_STYLES.includes(st) ? st : 'original';
+  } catch {
+    return 'original';
+  }
+}
+
+// Chip buffers are made the first time each sound plays in a style. Each one is set to the
+// loudness of the tone sound it replaces (pulse waves sound brighter, so a little under it).
+// The click plays constantly, so window sounds sit at the click's level.
+const CHIP_TRIM = 0.8;
+const LEVEL_LIKE = { winopen: 'click', winclose: 'click' };
+const chipCache = new Map();
+function chipSound(ac, st, name) {
+  const key = `${st}|${name}`;
+  if (chipCache.has(key)) return chipCache.get(key);
+  let entry = null;
+  const classic = SOUNDS[name] || SOUNDS[CLASSIC_ALIAS[name]];
+  const data = renderChip(st, name, classic);
+  if (data) {
+    const ref = SOUNDS[LEVEL_LIKE[name]] || classic;
+    const target = ref ? loudness(renderClassic(ref)) * (LEVEL_LIKE[name] ? 0.7 : 1) : 0.1;
+    const level = Math.min(0.9, (target / Math.max(1e-6, loudness(data))) * CHIP_TRIM);
+    const buffer = ac.createBuffer(1, data.length, SR);
+    buffer.copyToChannel(data, 0);
+    entry = { buffer, level };
+  }
+  chipCache.set(key, entry);
+  return entry;
+}
+
+// For tests: the last sound played and how.
+let last = null;
+export function lastSound() {
+  return last;
+}
+
 export function play(name) {
   if (volume() <= 0) return;
   const ac = audio();
-  const parts = SOUNDS[name];
-  if (!ac || !parts) return;
+  if (!ac) return;
+  const st = sfxStyle();
+  if (st !== 'original') {
+    const chip = chipSound(ac, st, name);
+    if (chip) {
+      const src = ac.createBufferSource();
+      src.buffer = chip.buffer;
+      const amp = ac.createGain();
+      amp.gain.value = chip.level * volume();
+      src.connect(amp).connect(ac.destination);
+      src.start();
+      last = { name, style: st, level: chip.level, seconds: chip.buffer.duration };
+      return;
+    }
+  }
+  const parts = SOUNDS[name] || SOUNDS[CLASSIC_ALIAS[name]];
+  if (!parts) return;
   for (const p of parts) tone(ac, shape(p));
+  last = { name, style: 'original', pack };
 }

@@ -36,6 +36,8 @@ npm run sim     # balance simulation: time to each milestone and reinstall
 ```
 
 - `tests/browser.test.js` plays through the core loop in headless Chromium.
+- `tests/chipsfx.test.mjs` checks the chip sound effects match the approved renders, and
+  `tests/sfx.test.js` plays them in the game (chip by OS version, sound packs, windows).
 - `tests/rules.test.mjs` checks that upgrades and on-screen numbers match the rules: every
   click upgrade is exact, Quick Boot, boosts that refresh instead of stacking, rounding.
 - `tests/batch2.test.js` covers the Recycle Bin, Defrag, Firmware and reinstall, the
@@ -158,6 +160,10 @@ the step size grew x8,100 a version and Kulfi was out of reach.
   and Fudge, 16-bit for Gelato to Iced Bun, and the full original sound for Jalebi and Kulfi.
   It can also be fixed to any one of them. The styles rewrite each track's instruments, never
   its notes (STYLE_FX in src/js/music.js).
+- Sound effects play on the same chip as the music (src/js/chipsfx.js): 18 effects per chip,
+  rendered once into buffers and set to the loudness of the tone sounds they replace.
+  Original keeps the tone sounds, and so does a bought Soft or Chiptune sound pack. On the
+  chip styles, windows make a short sweep when they open and close.
 - Settings, Sound: music and ambience volumes, and switches for each.
 
 ## New players

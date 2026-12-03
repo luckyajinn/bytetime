@@ -16,7 +16,7 @@ import { SETTINGS_TABS } from './settings-app.js';
 import { ICONS, installIconDefs } from './icons.js';
 import { formatBytes, formatRate, formatClock, formatDuration, formatMult, setNumberFormat } from './format.js';
 import { prefs, loadPrefs, setPref, onPrefsChange, QUALITIES, isDesktopApp } from './prefs.js';
-import { play, setSoundPack, audioBus, updateBus } from './sound.js';
+import { play, setSoundPack, setSfxStyle, lastSound, audioBus, updateBus } from './sound.js';
 import { createMusic, TRACKS, MUSIC_STYLES, styleForOs } from './music.js';
 import { createAmbience, intensityForRate } from './ambience.js';
 import { VERSION } from './version.js';
@@ -403,6 +403,7 @@ function openSettings(tab) {
 function openApp(id) {
   if (!state.apps.includes(id)) return;
   closeStartMenu();
+  if (!wm.isOpen(id)) play('winopen');
   wm.open(APP_IMPLS[id], ctx);
   if (wm.windows.size >= 8) G.recordEvent(state, 'manyWindows');
   if (id === 'mail') updateTray();
@@ -801,7 +802,7 @@ async function osUpgrade() {
   rememberWindows();
   wm.closeAll();
   loggedIn = false;
-  play('reinstall');
+  play('osupgrade');
   G.osUpgrade(state);
   await save();
   pendingOsUpgrade = true;
@@ -1192,6 +1193,9 @@ function wire() {
   });
 
   wm = new WindowManager($('#windows'), $('#task-list'));
+  wm.onUserClose = () => play('winclose');
+  // Sound effects play on the same chip as the music (follows the OS version by default).
+  setSfxStyle(() => musicStyle());
   tutorial = createTutorial({
     getState: () => state,
     onFinish: (skipped) => {
@@ -1243,6 +1247,7 @@ async function start() {
       get state() {
         return state;
       },
+      lastSound,
       give: (n) => {
         state.bytes += n;
         state.lifetime += n;
