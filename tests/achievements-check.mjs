@@ -112,8 +112,15 @@ for (const [key, list] of tiers) {
   tierLines.push(`  ${ok ? 'ok  ' : 'FAIL'} ${key.padEnd(22)} ${list.length} tiers`);
 }
 
-// Every program has a tier set, and every OS version 1 to 9 has an achievement.
-for (const id of PROGRAM_IDS) if (!tiers.has(`owned:${id}`)) errors.push(`no tier set for program ${id}`);
+// Every Apricot program has a tier set, every later OS version has an achievement for one
+// of its two programs (the list is kept under 100 for Steam), and every OS version 1 to 9
+// has an achievement.
+for (const p of PROGRAMS.filter((x) => !x.os)) if (!tiers.has(`owned:${p.id}`)) errors.push(`no tier set for program ${p.id}`);
+for (let v = 1; v <= 9; v++) {
+  if (!PROGRAMS.filter((x) => x.os === v).some((p) => tiers.has(`owned:${p.id}`))) errors.push(`no program achievement for OS version ${v}`);
+}
+// Steam limits new apps to 100 achievements.
+if (ACHIEVEMENTS.length > 100) errors.push(`${ACHIEVEMENTS.length} achievements, Steam allows 100 for a new app`);
 for (let v = 1; v <= 9; v++) {
   if (!ACHIEVEMENTS.some((a) => a.cond && a.cond.osVersion === v)) errors.push(`no achievement for OS version ${v}`);
 }

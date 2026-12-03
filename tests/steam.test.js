@@ -54,7 +54,7 @@ steam.registerSteamIpc(ipc);
 check(ipc.handlers['steam:unlock']({}, 'bytes_1kb') === true && calls.activate[0] === 'BYTES_1KB', 'unlock sends BYTES_1KB to Steam');
 ipc.handlers['steam:unlock']({}, 'bytes_1kb');
 check(calls.activate.length === 1, 'an achievement already on Steam is not sent again');
-const n = ipc.handlers['steam:sync']({}, ['bytes_1kb', 'clicks_100', 'secret_mute']);
+const n = ipc.handlers['steam:sync']({}, ['bytes_1kb', 'clicks_100', 'secret_rename']);
 check(n === 3 && calls.activate.length === 3, 'sync catches up achievements earned while offline');
 check(ipc.handlers['steam:status']().enabled === true, 'status reports connected');
 

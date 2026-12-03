@@ -46,7 +46,12 @@ purpose, so they are not synced between PCs.
 
 In Steamworks: App Admin, Steam Cloud.
 
-1. Turn Steam Cloud on. Byte quota per user: 10 MB. Number of files per user: 20.
+1. Turn Steam Cloud on. Byte quota per user: 100 MB. Number of files per user: 100.
+   The folder holds up to 16 synced files: 4 accounts, each with its save and 3 backups
+   (`save.json`, `save.bak1.json` to `save.bak3.json`, then `save-2.json` and so on). A
+   save is usually well under 1 MB, and the game refuses to write one over 5 MB, so 16
+   files can never pass 80 MB. The temporary `.json.tmp` file used while writing does not
+   match the pattern below, so it is never synced.
 2. Add an Auto-Cloud root path:
    - Root: `WinAppDataRoaming`
    - Subdirectory: `ByteTime/saves`

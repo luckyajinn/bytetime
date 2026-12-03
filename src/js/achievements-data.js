@@ -83,18 +83,7 @@ export const ACHIEVEMENTS = [
       'The number display has no unit above YB. Your total is past 1024 YB and will be shown in scientific notation from here on.',
       'This is expected behavior. No action is needed.',
     ]),
-  ach('bytes_install_1tb', 'bytes', 'One-Install Wonder', 'Process 1 TB of data in a single install.', { lifetime: TB },
-    SUP, 'One install, one terabyte', [
-      'You processed 1 TB in a single install. Our engineers call this leaving it alone.',
-      'Reinstalling earns Firmware. Not reinstalling earned you this email.',
-    ]),
-
   // ------------------------------------------------------------ Output
-  ach('rate_1b', 'rate', 'Drip Feed', 'Reach 1 B/s of output.', { rate: 1 },
-    SUP, 'Output detected', [
-      'Your machine now produces 1 B/s with no input from you.',
-      'At this rate a floppy disk fills in about two and a half weeks. More programs will shorten that.',
-    ]),
   ach('rate_1kb', 'rate', 'Dial-Up Speed', 'Reach 1 KB/s of output.', { rate: KB },
     DOT, 'is that a modem?', [
       "I heard a whistle through the wall and thought you were dialing in to the internet. It was your fan. It's found a higher note.",
@@ -132,26 +121,10 @@ export const ACHIEVEMENTS = [
       'The Process button has been pressed 100 times.',
       'It is rated for considerably more. Carry on.',
     ]),
-  ach('clicks_2500', 'clicks', 'Tiny Woodpecker', 'Click the Process button 2,500 times.', { clicks: 2500 },
-    DOT, 'what is that tapping', [
-      "There's a tapping now, on top of the fan. Quick little taps, hundreds of them. It sounds like you've got a very small woodpecker in there.",
-      "If it's a real one, tell me. Biscuit would like to meet it.",
-    ]),
   ach('clicks_10000', 'clicks', 'Mouse Marathon', 'Click the Process button 10,000 times.', { clicks: 10000 },
     REX, '10,000 clicks', [
       "Ten thousand clicks. Okay. That's a warm-up for me.",
       'I did mine in one afternoon. Left hand.',
-    ]),
-  ach('clicks_50000', 'clicks', 'Carpal Tunnel Vision', 'Click the Process button 50,000 times.', { clicks: 50000 },
-    SUP, 'Wrist cushion dispatched', [
-      'You have pressed the Process button 50,000 times. A complimentary wrist cushion is in the post.',
-      'It is shaped like a cinnamon roll. It is not edible.',
-      'Programs keep running while you rest.',
-    ]),
-  ach('clicks_100000', 'clicks', 'Six-Figure Finger', 'Click the Process button 100,000 times.', { clicks: 100000 },
-    PIP, 'A hundred thousand clicks', [
-      'Somebody printed your click count and stuck it on the office fridge, next to the snack rota.',
-      'The last thing to go up there was the Apricot launch photo.',
     ]),
   ach('clickbytes_1gb', 'clicks', 'Artisanal Gigabyte', 'Earn 1 GB from clicking the Process button.', { clickBytes: GB },
     PIP, 'Small batch, hand clicked', [
@@ -164,258 +137,112 @@ export const ACHIEVEMENTS = [
       'I see the bumps when I close my eyes. Gus.',
     ]),
 
-  ach('clickbytes_1pb', 'clicks', 'Click Heard Round the Block', 'Earn 1 PB from clicking the Process button.', { clickBytes: PB },
-    DOT, 'you made that yourself?', [
-      "Support says you've made a whole petabyte by clicking. By hand! It's like knitting, if you knitted something the size of the moon.",
-      "I'd tell the whole street, but I've only got Biscuit here and she doesn't gossip.",
-    ]),
-
   // ------------------------------------------------------------ Programs
   ach('textpad_1', 'programs', 'Dear Diary', 'Own 1 Text Pad.', { owned: ['textpad', 1] },
     SUP, 'Text Pad installed', [
       'Your first program is installed. Text Pad produces bytes one keystroke at a time.',
       'Programs keep working when you are not clicking. Each copy you buy adds to your output.',
     ]),
-  ach('textpad_50', 'programs', 'Typing Pool', 'Own 50 Text Pads.', { owned: ['textpad', 50] },
-    DOT, 'it sounds like rain', [
-      'Is that fifty keyboards? Through the wall it sounds like rain on a tin roof.',
-      'I pulled a chair over and read next to it all afternoon.',
-    ]),
   ach('textpad_100', 'programs', 'Novel by Committee', 'Own 100 Text Pads.', { owned: ['textpad', 100] },
     REX, 'a hundred Text Pads?', [
       'A hundred Text Pads. What are they even writing?',
       'Mine are doing my life story. Chapter one is called Faster Than Yours.',
-    ]),
-  ach('textpad_150', 'programs', 'Spell Checker Went Home', 'Own 150 Text Pads.', { owned: ['textpad', 150] },
-    SUP, 'Spell checker unavailable', [
-      'With 150 copies of Text Pad typing at once, the spell checker has stopped responding.',
-      'It left a note. The note has three spelling mistakes.',
     ]),
   ach('screensaver_1', 'programs', 'Bounce House', 'Own 1 Screensaver.', { owned: ['screensaver', 1] },
     SUP, 'Screensaver installed', [
       'Your Screensaver is running. Bouncing shapes should not produce data. The numbers go up anyway.',
       'Engineering has closed the ticket as "working as intended".',
     ]),
-  ach('screensaver_50', 'programs', 'It Hit the Corner', 'Own 50 Screensavers.', { owned: ['screensaver', 50] },
-    DOT, 'it hit the corner', [
-      'I could see your Screensavers through the window last night and ended up watching for an hour. One of the shapes hit the corner. The exact corner!',
-      'I screamed. Biscuit left the room.',
-    ]),
   ach('screensaver_100', 'programs', 'Do Not Stare', 'Own 100 Screensavers.', { owned: ['screensaver', 100] },
     SUP, 'Advisory: 100 Screensavers', [
       'You are running 100 Screensavers. Some users report drowsiness and a wish to buy a lava lamp.',
       'Both pass. Blink now and then.',
-    ]),
-  ach('screensaver_150', 'programs', 'Bouncing Bonbons', 'Own 150 Screensavers.', { owned: ['screensaver', 150] },
-    PIP, 'I drew some of those', [
-      'I drew some of the Screensaver shapes. The round ones are sweets. The square ones are sweets too, I ran out of time.',
-      "150 of them going at once. I've had it up on my second monitor all day.",
     ]),
   ach('mediaplayer_1', 'programs', 'Elevator Music', 'Own 1 Media Player.', { owned: ['mediaplayer', 1] },
     DOT, 'are you in an elevator?', [
       "Hi again, it's Dot. There's elevator music coming through the wall now. Biscuit, my cat, keeps looking up as if we're about to arrive somewhere.",
       "I'm not complaining. It beats the fan on its own.",
     ]),
-  ach('mediaplayer_50', 'programs', 'Shuffle Forever', 'Own 50 Media Players.', { owned: ['mediaplayer', 50] },
-    SUP, 'Playlist length', [
-      '50 Media Players are streaming at once. The combined playlist would take about four hundred years to finish.',
-      'Shuffle and repeat are both on. Neither can be turned off. We have tried.',
-    ]),
   ach('mediaplayer_100', 'programs', 'Skin Collector', 'Own 100 Media Players.', { owned: ['mediaplayer', 100] },
     REX, 'nice player skins', [
       'Saw your hundred Media Players from my porch. Nice skins, I guess.',
       "Mine's a race car with flames. The flames don't make it faster. It was already faster.",
-    ]),
-  ach('mediaplayer_150', 'programs', 'Wall of Sound', 'Own 150 Media Players.', { owned: ['mediaplayer', 150] },
-    DOT, 'the wall is singing', [
-      "The wall hums along with your music now. I caught myself humming too, in the kitchen, and I don't even know the song.",
-      "Biscuit sways. I wouldn't call it dancing.",
     ]),
   ach('webcrawler_1', 'programs', 'Itsy Bitsy Crawler', 'Own 1 Web Crawler.', { owned: ['webcrawler', 1] },
     GUS, 'Network notice', [
       'This is Gus. I run the network for this block. Somebody started a Web Crawler and my traffic graph twitched.',
       "It was you. I'm watching the graph. Gus.",
     ]),
-  ach('webcrawler_50', 'programs', 'Still Buffering', 'Own 50 Web Crawlers.', { owned: ['webcrawler', 50] },
-    DOT, 'still buffering', [
-      'I asked you once if you were downloading the entire internet. Are you downloading it fifty times?',
-      'My cooking video has been buffering since Tuesday. I only want to see how the soup turns out.',
-    ]),
   ach('webcrawler_100', 'programs', 'Read the Whole Web', 'Own 100 Web Crawlers.', { owned: ['webcrawler', 100] },
     SUP, 'Crawler report', [
       'Your Web Crawlers report that they have read every page on the web.',
       'Summary of findings: one recipe for lemon bars, and the same cat photo four million times.',
-    ]),
-  ach('webcrawler_150', 'programs', 'Last Page of the Web', 'Own 150 Web Crawlers.', { owned: ['webcrawler', 150] },
-    GUS, 'Re: Network notice', [
-      "Still watching the graph. It stopped twitching. It's a solid block of color now.",
-      'I printed it and hung it in the hallway. Two people have asked who the artist is. Gus.',
-    ]),
-  ach('compiler_1', 'programs', 'Hello, World', 'Own 1 Compiler.', { owned: ['compiler', 1] },
-    SUP, 'First build complete', [
-      'Your Compiler has finished its first build. The output says hello to the world.',
-      'It has started a second build. We have not been told what it is.',
-    ]),
-  ach('compiler_50', 'programs', 'Works on My Machine', 'Own 50 Compilers.', { owned: ['compiler', 50] },
-    PIP, 'It compiles', [
-      'Fifty Compilers. On the OS team, "works on my machine" is what you say right before it doesn\'t. On yours it works fifty times.',
-      'I brought fudge in. Three people had it for breakfast.',
     ]),
   ach('compiler_100', 'programs', 'Build Succeeded at Last', 'Own 100 Compilers.', { owned: ['compiler', 100] },
     GUS, 'Build traffic', [
       '100 Compilers. Your outbound traffic is mostly progress bars.',
       "I don't know how a progress bar counts as data. Not asking. Gus.",
     ]),
-  ach('compiler_150', 'programs', 'Self-Hosting', 'Own 150 Compilers.', { owned: ['compiler', 150] },
-    SUP, 'Compiler dispute', [
-      'One of your Compilers compiled a new Compiler, which then compiled the first one. Both claim to be the original.',
-      'Support does not take sides in these cases.',
-    ]),
-  ach('serverrack_1', 'programs', 'Rack and Roll', 'Own 1 Server Rack.', { owned: ['serverrack', 1] },
-    DOT, 'the wall is warm', [
-      "Did you put something big against our wall? It's warm now. Not hot. About like toast.",
-      "Biscuit has dragged her bed over to it. I'm thinking about mine.",
-    ]),
-  ach('serverrack_50', 'programs', 'Hot Aisle', 'Own 50 Server Racks.', { owned: ['serverrack', 50] },
-    GUS, 'Power draw', [
-      '50 Server Racks. The streetlights dip when your machine wakes up. I filed a report on you.',
-      "Then I filed a second one saying it's fine. It's fine. Gus.",
-    ]),
   ach('serverrack_100', 'programs', 'Standing Room Only', 'Own 100 Server Racks.', { owned: ['serverrack', 100] },
     REX, 'one hundred racks?', [
       "Dot says you've got a hundred Server Racks in there. Where? Do you sleep in the bathtub?",
       "I've got ninety-nine. Going to the store now.",
-    ]),
-  ach('serverrack_150', 'programs', 'Server Farm to Table', 'Own 150 Server Racks.', { owned: ['serverrack', 150] },
-    PIP, 'Fresh from the rack', [
-      "150 Server Racks is a farm. I'd like to visit with a packed lunch and warm my sandwiches on the exhaust.",
-      "The team says that's weird. I say it's free heat.",
-    ]),
-  ach('renderfarm_1', 'programs', 'One Very Shiny Teapot', 'Own 1 Render Farm.', { owned: ['renderfarm', 1] },
-    SUP, 'Render progress: 1%', [
-      'Your Render Farm has started rendering a teapot in very high detail. No completion time is available.',
-      'This is by design. A finished teapot produces no data.',
-    ]),
-  ach('renderfarm_40', 'programs', 'Teapot Collection', 'Own 40 Render Farms.', { owned: ['renderfarm', 40] },
-    DOT, 'can i see a teapot?', [
-      "Support says you're rendering forty teapots. Can I see one? I collect them. Real ones. I have eleven and nowhere left to put them.",
-      "If one of yours could have a cat on it, I'd be very happy.",
     ]),
   ach('renderfarm_80', 'programs', 'Ray-Traced Raisins', 'Own 80 Render Farms.', { owned: ['renderfarm', 80] },
     PIP, 'Rendering request', [
       'Eighty Render Farms. Could one of them do a cinnamon bun instead of a teapot? Once, for the team?',
       "We'd look at it over lunch. Full detail, every raisin.",
     ]),
-  ach('renderfarm_120', 'programs', 'Photorealistic Teapot', 'Own 120 Render Farms.', { owned: ['renderfarm', 120] },
-    REX, 'my teapot is better', [
-      'Heard about your teapots. I render teapots too. Mine have a racing stripe.',
-      "Okay, it's one teapot and I drew it. It still has the stripe.",
-    ]),
   ach('quantumdrive_1', 'programs', 'Both and Neither', 'Own 1 Quantum Drive.', { owned: ['quantumdrive', 1] },
     SUP, 'Your Quantum Drive is installed (and not installed)', [
       'Your Quantum Drive is installed and not installed until you look at it.',
       'It stores every bit as both 0 and 1, which doubles the data. Our office is currently both open and closed. Call either way.',
-    ]),
-  ach('quantumdrive_25', 'programs', 'Superposition Pudding', 'Own 25 Quantum Drives.', { owned: ['quantumdrive', 25] },
-    PIP, 'Quantum dessert', [
-      '25 Quantum Drives. I tried to explain them at lunch with a pudding that was both eaten and not eaten.',
-      'Then I ate it, which ruined the demo.',
     ]),
   ach('quantumdrive_50', 'programs', 'Spooky Bytes at a Distance', 'Own 50 Quantum Drives.', { owned: ['quantumdrive', 50] },
     GUS, 'Something odd', [
       "50 Quantum Drives. The graph shows your traffic before it happens. I've stopped checking the clock.",
       "If you're planning a big day tomorrow, I already know. Gus.",
     ]),
-  ach('quantumdrive_100', 'programs', 'Every Bit Both Ways', 'Own 100 Quantum Drives.', { owned: ['quantumdrive', 100] },
-    DOT, 'is your house there?', [
-      "Odd thing. Some mornings your house is where it always is, and some mornings it's also on the other side of mine.",
-      "Biscuit walked through the wall yesterday and came back smelling of warm dust. I'm not asking you to fix it. I thought you should know.",
-    ]),
   // ------------------------------------------------------------ programs that arrive with later OS versions
-  ach('cloudsync_1', 'programs', 'Silver Lining', 'Own 1 Cloud Sync.', { owned: ['cloudsync', 1] },
-    DOT, "there's a cloud over your roof", [
-      "There's one small cloud in the sky today and it's parked over your roof.",
-      "It's raining ones and zeros on your side of the fence. Biscuit keeps trying to catch them.",
-    ]),
   ach('neuralnet_1', 'programs', 'It Thinks, Therefore', 'Own 1 Neural Net.', { owned: ['neuralnet', 1] },
     PIP, 'your computer guessed my order', [
       'Your Neural Net sent the office a lunch order before any of us were hungry. It got everything right, down to my extra pickles.',
       'Tell it thanks. I suppose it knows.',
-    ]),
-  ach('datalake_1', 'programs', 'Gone Fishing', 'Own 1 Data Lake.', { owned: ['datalake', 1] },
-    GUS, 'Re: Flood warning', [
-      "Your Data Lake has a shoreline. It's on the network map in blue.",
-      'No swimming in the packets. Gus.',
     ]),
   ach('fractalengine_1', 'programs', 'Zoom and Enhance', 'Own 1 Fractal Engine.', { owned: ['fractalengine', 1] },
     REX, 'mine zooms further', [
       "I've got a Fractal Engine too. Mine zooms in one level more than yours.",
       "I haven't checked. I don't need to.",
     ]),
-  ach('hologramserver_1', 'programs', 'Present, Mostly', 'Own 1 Hologram Server.', { owned: ['hologramserver', 1] },
-    SUP, 'About your Hologram Server', [
-      'Our records show that you own a Hologram Server. Our records also show that you do not. Both have been filed.',
-      'Please confirm which is correct when convenient.',
-    ]),
   ach('satelliteuplink_1', 'programs', 'Hello From Orbit', 'Own 1 Satellite Uplink.', { owned: ['satelliteuplink', 1] },
     DOT, 'something waved at me', [
       'A light in the sky blinked at me last night, and it seemed friendly about it. I think it was your satellite.',
       'I flashed the porch light back. We kept that up for a while.',
-    ]),
-  ach('fusioncore_1', 'programs', 'Small Sun', 'Own 1 Fusion Core.', { owned: ['fusioncore', 1] },
-    GUS, 'Re: Power draw', [
-      'Your Fusion Core puts out more power than the block uses. The grid sent me a thank-you card.',
-      'Keep the lid on. Gus.',
     ]),
   ach('swarmbots_1', 'programs', 'Many Hands', 'Own 1 Swarm Bots.', { owned: ['swarmbots', 1] },
     PIP, 'the bots built a cake', [
       'Your Swarm Bots got bored between packets and built us a seven-layer cake. Each layer was one bot thick.',
       'We ate it. A bit crunchy.',
     ]),
-  ach('dysonarray_1', 'programs', 'One Star, Wrapped', 'Own 1 Dyson Array.', { owned: ['dysonarray', 1] },
-    REX, 'I have two stars', [
-      'You wrapped a star in panels? I wrapped two.',
-      "They're smaller stars. Still two.",
-    ]),
   ach('wormholerouter_1', 'programs', 'Shortcut', 'Own 1 Wormhole Router.', { owned: ['wormholerouter', 1] },
     SUP, 'Your mail arrived early', [
       'Because of your new Wormhole Router, this email reached you before we wrote it. We are writing it now.',
       'Please disregard any spelling mistakes we have not made yet.',
-    ]),
-  ach('starforge_1', 'programs', 'Hot Off the Anvil', 'Own 1 Star Forge.', { owned: ['starforge', 1] },
-    DOT, 'sparkly snow', [
-      'It snowed glitter this morning, but only on your side of the fence.',
-      'Biscuit rolled in it. She sparkles now and she knows it.',
     ]),
   ach('dreamcompiler_1', 'programs', 'Sleep Mode, Upgraded', 'Own 1 Dream Compiler.', { owned: ['dreamcompiler', 1] },
     PIP, 'I dreamed in source code', [
       "I fell asleep near the server room and your Dream Compiler built my dream into a working app. It's a calendar for cats.",
       'It ships next month.',
     ]),
-  ach('galaxycluster_1', 'programs', 'Out of Rack Labels', 'Own 1 Galaxy Cluster.', { owned: ['galaxycluster', 1] },
-    GUS, 'Re: Rack space', [
-      'Your Galaxy Cluster has more servers than my rack labels have numbers.',
-      'Using letters now. Gus.',
-    ]),
   ach('entropyreverser_1', 'programs', 'Unbroken Eggs', 'Own 1 Entropy Reverser.', { owned: ['entropyreverser', 1] },
     REX, 'my garage is cleaner', [
       'My Entropy Reverser cleaned my whole garage. Put the dust back into the furniture.',
       "Bet yours can't do that.",
     ]),
-  ach('multiversemirror_1', 'programs', 'Hello, Other Me', 'Own 1 Multiverse Mirror.', { owned: ['multiversemirror', 1] },
-    SUP, 'Ticket received 4,096 times', [
-      'We received the same support ticket from you 4,096 times, each from a slightly different version of you. One of you has a mustache.',
-      'All tickets have been answered. Please share the answers among yourselves.',
-    ]),
   ach('realitykernel_1', 'programs', 'Root Access to Everything', 'Own 1 Reality Kernel.', { owned: ['realitykernel', 1] },
     PIP, 'please do not reboot it', [
       'You own a Reality Kernel now. It runs everything, the office coffee machine included. We think it also runs Tuesdays.',
       'If you ever have to restart it, warn us first.',
-    ]),
-  ach('infiniteloop_1', 'programs', 'Round and Round', 'Own 1 Infinite Loop.', { owned: ['infiniteloop', 1] },
-    DOT, 'is it still going', [
-      "I heard your new program start up this morning. It's still starting up.",
-      'Biscuit has been chasing her tail the whole time.',
     ]),
   ach('bigbyte_1', 'programs', 'The First Byte', 'Own The Big Byte.', { owned: ['bigbyte', 1] },
     PIP, 'you found the first byte', [
@@ -435,11 +262,6 @@ export const ACHIEVEMENTS = [
     DOT, 'a hundred of everything?', [
       "Support told the street you own a hundred of every program there is. I don't know what half of them do, but I know what a hundred of them sounds like through a wall.",
       'I made a cake with every color of sprinkle. Biscuit ate the blue ones and only the blue ones.',
-    ]),
-  ach('total_150', 'programs', 'Desktop Clutter', 'Own 150 programs in total.', { ownedTotal: 150 },
-    SUP, 'Program count: 150', [
-      'You own 150 programs in total. Our tidiness department suggests folders.',
-      'Our sales department suggests more programs. Sales outranks tidiness.',
     ]),
   ach('total_500', 'programs', 'Start Menu Overflow', 'Own 500 programs in total.', { ownedTotal: 500 },
     REX, '500 programs, sure', [
@@ -463,12 +285,6 @@ export const ACHIEVEMENTS = [
       'Thirty upgrades in one install. Same here. Twenty-nine and a sticker that says Turbo.',
       'The sticker does the most.',
     ]),
-  ach('upgrades_45', 'upgrades', 'More Upgrade Than Machine', 'Buy 45 upgrades in one install.', { upgrades: 45 },
-    PIP, 'Forty-five upgrades', [
-      '45 upgrades in one install. I showed the team.',
-      "Somebody asked if we should make more upgrades. Somebody else put their head on the desk. We'll think about it.",
-    ]),
-
   // ------------------------------------------------------------ Reinstalls and upgrades
   ach('reinstall_1', 'prestige', 'Clean Slate', 'Reinstall ByteTime OS once.', { reinstalls: 1 },
     SUP, 'Reinstall complete', [
@@ -484,11 +300,6 @@ export const ACHIEVEMENTS = [
     SUP, 'Setup, tenth visit', [
       'Ten reinstalls. Setup has you on file now and skips the introductions.',
       'You still have to accept the license agreement. Legal will not move on that.',
-    ]),
-  ach('reinstall_25', 'prestige', 'Reinstall Regular', 'Reinstall 25 times.', { reinstalls: 25 },
-    GUS, 'Pattern detected', [
-      '25 reinstalls. It shows on the graph. Quiet, loud, louder, quiet.',
-      'I time my coffee by it. Gus.',
     ]),
   ach('reinstall_50', 'prestige', 'Boot Loop Legend', 'Reinstall 50 times.', { reinstalls: 50 },
     PIP, 'Fifty fresh starts', [
@@ -562,11 +373,6 @@ export const ACHIEVEMENTS = [
       'You have permanently deleted 50 junk files. They included several copies of old homework and a file named readme_dont.txt.',
       'Nobody had read it.',
     ]),
-  ach('junk_1000', 'apps', 'Digital Janitor', 'Delete 1,000 junk files in the Recycle Bin.', { junkDeleted: 1000 },
-    DOT, 'about your trash', [
-      "Support says you've thrown out a thousand junk files. I can't throw anything out. I have a box with every rubber band I've ever owned.",
-      'Tell me how you do it. Or come and take the rubber bands.',
-    ]),
   ach('defrag_10', 'apps', 'Block Party', 'Run Defrag 10 times.', { defragRuns: 10 },
     SUP, 'Defrag summary', [
       'You have run Defrag 10 times. Your files are now stored in neat rows.',
@@ -586,11 +392,6 @@ export const ACHIEVEMENTS = [
     DOT, 'so fast', [
       'Twenty seconds of very fast clicking, then a happy little beep. Support says that was 50 blocks in one go.',
       'I tried Defrag on mine and fixed six. Biscuit got one by walking across the mouse.',
-    ]),
-  ach('bestdefrag_70', 'apps', 'Perfectly Packed', 'Fix 70 blocks in a single Defrag run.', { bestDefrag: 70 },
-    PIP, 'Seventy blocks', [
-      "70 blocks in one Defrag run. When we built Defrag we didn't think anyone could get there. We set the number as a joke.",
-      'Your score is taped above the candy jar now.',
     ]),
   ach('play_1h', 'apps', 'Just One More Byte', 'Play for 1 hour.', { playTime: HOUR },
     DOT, 'an hour already?', [
@@ -612,11 +413,6 @@ export const ACHIEVEMENTS = [
       'You have read 40 emails. Most users delete ours unopened.',
       'To mark the occasion we have sent you one more. We apologize for the extra email.',
     ]),
-  ach('mail_80', 'apps', 'Pen Pal', 'Read 80 emails.', { mailRead: 80 },
-    DOT, 'we should write more', [
-      "Support says you've read eighty emails. I hope a few were mine.",
-      "You could also knock on the wall, you know. I'd knock back. Two for yes, three for cake.",
-    ]),
   ach('ach_20', 'apps', 'Gold Star Sticker', 'Unlock 20 other achievements.', { achievements: 20 },
     SUP, 'Twenty achievements', [
       'You have unlocked 20 achievements.',
@@ -626,11 +422,6 @@ export const ACHIEVEMENTS = [
     DOT, 'you have so many trophies', [
       'Support keeps telling the street about your achievements. Forty now! You need a shelf for them.',
       "I've got a spare. Biscuit's on it at the moment, but she can be moved.",
-    ]),
-  ach('ach_70', 'apps', 'Overachiever', 'Unlock 70 other achievements.', { achievements: 70 },
-    REX, '70 achievements', [
-      'Seventy achievements? Leave some for the rest of us.',
-      "I've got sixty. Fifty-nine without the one I made up, and I'm counting that one.",
     ]),
   // ------------------------------------------------------------ Packet Sorter
   ach('sorter_first', 'apps', 'Mail Room', 'Play a round of Packet Sorter.', { sorterRuns: 1 },
@@ -647,11 +438,6 @@ export const ACHIEVEMENTS = [
     REX, 'I sort faster', [
       "Forty points? I got forty-one. Different day. You wouldn't have seen it.",
     ]),
-  ach('sorter_runs_50', 'apps', 'Belt Veteran', 'Play 50 rounds of Packet Sorter.', { sorterRuns: 50 },
-    SUP, 'Your conveyor belt', [
-      'Your conveyor belt has completed 50 rounds. We have scheduled it one day of leave.',
-      'It has declined.',
-    ]),
   // ------------------------------------------------------------ random events
   ach('events_packet_1', 'apps', 'Special Delivery', 'Catch your first Lucky Packet.', { packets: 1 },
     DOT, 'a shiny thing flew past', [
@@ -663,41 +449,16 @@ export const ACHIEVEMENTS = [
       "Lucky Packets aren't supposed to leave the network. Yours keep turning up on your desktop.",
       "I've stopped looking into it. Keep catching them. Gus.",
     ]),
-  ach('events_packet_100', 'apps', 'Postmaster General', 'Catch 100 Lucky Packets.', { packets: 100 },
-    SUP, 'Your packet record', [
-      'You have caught 100 Lucky Packets. That is more than our whole support team combined.',
-      'We would offer you a job, but there is no budget.',
-    ]),
   ach('events_popup_1', 'apps', 'I Clicked the Ad', 'Claim a prize from a pop-up offer.', { popups: 1 },
     PIP, 'about those pop-ups', [
       'Yes, the pop-ups are ours. I know how they look. The prizes are real.',
       "Don't tell the office I wrote the RAM one.",
     ]),
-  ach('events_popup_25', 'apps', 'Prize Winner, Again', 'Claim 25 pop-up prizes.', { popups: 25 },
-    REX, 'I win prizes too', [
-      "Twenty-five pop-up prizes? I've won 26. One was only an ad, but I clicked it first.",
-    ]),
-  ach('events_bytes_1gb', 'apps', 'Windfall', 'Earn 1 GB in total from random events.', { eventBytes: GB },
-    SUP, 'A gigabyte of luck', [
-      'You have earned 1 GB in total from Lucky Packets and pop-up prizes. We checked the figure twice.',
-      'None of it was skill.',
-    ]),
-
   // ------------------------------------------------------------ Secret
   ach('secret_rename', 'secret', 'Hello, My Name Is', 'Change your user name in Settings.', { event: 'rename' },
     SUP, 'Name change received', [
       'Your user name has been changed. We have updated our records, your mailbox and the name tag on your file.',
       'Further changes may require a longer name tag.',
-    ], true),
-  ach('secret_mute', 'secret', 'Library Mode', 'Mute all sound.', { event: 'mute' },
-    DOT, 'so quiet', [
-      'It went quiet over there all at once. No beeps, no chimes. It gave me a turn.',
-      "Then I heard the fan and knew you were fine. You can't mute the fan.",
-    ], true),
-  ach('secret_lowquality', 'secret', 'Potato Mode', 'Set texture quality to Low.', { event: 'lowQuality' },
-    PIP, 'Textures on Low', [
-      'You set textures to Low. Everything looks like a chocolate bar that melted in a hot car and set again.',
-      'Two people on the team run it that way on purpose. They call it the crunchy look.',
     ], true),
   ach('secret_fullbin', 'secret', 'Full House Cleaning', 'Empty the Recycle Bin while it holds 6 files.', { event: 'fullBin' },
     SUP, 'Recycle Bin emptied at capacity', [
@@ -723,11 +484,6 @@ export const ACHIEVEMENTS = [
     DOT, 'welcome back', [
       "Your fan stopped for a while and the whole street went quiet. I could hear my fridge. I didn't like it.",
       "Glad you're back. Biscuit sat by the wall the whole time.",
-    ], true),
-  ach('secret_manywindows', 'secret', 'Desktop Lasagna', 'Keep 8 or more apps open at the same time.', { event: 'manyWindows' },
-    PIP, 'So many things open', [
-      'Eight or more apps open at once, all stacked up. Your desktop looks like a lasagna. I mean that kindly.',
-      "Don't tell me which layer is the cheese.",
     ], true),
   ach('secret_readallmail', 'secret', 'Inbox Zero', 'Read every email while you have at least 20.', { event: 'readAllMail' },
     SUP, 'No unread mail', [

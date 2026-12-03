@@ -686,7 +686,7 @@ const SHOTS = [
     name: '07-fudge-achievements',
     desc: 'Fudge: the Achievements app, with over half the badges unlocked and one picked to show how it was earned.',
     save: { os: 4, lifetime: 6e19, bytes: 2e19, total: 8e20, programs: LATE_PROGRAMS(4), reinstalls: 22, firmware: 8, firmwareTotal: 900,
-      fw: { overclock: 4, turbo_click: 3, bulk_buy: 1, quick_boot: 1 }, keepAch: [...veteran(4), 'reinstall_25', 'firmware_500', 'all_50', 'all_100', 'webcrawler_100', 'mediaplayer_100'],
+      fw: { overclock: 4, turbo_click: 3, bulk_buy: 1, quick_boot: 1 }, keepAch: [...veteran(4), 'all_100', 'webcrawler_100', 'mediaplayer_100', 'compiler_100'],
       playTime: 30 * 3600, clicks: 52000, stats: { junkDeleted: 400, defragRuns: 60, bestDefrag: 49, sorterRuns: 18, bestSorter: 31 } },
     async run(page) {
       await closeApp(page, 'store');

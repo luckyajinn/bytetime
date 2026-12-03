@@ -133,15 +133,15 @@ gain is at least half their Firmware total, or enough to afford the next OS Upgr
 
 | Version | Active | Idle |
 | --- | --- | --- |
-| Baklava | 2h 13m | 3h 39m |
-| Churro | 3h 27m | 5h 51m |
-| Dango | 4h 26m | 7h 31m |
-| Fudge | 5h 45m | 10h 8m |
-| Gelato | 8h 51m | 17h 28m |
-| Halva | 13h 15m | 28h 14m |
-| Iced Bun | 20h 16m | 45h 36m |
-| Jalebi | 31h 41m | 76h 54m |
-| Kulfi | 51h 37m | 132h 57m |
+| Baklava | 2h 16m | 3h 49m |
+| Churro | 3h 34m | 6h 10m |
+| Dango | 4h 39m | 8h 2m |
+| Fudge | 6h 11m | 11h 3m |
+| Gelato | 9h 51m | 19h 45m |
+| Halva | 15h 8m | 32h 40m |
+| Iced Bun | 22h 48m | 53h 13m |
+| Jalebi | 37h 25m | 90h 52m |
+| Kulfi | 64h 3m | 160h 28m |
 
 Real players lose time to reading, menus and breaks, so expect longer. Before this table
 the step size grew x8,100 a version and Kulfi was out of reach.

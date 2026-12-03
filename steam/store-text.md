@@ -39,7 +39,7 @@ Programs keep working while the game is closed, for up to 8 hours at first.
 - Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)
 - A Music app with 10 original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings)
 - A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off
-- 138 achievements in 8 categories, 12 of them secret. Each one makes your programs 1% faster and arrives with its own email
+- 90 achievements in 8 categories, 9 of them secret. Each one makes your programs 1% faster and arrives with its own email
 - Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
 - Two mini-games: Defrag (20 seconds, for a timed speed boost) and Packet Sorter (30 seconds, for Bytes)
 - Offline progress, so your programs keep working while the game is closed

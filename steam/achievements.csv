@@ -8,8 +8,6 @@ BYTES_1EB,Extra Sprinkles,Process 1 EB of data in total.,false,achievements/byte
 BYTES_1ZB,Off the Chart,Process 1 ZB of data in total.,false,achievements/bytes_1zb.jpg,achievements/bytes_1zb_locked.jpg
 BYTES_1YB,The Last Prefix,Process 1 YB of data in total.,false,achievements/bytes_1yb.jpg,achievements/bytes_1yb_locked.jpg
 BYTES_OVERFLOW,Out of Units,Process 1024 YB of data in total.,false,achievements/bytes_overflow.jpg,achievements/bytes_overflow_locked.jpg
-BYTES_INSTALL_1TB,One-Install Wonder,Process 1 TB of data in a single install.,false,achievements/bytes_install_1tb.jpg,achievements/bytes_install_1tb_locked.jpg
-RATE_1B,Drip Feed,Reach 1 B/s of output.,false,achievements/rate_1b.jpg,achievements/rate_1b_locked.jpg
 RATE_1KB,Dial-Up Speed,Reach 1 KB/s of output.,false,achievements/rate_1kb.jpg,achievements/rate_1kb_locked.jpg
 RATE_1MB,Broadband,Reach 1 MB/s of output.,false,achievements/rate_1mb.jpg,achievements/rate_1mb_locked.jpg
 RATE_1GB,Fire Hose,Reach 1 GB/s of output.,false,achievements/rate_1gb.jpg,achievements/rate_1gb_locked.jpg
@@ -17,76 +15,41 @@ RATE_1TB,Sugar Rush,Reach 1 TB/s of output.,false,achievements/rate_1tb.jpg,achi
 RATE_1PB,Ludicrous Bitrate,Reach 1 PB/s of output.,false,achievements/rate_1pb.jpg,achievements/rate_1pb_locked.jpg
 RATE_1EB,Pink Alert,Reach 1 EB/s of output.,false,achievements/rate_1eb.jpg,achievements/rate_1eb_locked.jpg
 CLICKS_100,Warm-Up,Click the Process button 100 times.,false,achievements/clicks_100.jpg,achievements/clicks_100_locked.jpg
-CLICKS_2500,Tiny Woodpecker,"Click the Process button 2,500 times.",false,achievements/clicks_2500.jpg,achievements/clicks_2500_locked.jpg
 CLICKS_10000,Mouse Marathon,"Click the Process button 10,000 times.",false,achievements/clicks_10000.jpg,achievements/clicks_10000_locked.jpg
-CLICKS_50000,Carpal Tunnel Vision,"Click the Process button 50,000 times.",false,achievements/clicks_50000.jpg,achievements/clicks_50000_locked.jpg
-CLICKS_100000,Six-Figure Finger,"Click the Process button 100,000 times.",false,achievements/clicks_100000.jpg,achievements/clicks_100000_locked.jpg
 CLICKBYTES_1GB,Artisanal Gigabyte,Earn 1 GB from clicking the Process button.,false,achievements/clickbytes_1gb.jpg,achievements/clickbytes_1gb_locked.jpg
 CLICKBYTES_1TB,Hand-Churned Terabyte,Earn 1 TB from clicking the Process button.,false,achievements/clickbytes_1tb.jpg,achievements/clickbytes_1tb_locked.jpg
-CLICKBYTES_1PB,Click Heard Round the Block,Earn 1 PB from clicking the Process button.,false,achievements/clickbytes_1pb.jpg,achievements/clickbytes_1pb_locked.jpg
 TEXTPAD_1,Dear Diary,Own 1 Text Pad.,false,achievements/textpad_1.jpg,achievements/textpad_1_locked.jpg
-TEXTPAD_50,Typing Pool,Own 50 Text Pads.,false,achievements/textpad_50.jpg,achievements/textpad_50_locked.jpg
 TEXTPAD_100,Novel by Committee,Own 100 Text Pads.,false,achievements/textpad_100.jpg,achievements/textpad_100_locked.jpg
-TEXTPAD_150,Spell Checker Went Home,Own 150 Text Pads.,false,achievements/textpad_150.jpg,achievements/textpad_150_locked.jpg
 SCREENSAVER_1,Bounce House,Own 1 Screensaver.,false,achievements/screensaver_1.jpg,achievements/screensaver_1_locked.jpg
-SCREENSAVER_50,It Hit the Corner,Own 50 Screensavers.,false,achievements/screensaver_50.jpg,achievements/screensaver_50_locked.jpg
 SCREENSAVER_100,Do Not Stare,Own 100 Screensavers.,false,achievements/screensaver_100.jpg,achievements/screensaver_100_locked.jpg
-SCREENSAVER_150,Bouncing Bonbons,Own 150 Screensavers.,false,achievements/screensaver_150.jpg,achievements/screensaver_150_locked.jpg
 MEDIAPLAYER_1,Elevator Music,Own 1 Media Player.,false,achievements/mediaplayer_1.jpg,achievements/mediaplayer_1_locked.jpg
-MEDIAPLAYER_50,Shuffle Forever,Own 50 Media Players.,false,achievements/mediaplayer_50.jpg,achievements/mediaplayer_50_locked.jpg
 MEDIAPLAYER_100,Skin Collector,Own 100 Media Players.,false,achievements/mediaplayer_100.jpg,achievements/mediaplayer_100_locked.jpg
-MEDIAPLAYER_150,Wall of Sound,Own 150 Media Players.,false,achievements/mediaplayer_150.jpg,achievements/mediaplayer_150_locked.jpg
 WEBCRAWLER_1,Itsy Bitsy Crawler,Own 1 Web Crawler.,false,achievements/webcrawler_1.jpg,achievements/webcrawler_1_locked.jpg
-WEBCRAWLER_50,Still Buffering,Own 50 Web Crawlers.,false,achievements/webcrawler_50.jpg,achievements/webcrawler_50_locked.jpg
 WEBCRAWLER_100,Read the Whole Web,Own 100 Web Crawlers.,false,achievements/webcrawler_100.jpg,achievements/webcrawler_100_locked.jpg
-WEBCRAWLER_150,Last Page of the Web,Own 150 Web Crawlers.,false,achievements/webcrawler_150.jpg,achievements/webcrawler_150_locked.jpg
-COMPILER_1,"Hello, World",Own 1 Compiler.,false,achievements/compiler_1.jpg,achievements/compiler_1_locked.jpg
-COMPILER_50,Works on My Machine,Own 50 Compilers.,false,achievements/compiler_50.jpg,achievements/compiler_50_locked.jpg
 COMPILER_100,Build Succeeded at Last,Own 100 Compilers.,false,achievements/compiler_100.jpg,achievements/compiler_100_locked.jpg
-COMPILER_150,Self-Hosting,Own 150 Compilers.,false,achievements/compiler_150.jpg,achievements/compiler_150_locked.jpg
-SERVERRACK_1,Rack and Roll,Own 1 Server Rack.,false,achievements/serverrack_1.jpg,achievements/serverrack_1_locked.jpg
-SERVERRACK_50,Hot Aisle,Own 50 Server Racks.,false,achievements/serverrack_50.jpg,achievements/serverrack_50_locked.jpg
 SERVERRACK_100,Standing Room Only,Own 100 Server Racks.,false,achievements/serverrack_100.jpg,achievements/serverrack_100_locked.jpg
-SERVERRACK_150,Server Farm to Table,Own 150 Server Racks.,false,achievements/serverrack_150.jpg,achievements/serverrack_150_locked.jpg
-RENDERFARM_1,One Very Shiny Teapot,Own 1 Render Farm.,false,achievements/renderfarm_1.jpg,achievements/renderfarm_1_locked.jpg
-RENDERFARM_40,Teapot Collection,Own 40 Render Farms.,false,achievements/renderfarm_40.jpg,achievements/renderfarm_40_locked.jpg
 RENDERFARM_80,Ray-Traced Raisins,Own 80 Render Farms.,false,achievements/renderfarm_80.jpg,achievements/renderfarm_80_locked.jpg
-RENDERFARM_120,Photorealistic Teapot,Own 120 Render Farms.,false,achievements/renderfarm_120.jpg,achievements/renderfarm_120_locked.jpg
 QUANTUMDRIVE_1,Both and Neither,Own 1 Quantum Drive.,false,achievements/quantumdrive_1.jpg,achievements/quantumdrive_1_locked.jpg
-QUANTUMDRIVE_25,Superposition Pudding,Own 25 Quantum Drives.,false,achievements/quantumdrive_25.jpg,achievements/quantumdrive_25_locked.jpg
 QUANTUMDRIVE_50,Spooky Bytes at a Distance,Own 50 Quantum Drives.,false,achievements/quantumdrive_50.jpg,achievements/quantumdrive_50_locked.jpg
-QUANTUMDRIVE_100,Every Bit Both Ways,Own 100 Quantum Drives.,false,achievements/quantumdrive_100.jpg,achievements/quantumdrive_100_locked.jpg
-CLOUDSYNC_1,Silver Lining,Own 1 Cloud Sync.,false,achievements/cloudsync_1.jpg,achievements/cloudsync_1_locked.jpg
 NEURALNET_1,"It Thinks, Therefore",Own 1 Neural Net.,false,achievements/neuralnet_1.jpg,achievements/neuralnet_1_locked.jpg
-DATALAKE_1,Gone Fishing,Own 1 Data Lake.,false,achievements/datalake_1.jpg,achievements/datalake_1_locked.jpg
 FRACTALENGINE_1,Zoom and Enhance,Own 1 Fractal Engine.,false,achievements/fractalengine_1.jpg,achievements/fractalengine_1_locked.jpg
-HOLOGRAMSERVER_1,"Present, Mostly",Own 1 Hologram Server.,false,achievements/hologramserver_1.jpg,achievements/hologramserver_1_locked.jpg
 SATELLITEUPLINK_1,Hello From Orbit,Own 1 Satellite Uplink.,false,achievements/satelliteuplink_1.jpg,achievements/satelliteuplink_1_locked.jpg
-FUSIONCORE_1,Small Sun,Own 1 Fusion Core.,false,achievements/fusioncore_1.jpg,achievements/fusioncore_1_locked.jpg
 SWARMBOTS_1,Many Hands,Own 1 Swarm Bots.,false,achievements/swarmbots_1.jpg,achievements/swarmbots_1_locked.jpg
-DYSONARRAY_1,"One Star, Wrapped",Own 1 Dyson Array.,false,achievements/dysonarray_1.jpg,achievements/dysonarray_1_locked.jpg
 WORMHOLEROUTER_1,Shortcut,Own 1 Wormhole Router.,false,achievements/wormholerouter_1.jpg,achievements/wormholerouter_1_locked.jpg
-STARFORGE_1,Hot Off the Anvil,Own 1 Star Forge.,false,achievements/starforge_1.jpg,achievements/starforge_1_locked.jpg
 DREAMCOMPILER_1,"Sleep Mode, Upgraded",Own 1 Dream Compiler.,false,achievements/dreamcompiler_1.jpg,achievements/dreamcompiler_1_locked.jpg
-GALAXYCLUSTER_1,Out of Rack Labels,Own 1 Galaxy Cluster.,false,achievements/galaxycluster_1.jpg,achievements/galaxycluster_1_locked.jpg
 ENTROPYREVERSER_1,Unbroken Eggs,Own 1 Entropy Reverser.,false,achievements/entropyreverser_1.jpg,achievements/entropyreverser_1_locked.jpg
-MULTIVERSEMIRROR_1,"Hello, Other Me",Own 1 Multiverse Mirror.,false,achievements/multiversemirror_1.jpg,achievements/multiversemirror_1_locked.jpg
 REALITYKERNEL_1,Root Access to Everything,Own 1 Reality Kernel.,false,achievements/realitykernel_1.jpg,achievements/realitykernel_1_locked.jpg
-INFINITELOOP_1,Round and Round,Own 1 Infinite Loop.,false,achievements/infiniteloop_1.jpg,achievements/infiniteloop_1_locked.jpg
 BIGBYTE_1,The First Byte,Own The Big Byte.,false,achievements/bigbyte_1.jpg,achievements/bigbyte_1_locked.jpg
 ALL_1,Full Install,Own at least 1 of every program.,false,achievements/all_1.jpg,achievements/all_1_locked.jpg
 ALL_25,Balanced Breakfast,Own at least 25 of every program.,false,achievements/all_25.jpg,achievements/all_25_locked.jpg
 ALL_100,A Hundred of Everything,Own at least 100 of every program.,false,achievements/all_100.jpg,achievements/all_100_locked.jpg
-TOTAL_150,Desktop Clutter,Own 150 programs in total.,false,achievements/total_150.jpg,achievements/total_150_locked.jpg
 TOTAL_500,Start Menu Overflow,Own 500 programs in total.,false,achievements/total_500.jpg,achievements/total_500_locked.jpg
 UPGRADES_5,Some Assembly Required,Buy 5 upgrades in one install.,false,achievements/upgrades_5.jpg,achievements/upgrades_5_locked.jpg
 UPGRADES_15,Tune-Up Time,Buy 15 upgrades in one install.,false,achievements/upgrades_15.jpg,achievements/upgrades_15_locked.jpg
 UPGRADES_30,Fully Loaded,Buy 30 upgrades in one install.,false,achievements/upgrades_30.jpg,achievements/upgrades_30_locked.jpg
-UPGRADES_45,More Upgrade Than Machine,Buy 45 upgrades in one install.,false,achievements/upgrades_45.jpg,achievements/upgrades_45_locked.jpg
 REINSTALL_1,Clean Slate,Reinstall ByteTime OS once.,false,achievements/reinstall_1.jpg,achievements/reinstall_1_locked.jpg
 REINSTALL_5,Format and Repeat,Reinstall 5 times.,false,achievements/reinstall_5.jpg,achievements/reinstall_5_locked.jpg
 REINSTALL_10,Install Wizard,Reinstall 10 times.,false,achievements/reinstall_10.jpg,achievements/reinstall_10_locked.jpg
-REINSTALL_25,Reinstall Regular,Reinstall 25 times.,false,achievements/reinstall_25.jpg,achievements/reinstall_25_locked.jpg
 REINSTALL_50,Boot Loop Legend,Reinstall 50 times.,false,achievements/reinstall_50.jpg,achievements/reinstall_50_locked.jpg
 FIRMWARE_10,Firm Handshake,Earn 10 Firmware in one OS version.,false,achievements/firmware_10.jpg,achievements/firmware_10_locked.jpg
 FIRMWARE_100,Hard Wired,Earn 100 Firmware in one OS version.,false,achievements/firmware_100.jpg,achievements/firmware_100_locked.jpg
@@ -101,39 +64,28 @@ OS_ICEDBUN,Bun Voyage,Upgrade ByteTime OS to Iced Bun.,false,achievements/os_ice
 OS_JALEBI,Jalebi Spiral,Upgrade ByteTime OS to Jalebi.,false,achievements/os_jalebi.jpg,achievements/os_jalebi_locked.jpg
 OS_KULFI,Cool as Kulfi,Upgrade ByteTime OS to Kulfi.,false,achievements/os_kulfi.jpg,achievements/os_kulfi_locked.jpg
 JUNK_50,Taking Out the Trash,Delete 50 junk files in the Recycle Bin.,false,achievements/junk_50.jpg,achievements/junk_50_locked.jpg
-JUNK_1000,Digital Janitor,"Delete 1,000 junk files in the Recycle Bin.",false,achievements/junk_1000.jpg,achievements/junk_1000_locked.jpg
 DEFRAG_10,Block Party,Run Defrag 10 times.,false,achievements/defrag_10.jpg,achievements/defrag_10_locked.jpg
 DEFRAG_100,Defrag Devotee,Run Defrag 100 times.,false,achievements/defrag_100.jpg,achievements/defrag_100_locked.jpg
 BESTDEFRAG_30,Tidy Sectors,Fix 30 blocks in a single Defrag run.,false,achievements/bestdefrag_30.jpg,achievements/bestdefrag_30_locked.jpg
 BESTDEFRAG_50,Speedy Sweeper,Fix 50 blocks in a single Defrag run.,false,achievements/bestdefrag_50.jpg,achievements/bestdefrag_50_locked.jpg
-BESTDEFRAG_70,Perfectly Packed,Fix 70 blocks in a single Defrag run.,false,achievements/bestdefrag_70.jpg,achievements/bestdefrag_70_locked.jpg
 PLAY_1H,Just One More Byte,Play for 1 hour.,false,achievements/play_1h.jpg,achievements/play_1h_locked.jpg
 PLAY_10H,Screen Tan,Play for 10 hours.,false,achievements/play_10h.jpg,achievements/play_10h_locked.jpg
 PLAY_100H,Part of the Furniture,Play for 100 hours.,false,achievements/play_100h.jpg,achievements/play_100h_locked.jpg
 MAIL_40,Inbox Explorer,Read 40 emails.,false,achievements/mail_40.jpg,achievements/mail_40_locked.jpg
-MAIL_80,Pen Pal,Read 80 emails.,false,achievements/mail_80.jpg,achievements/mail_80_locked.jpg
 ACH_20,Gold Star Sticker,Unlock 20 other achievements.,false,achievements/ach_20.jpg,achievements/ach_20_locked.jpg
 ACH_40,Trophy Shelf,Unlock 40 other achievements.,false,achievements/ach_40.jpg,achievements/ach_40_locked.jpg
-ACH_70,Overachiever,Unlock 70 other achievements.,false,achievements/ach_70.jpg,achievements/ach_70_locked.jpg
 SORTER_FIRST,Mail Room,Play a round of Packet Sorter.,false,achievements/sorter_first.jpg,achievements/sorter_first_locked.jpg
 SORTER_BEST_20,Quick Hands,Score 20 points in one Packet Sorter round.,false,achievements/sorter_best_20.jpg,achievements/sorter_best_20_locked.jpg
 SORTER_BEST_40,Sorting Machine,Score 40 points in one Packet Sorter round.,false,achievements/sorter_best_40.jpg,achievements/sorter_best_40_locked.jpg
-SORTER_RUNS_50,Belt Veteran,Play 50 rounds of Packet Sorter.,false,achievements/sorter_runs_50.jpg,achievements/sorter_runs_50_locked.jpg
 EVENTS_PACKET_1,Special Delivery,Catch your first Lucky Packet.,false,achievements/events_packet_1.jpg,achievements/events_packet_1_locked.jpg
 EVENTS_PACKET_25,Packet Collector,Catch 25 Lucky Packets.,false,achievements/events_packet_25.jpg,achievements/events_packet_25_locked.jpg
-EVENTS_PACKET_100,Postmaster General,Catch 100 Lucky Packets.,false,achievements/events_packet_100.jpg,achievements/events_packet_100_locked.jpg
 EVENTS_POPUP_1,I Clicked the Ad,Claim a prize from a pop-up offer.,false,achievements/events_popup_1.jpg,achievements/events_popup_1_locked.jpg
-EVENTS_POPUP_25,"Prize Winner, Again",Claim 25 pop-up prizes.,false,achievements/events_popup_25.jpg,achievements/events_popup_25_locked.jpg
-EVENTS_BYTES_1GB,Windfall,Earn 1 GB in total from random events.,false,achievements/events_bytes_1gb.jpg,achievements/events_bytes_1gb_locked.jpg
 SECRET_RENAME,"Hello, My Name Is",Change your user name in Settings.,true,achievements/secret_rename.jpg,achievements/secret_rename_locked.jpg
-SECRET_MUTE,Library Mode,Mute all sound.,true,achievements/secret_mute.jpg,achievements/secret_mute_locked.jpg
-SECRET_LOWQUALITY,Potato Mode,Set texture quality to Low.,true,achievements/secret_lowquality.jpg,achievements/secret_lowquality_locked.jpg
 SECRET_FULLBIN,Full House Cleaning,Empty the Recycle Bin while it holds 6 files.,true,achievements/secret_fullbin.jpg,achievements/secret_fullbin_locked.jpg
 SECRET_NIGHTOWL,Midnight Snacker,Play between midnight and 4 AM.,true,achievements/secret_nightowl.jpg,achievements/secret_nightowl_locked.jpg
 SECRET_SPEEDREINSTALL,Microwave Install,Reinstall less than 15 minutes into an install.,true,achievements/secret_speedreinstall.jpg,achievements/secret_speedreinstall_locked.jpg
 SECRET_NOCLICK,"Look, No Hands",Reinstall without clicking the Process button once in that install.,true,achievements/secret_noclick.jpg,achievements/secret_noclick_locked.jpg
 SECRET_SHUTDOWN,Lights Out,Use Shut Down.,true,achievements/secret_shutdown.jpg,achievements/secret_shutdown_locked.jpg
-SECRET_MANYWINDOWS,Desktop Lasagna,Keep 8 or more apps open at the same time.,true,achievements/secret_manywindows.jpg,achievements/secret_manywindows_locked.jpg
 SECRET_READALLMAIL,Inbox Zero,Read every email while you have at least 20.,true,achievements/secret_readallmail.jpg,achievements/secret_readallmail_locked.jpg
 SECRET_CLICKLOGO,Poke the Logo,Click the ByteTime logo on the boot screen.,true,achievements/secret_clicklogo.jpg,achievements/secret_clicklogo_locked.jpg
 SECRET_ZEROBYTES,Flat Broke,Spend down to less than 1 byte with a purchase.,true,achievements/secret_zerobytes.jpg,achievements/secret_zerobytes_locked.jpg
