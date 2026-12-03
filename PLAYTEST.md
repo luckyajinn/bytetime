@@ -32,6 +32,23 @@
 3. Start `dist\win-unpacked\ByteTime.exe` once and play for a minute. While you are
    there, try 125% and 150% Windows display scaling, ten minutes minimized, letting the
    laptop sleep, and (with Steam running) Shift+Tab for the Steam overlay.
+   **Steam overlay check (Electron 45).** The overlay can only be tested on a Windows PC
+   with Steam running and signed in. Until ByteTime has its own App ID, use Valve's
+   public test app 480 (Steam will show you as playing "Spacewar"; achievements will not
+   unlock, which is expected). In PowerShell, in the ByteTime folder:
+   ```
+   $env:BYTETIME_STEAM_APPID = "480"
+   .\dist\win-unpacked\ByteTime.exe
+   ```
+   Then check:
+   - `%APPDATA%\ByteTime\logs\bytetime.log` has a line ending in `Electron 45.6.0. Steam: connected.`
+   - Shift+Tab opens the overlay over the game, it draws smoothly (no black or frozen
+     frame), and Shift+Tab closes it again with the game still running.
+   - The overlay also works in full screen (F11 or Settings, Display).
+   - Steam's small "Press Shift+Tab" notice appears in a corner shortly after start
+     (unless it is turned off in Steam's in-game settings).
+   If the overlay is black, frozen or missing, note it: the fallback is Electron 44.
+   Close the PowerShell window afterwards so the test App ID is not used again.
 4. Hand out the build:
    - Through Steam (best): upload it with SteamPipe to a Steam Playtest app or a
      password-protected beta branch (docs/STEAM.md).

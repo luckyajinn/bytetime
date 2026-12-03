@@ -59,6 +59,11 @@ async function closeDialogs(page) {
   check(lamps2 === '00000110', 'a keyboard press counts and pulses too');
   // Overdrive: the 256th click completes a byte and runs programs x2 for 8 seconds.
   await S(page, () => { const s = window.__bytetime.state; s.clicks = 255; s.buffs = []; s.programs.textpad = Math.max(1, s.programs.textpad); });
+  // 255 clicks can unlock achievements and with them the Achievements app; its dialog
+  // would sit over PROCESS, so let it appear and close it first.
+  await page.waitForTimeout(700);
+  await closeDialogs(page);
+  await S(page, () => { const s = window.__bytetime.state; s.clicks = 255; s.buffs = []; });
   await page.click('[data-k=process]');
   await page.waitForTimeout(250);
   const od = await S(page, () => ({ buffs: JSON.stringify(window.__bytetime.state.buffs.map((b) => [b.kind, b.mult, Math.round(b.left)])), pill: document.querySelector('[data-k=boost]').textContent }));

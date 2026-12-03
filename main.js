@@ -320,6 +320,9 @@ function createWindow() {
       sandbox: true,
       // An idle game keeps running while minimized; the game loop is cheap.
       backgroundThrottling: false,
+      // No spellchecker: the game has nothing to spellcheck, and on Linux Electron would
+      // download dictionaries from the internet (ByteTime makes no network calls).
+      spellcheck: false,
     },
   });
   win.once('ready-to-show', () => win.show());
