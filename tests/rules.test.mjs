@@ -139,6 +139,9 @@ check('tiny rates keep two decimals (0.214 B/s)', formatRate(0.214) === '0.21 B/
 check('whole rates have no decimal', formatRate(12) === '12 B/s' && formatRate(150.7) === '150 B/s');
 check('a running countdown never reads 0s', formatCountdown(0.9) === '1s', formatCountdown(0.9));
 check('two minutes reads 2m, not 2m 0s', formatDuration(120) === '2m' && formatDuration(125) === '2m 5s');
+check('RB and QB follow YB', formatBytes(2 ** 90) === '1.00 RB' && formatBytes(2 ** 100) === '1.00 QB' && formatBytes(1023 * 2 ** 100) === '1023 QB', `${formatBytes(2 ** 90)} ${formatBytes(2 ** 100)}`);
+check('1024 QB and up is scientific notation', formatBytes(2 ** 110) === '1.29e33 B', formatBytes(2 ** 110));
+check('a price that rounds up to 1024 QB is scientific too', formatCost(1023.9 * 2 ** 100) === '1.30e33 B', formatCost(1023.9 * 2 ** 100));
 check('a x10.5 boost shows as x10.5', formatMult(10.5) === '10.5' && formatMult(17.5) === '17.5');
 
 if (failures) {

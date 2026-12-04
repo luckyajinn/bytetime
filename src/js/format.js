@@ -1,4 +1,4 @@
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB', 'RB', 'QB'];
 
 // 'units' shows KB, MB and so on. 'scientific' shows plain bytes in e-notation past 1 MB.
 let numberFormat = 'units';
@@ -21,7 +21,8 @@ function sci(n, digits, mode) {
   return `${m.toFixed(digits)}e${e} B`;
 }
 
-// Bytes in binary units (1 KB = 1024 B), switching to scientific notation past YB.
+// Bytes in binary units (1 KB = 1024 B) up to QB (quettabytes, the last named unit),
+// switching to scientific notation at 1024 QB.
 // round: 'down' (default) for balances and amounts, 'up' for costs and targets.
 export function formatBytes(n, digits = 2, round = 'down') {
   if (!Number.isFinite(n)) return 'Too many bytes';
@@ -40,7 +41,8 @@ export function formatBytes(n, digits = 2, round = 'down') {
   if (v >= 1024) return sci(n, digits, round);
   let d = v >= 100 ? 0 : v >= 10 ? 1 : digits;
   let r = roundTo(v, d, round);
-  if (r >= 1024 && i < UNITS.length - 1) {
+  if (r >= 1024) {
+    if (i === UNITS.length - 1) return sci(n, digits, round); // 1024 QB has no name
     i++;
     r = roundTo(r / 1024, digits, round);
     d = digits;

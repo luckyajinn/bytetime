@@ -6,8 +6,10 @@ BYTES_1TB,Tera Misu,Process 1 TB of data in total.,false,achievements/bytes_1tb.
 BYTES_1PB,Peta Bread,Process 1 PB of data in total.,false,achievements/bytes_1pb.jpg,achievements/bytes_1pb_locked.jpg
 BYTES_1EB,Extra Sprinkles,Process 1 EB of data in total.,false,achievements/bytes_1eb.jpg,achievements/bytes_1eb_locked.jpg
 BYTES_1ZB,Off the Chart,Process 1 ZB of data in total.,false,achievements/bytes_1zb.jpg,achievements/bytes_1zb_locked.jpg
-BYTES_1YB,The Last Prefix,Process 1 YB of data in total.,false,achievements/bytes_1yb.jpg,achievements/bytes_1yb_locked.jpg
-BYTES_OVERFLOW,Out of Units,Process 1024 YB of data in total.,false,achievements/bytes_overflow.jpg,achievements/bytes_overflow_locked.jpg
+BYTES_1YB,Yotta Lotta Bytes,Process 1 YB of data in total.,false,achievements/bytes_1yb.jpg,achievements/bytes_1yb_locked.jpg
+BYTES_1RB,Ronna Round,Process 1 RB of data in total.,false,achievements/bytes_1rb.jpg,achievements/bytes_1rb_locked.jpg
+BYTES_1QB,The Last Prefix,Process 1 QB of data in total.,false,achievements/bytes_1qb.jpg,achievements/bytes_1qb_locked.jpg
+BYTES_OVERFLOW,Out of Units,Process 1024 QB of data in total.,false,achievements/bytes_overflow.jpg,achievements/bytes_overflow_locked.jpg
 RATE_1KB,Dial-Up Speed,Reach 1 KB/s of output.,false,achievements/rate_1kb.jpg,achievements/rate_1kb_locked.jpg
 RATE_1MB,Broadband,Reach 1 MB/s of output.,false,achievements/rate_1mb.jpg,achievements/rate_1mb_locked.jpg
 RATE_1GB,Fire Hose,Reach 1 GB/s of output.,false,achievements/rate_1gb.jpg,achievements/rate_1gb_locked.jpg

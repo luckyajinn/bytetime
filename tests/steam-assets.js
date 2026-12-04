@@ -119,7 +119,7 @@ const CAT_TINT = {
 
 // Short label for the ribbon under the medal, from the achievement's condition.
 function unitLabel(n) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB', 'RB', 'QB'];
   let i = 0;
   while (n >= 1024 && i < units.length - 1) {
     n /= 1024;
@@ -928,7 +928,7 @@ function storeText(K) {
     `Click to process data, buy programs that keep working while you are away, unlock new apps, and reinstall your way up through ${versions.length} OS versions named after sweets.`;
   if (short.length > 300) throw new Error(`short description is ${short.length} characters`);
   const about = [
-    `ByteTime OS, version ${versions[0]}, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going past yottabytes.`,
+    `ByteTime OS, version ${versions[0]}, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going all the way to quettabytes, the biggest unit there is.`,
     `The whole game is a desktop, with a taskbar, a start menu and icons you double-click. New apps show up on it as you process more data. The Program Store has ${progs} programs, from a Text Pad up to a Dyson Array (it wraps a star in solar panels to run one spreadsheet). Control Center sells upgrades. Mail brings notes from ByteTime Support, the neighbors and the OS team. Task Manager shows where your Bytes come from. The Recycle Bin collects old files you can delete for Bytes. Defrag and Packet Sorter are short mini-games that pay a speed boost or a pile of Bytes.`,
     `When an install slows down, reinstall it. You lose your Bytes and programs and get Firmware, which makes every later install faster. Earn enough Firmware and you can upgrade the OS itself. There are ${versions.length} versions, ${versions[0]} to ${versions[versions.length - 1]}. Each one has its own theme, wallpaper and logo, adds two programs, and gives x3 to everything you make.`,
     `After each reinstall, ByteTime OS Setup lets you spend Firmware on permanent upgrades, or on cosmetics such as wallpapers, user pictures, start button colors and sound packs. Cosmetics do not change your numbers, and you keep them through every OS Upgrade.`,
@@ -938,7 +938,7 @@ function storeText(K) {
   if (words < 200 || words > 300) throw new Error(`About this game is ${words} words`);
   const features = [
     `${progs} programs that make Bytes on their own, each with its own upgrades`,
-    `Sizes in real units, from bytes up to yottabytes and past them`,
+    `Sizes in real units, from bytes up to quettabytes and past them`,
     `${versions.length} OS versions to reach: ${versions.join(', ')}`,
     `Each version has its own theme, wallpaper and logo, all drawn for the game`,
     `Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3`,

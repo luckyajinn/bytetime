@@ -15,9 +15,9 @@ ByteTime is an idle game set on the desktop of ByteTime OS, a made-up operating 
 
 ## About this game
 
-(265 words)
+(273 words)
 
-ByteTime OS, version Apricot, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going past yottabytes.
+ByteTime OS, version Apricot, starts you with a PROCESS button and no Bytes. Click it to make some. Ten Bytes buys a Text Pad, which makes Bytes without you. After that the numbers go from bytes to kilobytes to megabytes, and they keep going all the way to quettabytes, the biggest unit there is.
 
 The whole game is a desktop, with a taskbar, a start menu and icons you double-click. New apps show up on it as you process more data. The Program Store has 26 programs, from a Text Pad up to a Dyson Array (it wraps a star in solar panels to run one spreadsheet). Control Center sells upgrades. Mail brings notes from ByteTime Support, the neighbors and the OS team. Task Manager shows where your Bytes come from. The Recycle Bin collects old files you can delete for Bytes. Defrag and Packet Sorter are short mini-games that pay a speed boost or a pile of Bytes.
 
@@ -30,7 +30,7 @@ Programs keep working while the game is closed, for up to 8 hours at first.
 ## Features
 
 - 26 programs that make Bytes on their own, each with its own upgrades
-- Sizes in real units, from bytes up to yottabytes and past them
+- Sizes in real units, from bytes up to quettabytes and past them
 - 10 OS versions to reach: Apricot, Baklava, Churro, Dango, Fudge, Gelato, Halva, Iced Bun, Jalebi, Kulfi
 - Each version has its own theme, wallpaper and logo, all drawn for the game
 - Two kinds of reset: Reinstall for Firmware, then OS Upgrade for a permanent x3
@@ -39,7 +39,7 @@ Programs keep working while the game is closed, for up to 8 hours at first.
 - Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)
 - A Music app with 10 original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings), with sound effects on the same chip
 - A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off
-- 90 achievements in 8 categories, 9 of them secret. Each one makes your programs 1% faster and arrives with its own email
+- 92 achievements in 8 categories, 9 of them secret. Each one makes your programs 1% faster and arrives with its own email
 - Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
 - Two mini-games: Defrag (20 seconds, for a timed speed boost) and Packet Sorter (30 seconds, for Bytes)
 - Offline progress, so your programs keep working while the game is closed

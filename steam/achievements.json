@@ -57,16 +57,32 @@
   },
   {
     "apiName": "BYTES_1YB",
-    "displayName": "The Last Prefix",
+    "displayName": "Yotta Lotta Bytes",
     "description": "Process 1 YB of data in total.",
     "hidden": false,
     "icon": "achievements/bytes_1yb.jpg",
     "iconLocked": "achievements/bytes_1yb_locked.jpg"
   },
   {
+    "apiName": "BYTES_1RB",
+    "displayName": "Ronna Round",
+    "description": "Process 1 RB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1rb.jpg",
+    "iconLocked": "achievements/bytes_1rb_locked.jpg"
+  },
+  {
+    "apiName": "BYTES_1QB",
+    "displayName": "The Last Prefix",
+    "description": "Process 1 QB of data in total.",
+    "hidden": false,
+    "icon": "achievements/bytes_1qb.jpg",
+    "iconLocked": "achievements/bytes_1qb_locked.jpg"
+  },
+  {
     "apiName": "BYTES_OVERFLOW",
     "displayName": "Out of Units",
-    "description": "Process 1024 YB of data in total.",
+    "description": "Process 1024 QB of data in total.",
     "hidden": false,
     "icon": "achievements/bytes_overflow.jpg",
     "iconLocked": "achievements/bytes_overflow_locked.jpg"

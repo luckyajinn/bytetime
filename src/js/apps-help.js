@@ -14,7 +14,7 @@ import { ICONS } from './icons.js';
 import { $, esc } from './apps.js';
 
 // ---------------------------------------------------------------- small formatters
-const UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB', 'RB', 'QB'];
 
 // Short sizes for prose: 16 MB, 128 MB, 4.7 GB.
 function size(n) {

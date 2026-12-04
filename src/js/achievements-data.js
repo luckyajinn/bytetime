@@ -14,6 +14,8 @@ const PB = TB * 1024;
 const EB = PB * 1024;
 const ZB = EB * 1024;
 const YB = ZB * 1024;
+const RB = YB * 1024;
+const QB = RB * 1024;
 const HOUR = 3600;
 
 const SUP = 'ByteTime Support';
@@ -73,14 +75,24 @@ export const ACHIEVEMENTS = [
       '1 ZB lifetime. My graph tops out below that, so I taped a second sheet above the first.',
       'Tape is holding. Gus.',
     ]),
-  ach('bytes_1yb', 'bytes', 'The Last Prefix', 'Process 1 YB of data in total.', { totalLifetime: YB },
-    PIP, 'The biggest unit we have', [
-      'A yottabyte. YB is the last unit the number display knows. When we added it, somebody said nobody would ever get that far, and we all laughed.',
-      'I put nine candles on a cake, one for each unit from B to YB.',
+  ach('bytes_1yb', 'bytes', 'Yotta Lotta Bytes', 'Process 1 YB of data in total.', { totalLifetime: YB },
+    PIP, 'One yottabyte', [
+      'A yottabyte. When we built the number display, YB was the biggest unit there was, so we stopped there. Then the standards people added two more.',
+      'So we added them too. I have ordered a bigger cake, just in case.',
     ]),
-  ach('bytes_overflow', 'bytes', 'Out of Units', 'Process 1024 YB of data in total.', { totalLifetime: YB * 1024 },
+  ach('bytes_1rb', 'bytes', 'Ronna Round', 'Process 1 RB of data in total.', { totalLifetime: RB },
+    GUS, 'Re: Graph update', [
+      '1 RB. Ronnabyte. I had to look it up. It is from 2022.',
+      'Third sheet of paper on the graph now. Gus.',
+    ]),
+  ach('bytes_1qb', 'bytes', 'The Last Prefix', 'Process 1 QB of data in total.', { totalLifetime: QB },
+    PIP, 'The biggest unit there is', [
+      'A quettabyte. QB is the last unit the number display knows, and there is nothing after quetta, not even on the standards list.',
+      'I put eleven candles on the cake, one for each unit from B to QB. The smoke alarm went off at ten.',
+    ]),
+  ach('bytes_overflow', 'bytes', 'Out of Units', 'Process 1024 QB of data in total.', { totalLifetime: QB * 1024 },
     SUP, 'Unit names exhausted', [
-      'The number display has no unit above YB. Your total is past 1024 YB and will be shown in scientific notation from here on.',
+      'The number display has no unit above QB. Your total is past 1024 QB and will be shown in scientific notation from here on.',
       'This is expected behavior. No action is needed.',
     ]),
   // ------------------------------------------------------------ Output
