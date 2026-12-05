@@ -1,6 +1,7 @@
 // Cosmetics: things bought with Firmware that change how the desktop looks and sounds,
 // never how fast it produces. Owned cosmetics are kept forever, through OS Upgrades too.
 import { THEMES } from './themes.js';
+import { NOTE_GLYPH } from './icons.js';
 import { AVATARS, EXTRA_WALLPAPERS } from './cosmetics-art.js';
 
 const SOLIDS = [
@@ -166,6 +167,6 @@ export function cosmeticPreview(id) {
     const o = ORBS[key];
     return `<span class="cz-orb" style="background:radial-gradient(circle at 35% 30%, ${o.a}, ${o.b} 45%, ${o.c})"></span>`;
   }
-  if (kind === 'snd') return '<span class="cz-glyph">&#9835;</span>';
+  if (kind === 'snd') return `<span class="cz-glyph">${NOTE_GLYPH}</span>`;
   return '<span class="cz-glyph">+</span>';
 }

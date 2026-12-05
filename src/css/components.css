@@ -76,7 +76,7 @@
 #start-menu .start-head + .start-body { border-top: 2px solid var(--menu-accent); }
 
 /* ------------------------------------------------------------------ tray volume */
-.tray-volume svg { filter: brightness(1.2); }
+.tray-volume svg { filter: brightness(1.2); transform: scale(1.15); } /* the speaker fills less of its box than the floppy */
 .volume-pop {
   position: absolute; right: 60px; bottom: calc(100% + 4px); width: 90px; padding: 8px 8px 10px; z-index: 8600;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -206,6 +206,7 @@
 .mu-track.locked { cursor: default; color: var(--muted); }
 .mu-track.now { background: var(--row-now); font-weight: 700; }
 .mu-num { color: var(--muted); text-align: right; }
+.mu-num .note-glyph { width: 13px; height: 13px; vertical-align: -1px; }
 .mu-ver { font-size: 11px; color: var(--muted); }
 .mu-len { font-family: monospace; font-size: 11px; color: var(--muted); text-align: right; }
 

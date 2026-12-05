@@ -453,7 +453,7 @@ option { background: #fff; color: var(--text); }
 .start-item-hint { font-size: 11px; }
 .start-side { width: 210px; background: var(--side-bg); border-left: 1px solid var(--side-border); padding: 8px 10px; color: var(--side-text); }
 .start-side-brand { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 8px; }
-.start-side-brand span { width: 22px; height: 22px; display: inline-block; }
+.start-side-brand span { width: 22px; height: 22px; display: inline-block; transform: translateY(-1px); } /* the leaf makes the logo look low */
 .start-side-brand svg { width: 100%; height: 100%; }
 .start-stat { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid var(--side-border); }
 .start-stat span { font-size: 11px; color: var(--side-muted); }

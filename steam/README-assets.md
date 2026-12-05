@@ -43,12 +43,14 @@ of the script and run it again.
 
 ## Store and library art
 
-- Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
-  with the ByteTime wordmark and the Apricot logo on top. The wide capsules put the Byte
-  Processor in front; the tall ones keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
+- Capsules show the real game desktop in Gelato (STORE_OS in the script; the owner
+  chose to lead the store with a later version than Apricot, so the first look is less like a
+  real OS), with the Byte Processor and Program Store, and the ByteTime wordmark and the
+  apricot app logo on top. The wide capsules put the Byte Processor in front; the tall ones
+  keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
   size with device scale factor 1, using `src/css/*.css` and the bundled Noto Sans.
-- `library_hero.png` has no text and no logo, as Steam asks. It is the Apricot wallpaper
-  with the game's app and program icons floating in bubbles on the right, below the apricot branch.
+- `library_hero.png` has no text and no logo, as Steam asks. It is the Gelato wallpaper
+  with the game's app and program icons floating in bubbles on the right.
 - `library_logo.png` is a transparent PNG with only the logo and the wordmark.
 - `page_background.png` shows all 10 OS version wallpapers in slanted strips, dimmed so
   store text reads well on top of it.

@@ -47,6 +47,10 @@ const RECYCLE_BODY =
    <path d="M12 14v11M16 14v11M20 14v11" stroke="#6f93bd" stroke-width="2" stroke-linecap="round"/>
    <path d="M9.5 12.5l1.2 13" stroke="#fff" stroke-opacity=".6" fill="none"/>`;
 
+// Two beamed notes in the text color, drawn so they sit on the text the way a letter does
+// (the note character came from a fallback font and looked thin and low).
+export const NOTE_GLYPH = '<svg class="note-glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 3.2 14 1.4v9.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.6 3.2v9.6" stroke="currentColor" stroke-width="1.6"/><path d="M6.6 3.2 14 1.4v2.4L6.6 5.6z" fill="currentColor"/><ellipse cx="4.6" cy="12.9" rx="2.5" ry="1.9" transform="rotate(-20 4.6 12.9)" fill="currentColor"/><ellipse cx="12" cy="11" rx="2.5" ry="1.9" transform="rotate(-20 12 11)" fill="currentColor"/></svg>';
+
 export const ICONS = {
   // ByteTime OS logo: the Apricot release mark. Same shapes as LOGOS.apricot in
   // themes.js (cleft, stem, leaf, gloss mark, keyline on the clock hands), with

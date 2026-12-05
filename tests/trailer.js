@@ -13,7 +13,9 @@
 //   click ripple of our own that follow the real mouse events Playwright sends.
 // - The music is the game's own (src/js/music.js), rendered with an OfflineAudioContext:
 //   Apricot Morning, then a crossfade to Iced Bun Bakery for the montage and the end card.
-//   Web Audio is not captured, so the in-game sound effects are not in the trailer.
+// - Web Audio is not captured, so the sound effects are rebuilt: the game reports every
+//   sound it plays (window.__sfxHook in sound.js), and the same sounds are rendered from
+//   src/js/chipsfx.js at their in-game level against the music and mixed in.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -40,6 +42,8 @@ const FRAMES = path.join(WORK, 'frames');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const now = () => Date.now() / 1000;
+// Every sound effect the game plays while recording: { name, style, ts } on the frame clock.
+const SFX = [];
 
 // Prefs for recording: the smoothest number updates the game offers, no random events
 // (the scenes call them on cue) and no gameplay balloons over the action.
@@ -93,40 +97,97 @@ function cursorScript(svg) {
 }
 
 // ---------------------------------------------------------------- mouse helpers
+// A hand on a mouse, not a robot: every move follows a curved path that bends a different
+// way each time, speeds up fast and slows down into the target, takes longer for longer
+// distances (Fitts' law), sometimes overshoots and corrects, and carries a little tremor.
+// Aim points are slightly off center and clicks are held like real presses. A seeded random
+// generator keeps every render of the trailer the same.
 const mouse = new WeakMap();
+let seed = 20260424;
+function rand() {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const between = (a, b) => a + rand() * (b - a);
+const gauss = () => (rand() + rand() + rand() - 1.5) / 1.5; // roughly -1 to 1, centred
 
-// Moves the mouse in small steps along a gentle arc, easing in and out, in about ms.
-async function glide(page, x, y, ms = 380) {
-  const p = mouse.get(page) || { x: VIEW.width * 0.75, y: VIEW.height * 0.8 };
-  const dx = x - p.x;
-  const dy = y - p.y;
-  const dist = Math.hypot(dx, dy);
-  const steps = Math.max(2, Math.round(ms / 15));
-  const bend = Math.min(40, dist * 0.08);
-  const t0 = Date.now();
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
-    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const arc = Math.sin(Math.PI * e) * bend;
-    const nx = dist ? -dy / dist : 0;
-    const ny = dist ? dx / dist : 0;
-    await page.mouse.move(p.x + dx * e + nx * arc, p.y + dy * e + ny * arc);
-    await sleep(t0 + (ms * i) / steps - Date.now());
-  }
-  mouse.set(page, { x, y });
+// Fast start, long gentle landing (people slow down more than they speed up).
+const landing = (t) => {
+  const u = Math.pow(t, 0.8);
+  return u * u * u * (u * (6 * u - 15) + 10);
+};
+
+// One reach along a cubic curve from p to q in about ms, with tremor that fades at the end.
+const PATH_LOG = process.env.TRAILER_PATH_LOG ? [] : null; // optional: every pointer position, for checking
+async function move(page, x, y) {
+  if (PATH_LOG) PATH_LOG.push([page._guid || '', Date.now(), Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  await page.mouse.move(x, y);
 }
 
-async function press(page, hold = 45) {
+async function reach(page, p, q, ms) {
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  const dist = Math.hypot(dx, dy);
+  const nx = dist ? -dy / dist : 0;
+  const ny = dist ? dx / dist : 0;
+  const side = rand() < 0.5 ? -1 : 1;
+  const bow1 = side * Math.min(dist * between(0.04, 0.16), 70);
+  const bow2 = side * Math.min(dist * between(-0.04, 0.09), 40);
+  const c1 = { x: p.x + dx * between(0.2, 0.4) + nx * bow1, y: p.y + dy * between(0.2, 0.4) + ny * bow1 };
+  const c2 = { x: p.x + dx * between(0.6, 0.85) + nx * bow2, y: p.y + dy * between(0.6, 0.85) + ny * bow2 };
+  const steps = Math.max(3, Math.round(ms / 16));
+  const t0 = Date.now();
+  for (let i = 1; i <= steps; i++) {
+    const t = landing(i / steps);
+    const a = 1 - t;
+    const shake = i < steps ? (1 - i / steps) * 0.9 : 0;
+    const x = a * a * a * p.x + 3 * a * a * t * c1.x + 3 * a * t * t * c2.x + t * t * t * q.x + gauss() * shake;
+    const y = a * a * a * p.y + 3 * a * a * t * c1.y + 3 * a * t * t * c2.y + t * t * t * q.y + gauss() * shake;
+    await move(page, x, y);
+    await sleep(t0 + (ms * i) / steps + between(-3, 3) - Date.now());
+  }
+}
+
+// Moves to x, y. ms is the planned time for the move; the hand varies it a little.
+async function glide(page, x, y, ms) {
+  const p = mouse.get(page) || { x: VIEW.width * 0.75, y: VIEW.height * 0.8 };
+  const q = { x: x + gauss() * 1.5, y: y + gauss() * 1.5 };
+  const dist = Math.hypot(q.x - p.x, q.y - p.y);
+  if (dist < 1) return;
+  const fitts = 110 + 95 * Math.log2(1 + dist / 24);
+  const time = (ms ?? fitts) * between(0.88, 1.12);
+  // Long, quick moves often overshoot a few pixels and come back.
+  if (dist > 220 && rand() < 0.55) {
+    const k = between(0.025, 0.06);
+    const over = { x: q.x + (q.x - p.x) * k + gauss() * 3, y: q.y + (q.y - p.y) * k + gauss() * 3 };
+    await reach(page, p, over, time * 0.86);
+    await sleep(between(20, 60));
+    await reach(page, over, q, between(90, 150));
+  } else {
+    await reach(page, p, q, time);
+  }
+  mouse.set(page, q);
+}
+
+// A real click: a short settle, then the button held for 60 to 110 ms.
+async function press(page, hold) {
+  await sleep(between(25, 70));
   await page.mouse.down();
-  await sleep(hold);
+  await sleep(hold ?? between(60, 110));
   await page.mouse.up();
 }
 
-// The point at fx, fy inside an element's box (CSS pixels).
-async function spot(page, selector, fx = 0.5, fy = 0.5) {
+// The point at fx, fy inside an element's box (CSS pixels). Without fx and fy, a point
+// near the middle, the way a person aims.
+async function spot(page, selector, fx, fy) {
   const b = await page.locator(selector).first().boundingBox();
   if (!b) throw new Error(`not on screen: ${selector}`);
-  return { x: b.x + b.width * fx, y: b.y + b.height * fy };
+  const ax = fx ?? 0.5 + gauss() * 0.14;
+  const ay = fy ?? 0.5 + gauss() * 0.14;
+  return { x: b.x + b.width * ax, y: b.y + b.height * ay };
 }
 
 async function glideTo(page, selector, ms, fx, fy) {
@@ -135,24 +196,60 @@ async function glideTo(page, selector, ms, fx, fy) {
   return p;
 }
 
-async function clickOn(page, selector, ms = 380, fx, fy) {
+async function clickOn(page, selector, ms, fx, fy) {
   await glideTo(page, selector, ms, fx, fy);
   await press(page);
 }
 
-// Clicks the PROCESS chip n times at about cps clicks a second, with a little hand jitter.
+// Clicks the PROCESS chip n times at about cps clicks a second. The hand drifts a little
+// between clicks and the rhythm is uneven, like real fast clicking.
 async function tapProcess(page, n, cps = 9) {
   const b = await page.locator('.window[data-app=processor] [data-k=process]').boundingBox();
-  const cx = b.x + b.width * 0.5;
-  const cy = b.y + b.height * 0.52;
+  const home = { x: b.x + b.width * (0.5 + gauss() * 0.08), y: b.y + b.height * (0.52 + gauss() * 0.08) };
+  let at = mouse.get(page) || home;
+  if (Math.hypot(at.x - home.x, at.y - home.y) > 30) {
+    await glide(page, home.x, home.y);
+    at = home;
+  }
   for (let i = 0; i < n; i++) {
     const t0 = Date.now();
-    const a = i * 2.4;
-    await page.mouse.move(cx + Math.cos(a) * b.width * 0.16, cy + Math.sin(a) * b.height * 0.14);
-    mouse.set(page, { x: cx + Math.cos(a) * b.width * 0.16, y: cy + Math.sin(a) * b.height * 0.14 });
-    await press(page, 35);
-    await sleep(t0 + 1000 / cps - Date.now());
+    at = {
+      x: Math.max(b.x + 6, Math.min(b.x + b.width - 6, at.x + gauss() * 2.2 + (home.x - at.x) * 0.25)),
+      y: Math.max(b.y + 6, Math.min(b.y + b.height - 6, at.y + gauss() * 2.2 + (home.y - at.y) * 0.25)),
+    };
+    await move(page, at.x, at.y);
+    mouse.set(page, at);
+    await page.mouse.down();
+    await sleep(between(28, 55));
+    await page.mouse.up();
+    await sleep(t0 + (1000 / cps) * between(0.8, 1.25) - Date.now());
   }
+}
+
+// Follows a moving target the way a hand does: it lags a little behind, closes in with a
+// smooth pull (a damped spring), and only clicks once it is on the target.
+async function chase(page, where, { maxMs = 1600 } = {}) {
+  let p = mouse.get(page);
+  let v = { x: 0, y: 0 };
+  const end = Date.now() + maxMs;
+  let last = Date.now();
+  while (Date.now() < end) {
+    const c = await where();
+    if (!c) return null;
+    const now = Date.now();
+    const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
+    last = now;
+    const k = 120;
+    const damp = 2 * Math.sqrt(k) * 1.05;
+    v.x += (k * (c.x - p.x) - damp * v.x) * dt;
+    v.y += (k * (c.y - p.y) - damp * v.y) * dt;
+    p = { x: p.x + v.x * dt + gauss() * 0.5, y: p.y + v.y * dt + gauss() * 0.5 };
+    await move(page, p.x, p.y);
+    mouse.set(page, p);
+    if (Math.hypot(c.x - p.x, c.y - p.y) < 7 && Math.hypot(v.x, v.y) < 260) return c;
+    await sleep(16);
+  }
+  return await where();
 }
 
 // ---------------------------------------------------------------- recording
@@ -194,6 +291,7 @@ async function openScene(browser, base, save, { debug = true, login = true } = {
   }, [JSON.stringify(save), JSON.stringify(PREFS)]);
   await ctx.addInitScript(cursorScript, CURSOR_SVG);
   const page = await ctx.newPage();
+  await page.exposeFunction('__sfxHook', (name, style) => SFX.push({ name, style, ts: now() }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.clock.setFixedTime(A.FIXED);
@@ -223,12 +321,18 @@ const until = (rec, at) => sleep((rec.in + at - now()) * 1000);
 // ---------------------------------------------------------------- scenes
 // Each scene returns { frames, in, out }; the times are in seconds on the frame clock.
 
-// 0 to 10 s: boot, sign in, then a brand new Apricot desktop.
+// 0 to 10 s: boot, sign in, then a fresh install in the store's version (A.STORE_OS,
+// Gelato), so the trailer opens on the same look as the store capsules.
 async function sceneIntro(browser, base, K) {
   const save = stage(K, {
+    os: A.STORE_OS,
     lifetime: 262, bytes: 236, total: 262, programs: {}, clicks: 186, clicksInstall: 186, playTime: 170, installAge: 170, reinstalls: 0, firmwareTotal: 0,
     stats: { junkDeleted: 0, defragRuns: 0, bestDefrag: 0 }, upgradeShare: 0,
   }, [['processor', 150, 26, 380, 410], ['store', 552, 26, 470, 232]]);
+  // A player who reached this version already has the apps that unlock from data (they
+  // stay through reinstalls). Without them, Gelato's x243 clicks would pass 1 KB in a few
+  // taps and pop up unlock dialogs over the opening.
+  if (A.STORE_OS) for (const id of ['mail', 'recycle', 'taskmgr', 'defrag', 'firmware', 'sorter', 'achievements']) if (!save.apps.includes(id)) save.apps.push(id);
   const { ctx, page, errors, url } = await openScene(browser, base, save, { debug: false, login: false });
   const rec = new Recorder(page, 'intro');
   await rec.start();
@@ -261,7 +365,7 @@ async function sceneIntro(browser, base, K) {
   // A Screensaver with what is left.
   await clickOn(page, '.window[data-app=store] .program[data-id=screensaver] [data-k=buy]', 420);
   await sleep(120);
-  // Back to clicking, now at 2 B a click.
+  // Back to clicking, now with a program running.
   await glideTo(page, '.window[data-app=processor] [data-k=process]', 400, 0.5, 0.55);
   while (now() < rec.in + 9.55) await tapProcess(page, 1, 10);
   rec.out = Math.max(rec.in + 9.6, now());
@@ -305,31 +409,25 @@ async function scenePacket(browser, base, K) {
   await tapProcess(page, 5, 8);
   // Head for where the packet will be, then follow it and click it.
   let c = await center();
-  await glide(page, c.x - 240, c.y - 20, 650);
-  for (let i = 0; i < 60; i++) {
-    c = await center();
-    if (!c) break;
-    const p = mouse.get(page);
-    const d = Math.hypot(c.x - p.x, c.y - p.y);
-    if (d < 8) break;
-    const k = Math.min(1, 22 / d);
-    const q = { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k };
-    await page.mouse.move(q.x, q.y);
-    mouse.set(page, q);
-    await sleep(14);
-  }
+  await glide(page, c.x - 220 + gauss() * 20, c.y - 20 + gauss() * 15, 620);
   // A surge (Output x7) rather than the other two rewards, for the shot.
+  const caught = await chase(page, center);
   await page.evaluate(() => {
     const orig = Math.random;
     Math.random = () => 0.6;
     setTimeout(() => (Math.random = orig), 400);
   });
+  // On a moving target the click comes straight away, with the last small correction.
   c = await center();
   if (c) {
-    await page.mouse.move(c.x, c.y);
+    if (!caught) await glide(page, c.x, c.y, 160);
+    c = (await center()) || c;
+    await move(page, c.x + gauss(), c.y + gauss());
     mouse.set(page, c);
   }
-  await press(page, 30);
+  await page.mouse.down();
+  await sleep(between(45, 70));
+  await page.mouse.up();
   const claimed = now();
   await sleep(800);
   await glideTo(page, '.window[data-app=processor] [data-k=rate]', 600, 0.8, 0.5);
@@ -367,7 +465,7 @@ async function sceneDefrag(browser, base, K) {
         const x = r.left + r.width / 2;
         const y = r.top + r.height / 2;
         const d = Math.hypot(x - px, y - py);
-        if (!best || d < best.d) best = { x, y, d };
+        if (!best || d < best.d) best = { x, y, d, w: r.width, h: r.height };
       }
       return best;
     }, [p.x, p.y]);
@@ -375,10 +473,14 @@ async function sceneDefrag(browser, base, K) {
       await sleep(40);
       continue;
     }
-    await glide(page, target.x, target.y, Math.min(140, 60 + target.d * 0.28));
+    // A short look for the next red block, then a quick reach to a point inside it.
+    await sleep(between(40, 110));
+    const aim = { x: target.x + gauss() * target.w * 0.22, y: target.y + gauss() * target.h * 0.22 };
+    await glide(page, aim.x, aim.y, Math.min(170, 75 + target.d * 0.3));
     // Only click if the block is still red under the pointer (a miss undoes 3).
-    const ok = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.cell.bad'), [target.x, target.y]);
-    if (ok) await press(page, 30);
+    const at = mouse.get(page);
+    const ok = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.cell.bad'), [at.x, at.y]);
+    if (ok) await press(page, between(45, 80));
   }
   rec.out = Math.max(rec.in + 4, now());
   await rec.stop();
@@ -635,19 +737,64 @@ function ff(argv) {
 
 // The music graph: Apricot with a fade in, a 1 s crossfade into the later track at `cross`
 // seconds, a fade out at the end, then `tail` (the loudness filter).
+// Input 2 is the sound effects track, mixed in at its own level after the music fades.
 function musicGraph(total, cross, laterFrom) {
   const fadeOut = 1.6;
   return (tail) =>
     `[0:a]atrim=0:${(cross + 1).toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=1.2[a];` +
     `[1:a]atrim=${laterFrom}:${(laterFrom + total - cross + 1).toFixed(3)},asetpts=PTS-STARTPTS[b];` +
-    `[a][b]acrossfade=d=1:c1=tri:c2=tri,atrim=0:${total.toFixed(3)},afade=t=out:st=${(total - fadeOut).toFixed(3)}:d=${fadeOut}${tail}`;
+    `[a][b]acrossfade=d=1:c1=tri:c2=tri,atrim=0:${total.toFixed(3)},afade=t=out:st=${(total - fadeOut).toFixed(3)}:d=${fadeOut}[m];` +
+    `[2:a]aresample=48000,aformat=channel_layouts=stereo[s];[m][s]amix=inputs=2:duration=first:normalize=0${tail}`;
+}
+
+// The sound effects track: every sound the game played during a kept part of a scene, at
+// its output time, rendered the way the game plays it. In the game an effect plays at
+// level x master x effects (0.7 x 0.8) and the music at its render x music x master
+// (0.5 x 0.7), so against the rendered music an effect is level x 0.56 / 0.35.
+async function sfxTrack(scenes, marks, total, file) {
+  const C = await import(require('url').pathToFileURL(path.join(ROOT, 'src', 'js', 'chipsfx.js')).href);
+  const out = new Float32Array(Math.ceil(total * C.SR) + C.SR);
+  const cache = new Map();
+  const voice = (style, name) => {
+    const key = `${style}|${name}`;
+    if (!cache.has(key)) {
+      let v = null;
+      if (C.CHIP_STYLES.includes(style)) v = C.chipVoice(style, name);
+      else {
+        const parts = C.TONE_SOUNDS[name] || C.TONE_SOUNDS[C.CLASSIC_ALIAS[name]];
+        if (parts) v = { data: C.renderClassic(parts), level: 1 };
+      }
+      cache.set(key, v);
+    }
+    return cache.get(key);
+  };
+  const GAIN = (0.7 * 0.8) / (0.5 * 0.7);
+  let placed = 0;
+  scenes.forEach((s, i) => {
+    for (const e of SFX) {
+      if (e.ts < s.rec.in || e.ts >= s.rec.out) continue;
+      const v = voice(e.style, e.name);
+      if (!v) continue;
+      const at = Math.round((marks[i].from + e.ts - s.rec.in) * C.SR);
+      for (let k = 0; k < v.data.length && at + k < out.length; k++) out[at + k] += v.data[k] * v.level * GAIN;
+      placed++;
+    }
+  });
+  const n = out.length;
+  const wav = Buffer.alloc(44 + n * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(C.SR, 24); wav.writeUInt32LE(C.SR * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
+  for (let k = 0; k < n; k++) wav.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(out[k] * 32767))), 44 + k * 2);
+  fs.writeFileSync(file, wav);
+  return placed;
 }
 
 const LOUD = 'I=-16:TP=-1.5:LRA=11';
 
 // First loudnorm pass: measure the mix.
-function measureLoudness(apricot, later, graph) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', apricot, '-i', later, '-filter_complex', graph(`,loudnorm=${LOUD}:print_format=json`), '-f', 'null', '-'], { encoding: 'utf8' });
+function measureLoudness(apricot, later, sfx, graph) {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', apricot, '-i', later, '-i', sfx, '-filter_complex', graph(`,loudnorm=${LOUD}:print_format=json`), '-f', 'null', '-'], { encoding: 'utf8' });
   const m = /\{[^{}]*"input_i"[^{}]*\}/s.exec(r.stderr);
   if (!m) throw new Error('loudnorm measurement failed:\n' + r.stderr.slice(-2000));
   return JSON.parse(m[0]);
@@ -701,12 +848,14 @@ async function main() {
   for (const m of marks) console.log(`  ${m.from.toFixed(2).padStart(6)} to ${m.to.toFixed(2).padStart(6)} s  ${m.label}`);
   fs.writeFileSync(path.join(WORK, 'timeline.json'), JSON.stringify(marks, null, 2));
 
+  if (PATH_LOG) fs.writeFileSync(process.env.TRAILER_PATH_LOG, JSON.stringify({ path: PATH_LOG, scenes: scenes.map((x) => ({ label: x.label, in: x.rec.in, out: x.rec.out })) }));
   const { text, total } = concatList(scenes);
   const list = path.join(WORK, 'frames.txt');
   fs.writeFileSync(list, text);
 
   // Audio: Apricot under the first part, a 1 s crossfade into Iced Bun Bakery as the
-  // montage starts, fades at both ends, two-pass loudnorm to -16 LUFS.
+  // montage starts, fades at both ends, the sound effects on top, two-pass loudnorm to
+  // -16 LUFS.
   const montageAt = marks.find((m) => m.label.startsWith('montage')).from;
   const cross = Math.max(1, montageAt - 0.9);
   const apricot = path.join(WORK, 'apricot.wav');
@@ -714,10 +863,13 @@ async function main() {
   // Iced Bun Bakery from its fifth bar (118 bpm, 4/4), where the full arrangement is in.
   const laterFrom = Number(flag('later-from', (60 / 118) * 4 * 4));
   const graph = musicGraph(total, cross, laterFrom);
-  const m = measureLoudness(apricot, later, graph);
+  const sfx = path.join(WORK, 'sfx.wav');
+  const placed = await sfxTrack(scenes, marks, total, sfx);
+  console.log(`sound effects: ${placed} placed (${SFX.length} played while recording)`);
+  const m = measureLoudness(apricot, later, sfx, graph);
   const audio = path.join(WORK, 'music.m4a');
   const second = `,loudnorm=${LOUD}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=48000`;
-  ff(['-i', apricot, '-i', later, '-filter_complex', graph(second), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '48000', audio]);
+  ff(['-i', apricot, '-i', later, '-i', sfx, '-filter_complex', graph(second), '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-ar', '48000', audio]);
 
   // Video: constant 30 fps from the frame timestamps, a short fade from black at the very
   // start (the boot screen is black anyway) and to black at the end. Steam re-encodes

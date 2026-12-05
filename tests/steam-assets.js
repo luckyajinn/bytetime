@@ -797,7 +797,13 @@ const SCENES = {
 };
 SCENES.library_header = SCENES.header_capsule;
 
-const CAPSULE_SAVE = { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, fw: { bulk_buy: 1 }, unread: 2 };
+// The OS version the store capsules and library art show (owner's choice: lead the store
+// with a later version than Apricot, so the first look is less like a real OS). The game
+// itself still starts in Apricot. STORE_OS=<n> overrides it for trying others.
+const STORE_OS = Number(process.env.STORE_OS ?? 5);
+const CAPSULE_SAVE = STORE_OS
+  ? { os: STORE_OS, lifetime: 7e23, bytes: 2.4e23, total: 4e25, programs: LATE_PROGRAMS(STORE_OS), reinstalls: 26, firmware: 4, firmwareTotal: 210, fw: { bulk_buy: 1 }, unread: 2, keepAch: veteran(STORE_OS) }
+  : { lifetime: 9.6e9, bytes: 3.1e9, total: 3.4e10, programs: APRICOT_PROGRAMS, reinstalls: 3, firmware: 1, firmwareTotal: 14, fw: { bulk_buy: 1 }, unread: 2 };
 
 async function sceneCapsule(browser, base, K, name) {
   const [W, H] = CAPSULES[name];
@@ -843,10 +849,10 @@ function libraryLogoPage(K) {
   return artPage(K, brandHtml(K.THEMES[0].logo, { x: 0, y: 0, w: 1280, h: 720, logoPx: 270, fontPx: 176, dir: 'row', glow: 0 }));
 }
 
-// Wide key art with no text or logo: the Apricot hills with the game's app and program
-// icons drifting up like bubbles on the right.
+// Wide key art with no text or logo: the store version's wallpaper with the game's app and
+// program icons drifting up like bubbles on the right.
 function heroPage(K) {
-  const wp = K.THEMES[0].wallpaper();
+  const wp = K.THEMES[STORE_OS].wallpaper();
   const I = K.ICONS;
   // [icon, left, top, size]. The bubbles rise from the lower right and stay below the
   // apricot branch (it fills the top of the picture from about x 2150 to 3460).
@@ -1035,12 +1041,14 @@ of the script and run it again.
 
 ## Store and library art
 
-- Capsules show the real game desktop (Apricot theme, Byte Processor and Program Store)
-  with the ByteTime wordmark and the Apricot logo on top. The wide capsules put the Byte
-  Processor in front; the tall ones keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
+- Capsules show the real game desktop in ${K.THEMES[STORE_OS].name} (STORE_OS in the script; the owner
+  chose to lead the store with a later version than Apricot, so the first look is less like a
+  real OS), with the Byte Processor and Program Store, and the ByteTime wordmark and the
+  apricot app logo on top. The wide capsules put the Byte Processor in front; the tall ones
+  keep the left of the wallpaper so the name sits on clear sky. They are rendered at the exact
   size with device scale factor 1, using \`src/css/*.css\` and the bundled Noto Sans.
-- \`library_hero.png\` has no text and no logo, as Steam asks. It is the Apricot wallpaper
-  with the game's app and program icons floating in bubbles on the right, below the apricot branch.
+- \`library_hero.png\` has no text and no logo, as Steam asks. It is the ${K.THEMES[STORE_OS].name} wallpaper
+  with the game's app and program icons floating in bubbles on the right.
 - \`library_logo.png\` is a transparent PNG with only the logo and the wordmark.
 - \`page_background.png\` shows all ${K.THEMES.length} OS version wallpapers in slanted strips, dimmed so
   store text reads well on top of it.
@@ -1135,7 +1143,7 @@ async function main() {
 
 module.exports = {
   loadKit, buildSave, openGame, quiet, openApp, place, focus, closeApp, park, newContext, PAGES, PREFS, HEAD, FIXED, DAY,
-  APRICOT_PROGRAMS, LATE_PROGRAMS, KULFI_PROGRAMS, OS_ACH, veteran, JUNK_FILES, BRAND_CSS, brandHtml, artPage, backgroundPage,
+  APRICOT_PROGRAMS, LATE_PROGRAMS, KULFI_PROGRAMS, OS_ACH, veteran, JUNK_FILES, BRAND_CSS, brandHtml, artPage, backgroundPage, STORE_OS,
 };
 
 if (require.main === module) {

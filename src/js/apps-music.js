@@ -5,6 +5,7 @@ import { OS_VERSIONS } from './data.js';
 import { TRACKS } from './music.js';
 import { prefs, setPref } from './prefs.js';
 import { $, esc, setText } from './apps.js';
+import { NOTE_GLYPH } from './icons.js';
 
 // Transport glyphs drawn as SVG, so no system draws them as color emoji.
 const GLYPH = (d) => `<svg class="mu-glyph" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
@@ -155,7 +156,7 @@ const music = {
       const open = tr.os <= s.osVersion;
       const now = tr.id === st.trackId;
       return `<div class="row mu-track${open ? '' : ' locked'}${now ? ' now' : ''}" data-id="${tr.id}" ${open ? 'tabindex="0"' : ''}>
-        <span class="mu-num">${now && st.playing ? '&#9835;' : i + 1}</span>
+        <span class="mu-num">${now && st.playing ? NOTE_GLYPH : i + 1}</span>
         <span class="mu-name">${open ? esc(tr.title) : 'Locked track'}</span>
         <span class="mu-ver">${open ? esc(OS_VERSIONS[tr.os]) : `Reach ${esc(OS_VERSIONS[tr.os])}`}</span>
         <span class="mu-len">${open ? fmt(tr.length) : ''}</span></div>`;

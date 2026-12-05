@@ -94,6 +94,7 @@ Regenerate all of them with `node tests/steam-assets.js` after visual changes.
 
 - A trademark check on the name "ByteTime" before the store page goes public.
 - Price, release date, and regional pricing.
-- The content rating questionnaire.
+- The content rating questionnaire (draft answers in `docs/STORE-FORMS.md`).
+- The full ordered launch checklist with links: `docs/LAUNCH.md`.
 - Steam's review of the store page and the build (allow a few days for each).
 - Deciding which branch is live.

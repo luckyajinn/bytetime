@@ -268,3 +268,54 @@ export function renderClassic(parts) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------------------
+// The tone sounds (played by sound.js for the 'original' style and the sound packs), and the
+// level each chip sound gets.
+
+// Each part: one oscillator tone with a quick attack and decay.
+export const TONE_SOUNDS = {
+  click: [{ freq: 620, to: 520, dur: 0.05, type: 'triangle', gain: 0.25 }],
+  buy: [{ freq: 520, dur: 0.07, type: 'square', gain: 0.12 }, { freq: 780, start: 0.07, dur: 0.1, type: 'square', gain: 0.12 }],
+  upgrade: [{ freq: 523, dur: 0.08, gain: 0.25 }, { freq: 659, start: 0.08, dur: 0.08, gain: 0.25 }, { freq: 784, start: 0.16, dur: 0.16, gain: 0.25 }],
+  unlock: [{ freq: 659, dur: 0.12, type: 'triangle', gain: 0.3 }, { freq: 988, start: 0.1, dur: 0.25, type: 'triangle', gain: 0.3 }],
+  notify: [{ freq: 880, dur: 0.12, gain: 0.2 }, { freq: 1175, start: 0.09, dur: 0.18, gain: 0.18 }],
+  error: [{ freq: 220, dur: 0.18, type: 'square', gain: 0.12 }],
+  fix: [{ freq: 900, to: 1300, dur: 0.05, type: 'triangle', gain: 0.18 }],
+  delete: [{ freq: 400, to: 140, dur: 0.16, type: 'sawtooth', gain: 0.1 }],
+  reinstall: [{ freq: 196, to: 784, dur: 0.9, type: 'triangle', gain: 0.25 }],
+  // The opening's little moments: a Lucky Packet arriving, a full byte of clicks, the first
+  // copy of a program (a jingle for Media Player, a dial-up handshake for Web Crawler), and
+  // a fanfare for the 1 KB/s milestone.
+  packet: [{ freq: 1568, dur: 0.06, gain: 0.12 }, { freq: 2093, start: 0.07, dur: 0.06, gain: 0.1 }, { freq: 2637, start: 0.14, dur: 0.12, gain: 0.08 }],
+  byte: [523, 659, 784, 1047].map((f, i) => ({ freq: f, start: i * 0.05, dur: 0.07, type: 'square', gain: 0.07 })),
+  firstcopy: [{ freq: 660, dur: 0.07, type: 'square', gain: 0.12 }, { freq: 880, start: 0.07, dur: 0.07, type: 'square', gain: 0.12 }, { freq: 1320, start: 0.14, dur: 0.16, type: 'triangle', gain: 0.18 }],
+  jingle: [392, 494, 587, 494, 659].map((f, i) => ({ freq: f, start: i * 0.16, dur: 0.18, type: 'sine', gain: 0.16 })),
+  modem: [
+    { freq: 1270, dur: 0.25, type: 'sine', gain: 0.08 }, { freq: 2100, start: 0.27, dur: 0.2, type: 'sine', gain: 0.08 },
+    { freq: 980, to: 1650, start: 0.5, dur: 0.35, type: 'sawtooth', gain: 0.04 }, { freq: 2400, to: 1200, start: 0.9, dur: 0.4, type: 'square', gain: 0.03 },
+    { freq: 1800, start: 1.35, dur: 0.3, type: 'triangle', gain: 0.05 },
+  ],
+  fanfare: [523, 659, 784, 1047, 784, 1047].map((f, i) => ({ freq: f, start: [0, 0.1, 0.2, 0.3, 0.5, 0.62][i], dur: i === 5 ? 0.5 : 0.12, type: 'triangle', gain: 0.22 })),
+};
+
+// New sounds with no tone version: the OS Upgrade uses the reinstall sweep, and window open
+// and close are silent outside the chip styles.
+export const CLASSIC_ALIAS = { osupgrade: 'reinstall' };
+
+// Each chip sound is set to the loudness of the tone sound it replaces (pulse waves sound
+// brighter, so a little under it). The click plays constantly, so window sounds sit under
+// the click.
+const CHIP_TRIM = 0.8;
+const LEVEL_LIKE = { winopen: 'click', winclose: 'click' };
+
+// A chip sound in one style: { data (peak 1), level (gain before the player's volume) }.
+export function chipVoice(st, name) {
+  const classic = TONE_SOUNDS[name] || TONE_SOUNDS[CLASSIC_ALIAS[name]];
+  const data = renderChip(st, name, classic);
+  if (!data) return null;
+  const ref = TONE_SOUNDS[LEVEL_LIKE[name]] || classic;
+  const target = ref ? loudness(renderClassic(ref)) * (LEVEL_LIKE[name] ? 0.7 : 1) : 0.1;
+  const level = Math.min(0.9, (target / Math.max(1e-6, loudness(data))) * CHIP_TRIM);
+  return { data, level };
+}
