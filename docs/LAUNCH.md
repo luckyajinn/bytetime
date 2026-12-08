@@ -10,7 +10,10 @@ sites), so if one has moved, search the site for the page title given.
 Rough timeline: about 5 to 8 weeks from opening the Steamworks account, mostly Valve's
 waiting periods (30 days after the app fee, then at least 2 weeks of "Coming Soon").
 
-## 1. Name check (before anything goes public)
+## 1. Name check (done by the owner)
+
+Status (2026-12-08): the owner checked the name. "ByteTime" is not registered, and the
+closest match, "Byte of Time", ended in 2010. The searches below are kept for reference.
 
 Search for "ByteTime" (and "Byte Time") in the classes for computer games and software
 (class 9 and class 41):
@@ -36,6 +39,10 @@ When you upload screenshots, put a later version first (for example
 on Gelato as well.
 
 ## 3. Steamworks account and App ID
+
+Status (2026-12-08): the app fee is paid and onboarding is processing. Next: create the app
+and send me the App ID. The 30-day release wait counts from the payment date, so the
+earliest release is about 2027-01-07 (later if Coming Soon starts after 2026-12-24).
 
 1. Join Steamworks and pay the Steam Direct fee (US$100 per game, which Valve pays back
    once the game earns US$1,000): https://partner.steamgames.com/steamdirect
