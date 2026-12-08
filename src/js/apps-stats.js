@@ -3,9 +3,12 @@
 // Performance: Bytes/s over play time from state.history (log scale).
 // Installs: Bytes processed per finished install from state.installLog (log scale).
 // Records: best values and all-time totals.
+// Hall of Fame: personal bests for the three boards in data.js LEADERBOARDS. The On Steam part
+// (friends, nearby ranks, top 10) shows only when the Steam host reports leaderboard support,
+// which the current Steam library does not have (owner: personal bests only for now).
 // Charts are inline SVG drawn here. They redraw at most once a second, and only
 // while their tab is showing, so update() stays cheap.
-import { OS_VERSIONS, PROGRAMS, FIRMWARE_BONUS_EACH } from './data.js';
+import { OS_VERSIONS, PROGRAMS, FIRMWARE_BONUS_EACH, LEADERBOARDS } from './data.js';
 import * as G from './game.js';
 import { formatBytes, formatRate, formatDuration, formatCountdown, formatNumber, formatMult } from './format.js';
 
@@ -19,7 +22,27 @@ const TABS = [
   { id: 'output', label: 'Performance', icon: 'chart' },
   { id: 'installs', label: 'Installs', icon: 'disk' },
   { id: 'records', label: 'Records', icon: 'achievements' },
+  { id: 'fame', label: 'Hall of Fame', icon: 'user' },
 ];
+
+// Hall of Fame: how each board is explained, and the Steam views.
+const FAME_NOTES = {
+  sorter: 'Your best Packet Sorter score in one run. Higher is better.',
+  defrag: 'The most blocks you have cleared in one Defrag run. Higher is better.',
+  kulfi: 'Play time from your first boot to reaching Kulfi, across reinstalls. Lower is better.',
+};
+const FAME_SCOPES = [
+  { id: 'friends', label: 'Friends' },
+  { id: 'around', label: 'Around you' },
+  { id: 'global', label: 'Top 10' },
+];
+const FAME_CACHE_MS = 60000;
+const FAME_REASONS = {
+  offline: 'Steam is not running, so only your own bests show. Start the game from Steam to see other players.',
+  unsupported: 'This build cannot read Steam leaderboards yet. Your bests are saved and will be sent once it can.',
+  error: 'Steam did not answer. Try again in a minute.',
+  invalid: 'This board is not set up on Steam yet.',
+};
 
 const RANGES = [
   { sec: 600, label: 'Last 10 min' },
@@ -113,6 +136,8 @@ const taskmgr = {
   height: 480,
   tab: 'processes',
   range: 3600,
+  board: 'sorter',
+  scope: 'friends',
   mount(body, ctx) {
     body.classList.add('app-taskmgr');
     this.ctx = ctx;
@@ -123,6 +148,14 @@ const taskmgr = {
     this.outGeo = null;
     this.barGeo = null;
     this.hover = null;
+    this.fame = {}; // Steam entries by 'board|scope': { at, ok, entries, reason, loading }
+    this.fameSig = '';
+    this.lbOn = false;
+    const host = typeof window !== 'undefined' ? window.bytetimeHost : null;
+    host?.steamStatus?.().then((st) => {
+      this.lbOn = !!(st && st.enabled && st.leaderboards);
+      if (this.body && this.tab === 'fame') this.redraw();
+    }, () => {});
     body.innerHTML = `
       <div class="set-tabs" role="tablist">${TABS.map(
         (t) => `<button class="set-tab" role="tab" data-tab="${t.id}"><span class="set-tab-icon">${ICONS[t.icon]}</span>${t.label}</button>`
@@ -183,6 +216,27 @@ const taskmgr = {
         <fieldset><legend>Totals</legend><div class="pm-kv" data-k="recTotals"></div></fieldset>
         <fieldset><legend>Multipliers</legend><div class="pm-kv" data-k="recMult"></div></fieldset>
       </div>
+      <div class="pm-page pm-fame" data-page="fame" role="tabpanel" hidden>
+        <div class="pm-toolbar">
+          <div class="seg" data-k="fameBoards">${LEADERBOARDS.map(
+            (b) => `<button class="seg-btn" data-board="${b.id}">${esc(b.name)}</button>`
+          ).join('')}</div>
+        </div>
+        <fieldset><legend>Your best</legend>
+          <div class="fame-best" data-k="fameBest"></div>
+          <div class="pm-caption" data-k="fameNote"></div>
+        </fieldset>
+        <fieldset data-k="fameSteam" hidden><legend>On Steam</legend>
+          <div class="pm-toolbar">
+            <div class="seg" data-k="fameScopes">${FAME_SCOPES.map(
+              (c) => `<button class="seg-btn" data-scope="${c.id}">${c.label}</button>`
+            ).join('')}</div>
+            <span class="toolbar-spacer"></span>
+            <button class="btn" data-k="fameRefresh">Refresh</button>
+          </div>
+          <div data-k="fameList"></div>
+        </fieldset>
+      </div>
       </div>`;
     this.buildRecords(body);
 
@@ -195,6 +249,22 @@ const taskmgr = {
       if (!b) return;
       this.range = Number(b.dataset.range);
       this.markRanges();
+      this.redraw();
+    });
+    $(body, '[data-k=fameBoards]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-board]');
+      if (!b) return;
+      this.board = b.dataset.board;
+      this.redraw();
+    });
+    $(body, '[data-k=fameScopes]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scope]');
+      if (!b) return;
+      this.scope = b.dataset.scope;
+      this.redraw();
+    });
+    $(body, '[data-k=fameRefresh]').addEventListener('click', () => {
+      this.fame = {};
       this.redraw();
     });
 
@@ -256,6 +326,7 @@ const taskmgr = {
     else if (this.tab === 'output') this.renderOutput(s);
     else if (this.tab === 'installs') this.renderInstalls(s);
     else if (this.tab === 'records') this.renderRecords(s);
+    else if (this.tab === 'fame') this.renderFame(s);
   },
   update(body, ctx) {
     this.ctx = ctx;
@@ -645,6 +716,7 @@ const taskmgr = {
       row('ocMult', 'From Overclock'),
       row('osMult', 'From OS version'),
       row('achMult', 'From achievements'),
+      row('chalMult', 'From challenges'),
       row('liveMult', 'Boosts right now'),
     ].join('');
   },
@@ -677,15 +749,71 @@ const taskmgr = {
     set('ocMult', `${multText(Math.pow(1.5, oc))} (level ${oc})`);
     set('osMult', `${multText(G.osMultiplier(s))} (${osName(s.osVersion)})`);
     set('achMult', `${multText(G.achievementMultiplier(s))} (${s.achievements.length})`);
+    set('chalMult', `${multText(G.challengeBonus(s, 'global'))} (clicks ${multText(G.challengeBonus(s, 'click'))})`);
     set('liveMult', multText(G.defragBoost(s) * G.buffMultiplier(s, 'rate')));
   },
 };
+
+// ---------------------------------------------------------------- Hall of Fame tab
+// Kept outside the object so tests can check the wording without a DOM.
+export function fameValue(board, value) {
+  if (!(value > 0)) return board.low ? 'Not reached yet' : 'None yet';
+  if (board.unit === 'time') return formatDuration(value);
+  return `${formatNumber(value)} ${board.unit}`;
+}
+
+Object.assign(taskmgr, {
+  renderFame(s) {
+    const body = this.body;
+    const boards = G.hallOfFame(s);
+    const b = boards.find((x) => x.id === this.board) || boards[0];
+    this.board = b.id;
+    body.querySelectorAll('[data-board]').forEach((el) => el.classList.toggle('active', el.dataset.board === b.id));
+    body.querySelectorAll('[data-scope]').forEach((el) => el.classList.toggle('active', el.dataset.scope === this.scope));
+    setText($(body, '[data-k=fameBest]'), fameValue(b, b.value));
+    setText($(body, '[data-k=fameNote]'), FAME_NOTES[b.id] || '');
+
+    const host = typeof window !== 'undefined' ? window.bytetimeHost : null;
+    $(body, '[data-k=fameSteam]').hidden = !this.lbOn;
+    if (!this.lbOn) return;
+    const key = `${b.id}|${this.scope}`;
+    let view = this.fame[key];
+    if (!host || !host.steamLbEntries) {
+      view = { ok: false, reason: 'offline' };
+    } else if (!view || (!view.loading && performance.now() - view.at > FAME_CACHE_MS)) {
+      view = this.fame[key] = { loading: true, at: performance.now(), entries: [] };
+      host.steamLbEntries(b.id, this.scope).then(
+        (r) => {
+          this.fame[key] = { at: performance.now(), ok: !!(r && r.ok), entries: (r && r.entries) || [], reason: (r && r.reason) || '' };
+          if (this.body && this.tab === 'fame') this.redraw();
+        },
+        () => {
+          this.fame[key] = { at: performance.now(), ok: false, entries: [], reason: 'error' };
+          if (this.body && this.tab === 'fame') this.redraw();
+        }
+      );
+    }
+    const sig = key + JSON.stringify(view);
+    if (sig === this.fameSig) return;
+    this.fameSig = sig;
+    const list = $(body, '[data-k=fameList]');
+    if (view.loading) list.innerHTML = '<div class="empty">Asking Steam...</div>';
+    else if (!view.ok) list.innerHTML = `<div class="empty">${esc(FAME_REASONS[view.reason] || FAME_REASONS.error)}</div>`;
+    else if (!view.entries.length) {
+      list.innerHTML = `<div class="empty">${this.scope === 'friends' ? 'None of your Steam friends have a score here yet.' : 'No scores on this board yet.'}</div>`;
+    } else {
+      list.innerHTML = `<table class="tm-table fame-table"><thead><tr><th>Rank</th><th>Player</th><th>${b.unit === 'time' ? 'Time' : 'Score'}</th></tr></thead><tbody>${view.entries
+        .map((e) => `<tr${e.me ? ' class="me"' : ''}><td>${formatNumber(e.rank)}</td><td>${esc(e.name)}</td><td>${esc(fameValue(b, e.score))}</td></tr>`)
+        .join('')}</tbody></table>`;
+    }
+  },
+});
 
 function boostsText(s) {
   const parts = [];
   for (const b of s.buffs || []) {
     if (!(b.left > 0)) continue;
-    parts.push(`${b.kind === 'click' ? 'Clicks' : G.isOverdrive(b) ? 'Overdrive' : 'Output'} x${formatMult(b.mult)} for ${formatCountdown(b.left)}`);
+    parts.push(`${G.buffLabel(b).replace(': output', '')} x${formatMult(b.mult)} for ${formatCountdown(b.left)}`);
   }
   if (s.defrag && s.defrag.boostLeft > 0) parts.push(`Defrag x${num(s.defrag.boost).toFixed(2)} for ${formatCountdown(s.defrag.boostLeft)}`);
   return parts.length ? parts.join(', ') : 'None right now';

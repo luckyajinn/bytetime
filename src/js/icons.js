@@ -202,6 +202,14 @@ export const ICONS = {
      <g transform="translate(16 19.8) scale(.8) translate(-16 -19.2)">${bits(16, 16.5, '#5a3d00', 1.5).replace(/height="6"/, 'height="5"').replace(/v6\.4/, 'v5.4')}</g>`
   ),
   // Packet Sorter: one packet dropping toward three colored bins.
+  update: svg(
+    `<path d="M5.5 13.5 16 8.5l10.5 5v12L16 30.5 5.5 25.5z" fill="url(#ic-steel)" stroke="${STEEL}" stroke-linejoin="round"/>
+     <path d="M5.5 13.5 16 18.5l10.5-5M16 18.5v12" fill="none" stroke="${STEEL}" stroke-linejoin="round"/>
+     <path d="M16 1.5v10" stroke="#1f7a32" stroke-width="4.2" stroke-linecap="round"/>
+     <path d="M16 1.5v10" stroke="#5fd47a" stroke-width="2.2" stroke-linecap="round"/>
+     <path d="M11 8l5 5.5L21 8" fill="none" stroke="#1f7a32" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M11 8l5 5.5L21 8" fill="none" stroke="#5fd47a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+  ),
   sorter: svg(
     `<rect x="12.5" y="2.5" width="7" height="6" rx="1" fill="url(#ic-pkt)" stroke="${BRASS}"/>
      <path d="M16 10.5v3.5M13.5 12l2.5 2.5 2.5-2.5" fill="none" stroke="${STEEL}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>

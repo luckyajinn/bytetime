@@ -7,6 +7,7 @@
 // through unchanged. Pure and fast: no DOM, no game.js import (game.js imports this).
 import {
   COST_GROWTH, PROGRAMS, UPGRADES, APPS, MAILS, OS_VERSIONS, FIRMWARE_UPGRADES, DEFRAG, SORTER, JUNK, EVENTS, OVERDRIVE,
+  BISCUIT, DAILY, CHALLENGES,
 } from './data.js';
 import { ACHIEVEMENTS } from './achievements-data.js';
 import { COSMETICS, cosmeticById, defaultCosmetics, ownsCosmetic } from './cosmetics.js';
@@ -45,6 +46,11 @@ const CHARM_MAX = FIRMWARE_UPGRADES.find((u) => u.id === 'lucky_charm')?.cost.le
 const BUFFS = new Map(EVENTS.rewards.filter((r) => r.mult).flatMap((r) => Array.from({ length: CHARM_MAX + 1 }, (_, lvl) =>
   [`${r.kind === 'surge' ? 'rate' : 'click'}:${Math.round(r.mult * (1 + EVENTS.charmPerLevel * lvl) * 10) / 10}`, r.seconds])));
 BUFFS.set(`rate:${OVERDRIVE.mult}`, OVERDRIVE.seconds); // a completed byte
+BUFFS.set(`rate:${BISCUIT.mult}`, BISCUIT.seconds); // Biscuit's purr
+BUFFS.set(`rate:${DAILY.mult}`, DAILY.seconds); // the daily update surge
+const DAILY_IDS = new Set(DAILY.goals.map((g) => g.id));
+const CHALLENGE_IDS = new Set(CHALLENGES.list.map((c) => c.id));
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEFRAG_MAX_SEC = DEFRAG.boostSec + UPGRADES.reduce((a, u) => a + (u.effect.type === 'defragTime' ? u.effect.seconds : 0), 0);
 const JUNK_ID = /^[0-9a-z]{1,40}$/i;
 
@@ -108,10 +114,12 @@ const STATS = {
   junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0,
   bestRate: 0, fastestReinstall: 0, packets: 0, popups: 0, biggestEvent: 0, eventBytes: 0,
   sorterRuns: 0, bestSorter: 0, sorterBytes: 0,
+  sorterCorrect: 0, programsBought: 0, upgradesBought: 0, biscuitVisits: 0, biscuitPets: 0, dailyDone: 0, challengesDone: 0, kulfiTime: 0,
 };
 const C = [LIMITS.count, true];
 const STAT_LIMITS = {
   junkDeleted: C, defragRuns: C, packets: C, popups: C, sorterRuns: C,
+  sorterCorrect: C, programsBought: C, upgradesBought: C, biscuitVisits: C, biscuitPets: C, dailyDone: C, challengesDone: C, kulfiTime: C,
   bestDefrag: [DEFRAG.cols * DEFRAG.rows, false], bestSorter: [LIMITS.count, false], fastestReinstall: [LIMITS.count, false],
 };
 
@@ -146,6 +154,45 @@ export function sanitizeState(s) {
   });
   if (s.defrag.boost < 1) s.defrag.boost = 1;
   numberGroup(s, 'sorter', { cooldownLeft: 0 }, { cooldownLeft: [SORTER.cooldownSec, false] });
+  numberGroup(s, 'biscuit', { timer: BISCUIT.firstSec }, { timer: [BISCUIT.gapSec[1], false] });
+  onlyKeys(s.biscuit, new Set(['timer']));
+
+  // Daily update: a date key, up to 3 goals with known ids, counts and rewards in range.
+  {
+    if (!isObj(s.daily)) s.daily = {};
+    const d = s.daily;
+    onlyKeys(d, new Set(['day', 'goals', 'claimed', 'best', 'streak', 'lastClaimed', 'pieces']));
+    if (typeof d.day !== 'string' || !DAY.test(d.day)) d.day = '';
+    if (typeof d.lastClaimed !== 'string' || !DAY.test(d.lastClaimed)) d.lastClaimed = '';
+    d.claimed = d.claimed === true;
+    fix(d, 'best', 0, DEFRAG.cols * DEFRAG.rows, true);
+    fix(d, 'streak', 0, LIMITS.count, true);
+    fix(d, 'pieces', 0, DAILY.pieces, true);
+    const seen = new Set();
+    d.goals = (Array.isArray(d.goals) ? d.goals : []).filter((g) => {
+      if (!isObj(g) || !DAILY_IDS.has(g.id) || seen.has(g.id)) return false;
+      seen.add(g.id);
+      onlyKeys(g, new Set(['id', 'target', 'base']));
+      fix(g, 'target', 1, LIMITS.count, true);
+      if (g.target < 1) g.target = 1;
+      fix(g, 'base', 0, LIMITS.count);
+      return true;
+    }).slice(0, 3);
+    if (!d.day) d.goals = [];
+  }
+
+  // Challenge installs: known ids only; a running one needs a goal.
+  {
+    if (!isObj(s.challenge)) s.challenge = {};
+    const c = s.challenge;
+    onlyKeys(c, new Set(['next', 'active', 'goal', 'startedAt', 'done']));
+    for (const k of ['next', 'active']) if (!CHALLENGE_IDS.has(c[k])) c[k] = null;
+    fix(c, 'goal', 0, LIMITS.firmware);
+    fix(c, 'startedAt', 0, LIMITS.count);
+    c.done = idList(c.done, CHALLENGE_IDS);
+    if (c.active && c.goal < 1) c.active = null;
+    if (c.active && c.done.includes(c.active)) c.active = null;
+  }
 
   // ---------------------------------------------------------------- number maps
   // Every program id, as a whole number. buyProgram adds to it, so a missing one gives NaN.

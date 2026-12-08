@@ -528,6 +528,22 @@
     "iconLocked": "achievements/os_kulfi_locked.jpg"
   },
   {
+    "apiName": "CHALLENGE_1",
+    "displayName": "House Rules",
+    "description": "Finish a challenge install.",
+    "hidden": false,
+    "icon": "achievements/challenge_1.jpg",
+    "iconLocked": "achievements/challenge_1_locked.jpg"
+  },
+  {
+    "apiName": "CHALLENGE_4",
+    "displayName": "By the Book",
+    "description": "Finish 4 challenge installs.",
+    "hidden": false,
+    "icon": "achievements/challenge_4.jpg",
+    "iconLocked": "achievements/challenge_4_locked.jpg"
+  },
+  {
     "apiName": "JUNK_50",
     "displayName": "Taking Out the Trash",
     "description": "Delete 50 junk files in the Recycle Bin.",
@@ -654,6 +670,22 @@
     "hidden": false,
     "icon": "achievements/events_packet_25.jpg",
     "iconLocked": "achievements/events_packet_25_locked.jpg"
+  },
+  {
+    "apiName": "BISCUIT_10",
+    "displayName": "Cat Person",
+    "description": "Pet Biscuit 10 times.",
+    "hidden": false,
+    "icon": "achievements/biscuit_10.jpg",
+    "iconLocked": "achievements/biscuit_10_locked.jpg"
+  },
+  {
+    "apiName": "DAILY_7",
+    "displayName": "Fully Patched",
+    "description": "Install 7 daily updates.",
+    "hidden": false,
+    "icon": "achievements/daily_7.jpg",
+    "iconLocked": "achievements/daily_7_locked.jpg"
   },
   {
     "apiName": "EVENTS_POPUP_1",

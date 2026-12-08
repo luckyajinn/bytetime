@@ -2,6 +2,7 @@
 import {
   PROGRAMS, BASE_PROGRAMS, UPGRADES, APPS, MAILS, COST_GROWTH, OFFLINE_CAP_SEC,
   FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, DEFRAG, JUNK, EVENTS, SORTER, STREAK, OVERDRIVE, MB, GB, BALANCE,
+  BISCUIT, DAILY, CHALLENGES, LEADERBOARDS,
 } from './data.js';
 import { sanitizeState } from './sanitize.js';
 import { defaultCosmetics, normalizeCosmetics } from './cosmetics.js';
@@ -54,7 +55,15 @@ export function newState() {
       junkDeleted: 0, defragRuns: 0, bestDefrag: 0, bestLifetime: 0, clickBytes: 0,
       bestRate: 0, fastestReinstall: 0, packets: 0, popups: 0, biggestEvent: 0, eventBytes: 0,
       sorterRuns: 0, bestSorter: 0, sorterBytes: 0,
+      sorterCorrect: 0, programsBought: 0, upgradesBought: 0, biscuitVisits: 0, biscuitPets: 0, dailyDone: 0, challengesDone: 0,
+      kulfiTime: 0, // play time in seconds when the account first reached Kulfi (Hall of Fame)
     },
+    biscuit: { timer: BISCUIT.firstSec }, // seconds of play until Biscuit's next visit
+    // Daily update: today's date key, its three goals ({ id, target, base }), and the rewards.
+    daily: { day: '', goals: [], claimed: false, best: 0, streak: 0, lastClaimed: '', pieces: 0 },
+    // Challenge installs: next is queued for the next reinstall, active runs now, done keep
+    // their reward until the next OS Upgrade.
+    challenge: { next: null, active: null, goal: 0, startedAt: 0, done: [] },
     // For the Performance Monitor: one sample per minute of play, and one entry per install.
     history: [], // { t: Date.now(), p: playTime, r: Bytes/s, l: totalLifetime }
     installLog: [], // { kind: 'reinstall' | 'os', os, lifetime, seconds, firmware, at }
@@ -85,6 +94,9 @@ export function migrate(raw) {
   s.stats = { ...base.stats, ...(raw.stats || {}) };
   s.defrag = { ...base.defrag, ...(raw.defrag || {}) };
   s.sorter = { ...base.sorter, ...(raw.sorter || {}) };
+  s.biscuit = { ...base.biscuit, ...(raw.biscuit || {}) };
+  s.daily = { ...base.daily, ...(raw.daily || {}) };
+  s.challenge = { ...base.challenge, ...(raw.challenge || {}) };
   // Saves from before the tour existed belong to players who already know the game.
   s.tutorial = raw.tutorial && typeof raw.tutorial === 'object' ? { ...base.tutorial, ...raw.tutorial } : { step: 0, done: !!raw.version };
   s.fw = raw.fw && typeof raw.fw === 'object' ? { ...raw.fw } : {};
@@ -157,7 +169,8 @@ function firmwareBase(state) {
 export function nextGoal(state) {
   const pct = (now, at) => Math.max(0, Math.min(1, now / at));
   if (!Object.values(state.programs).some((n) => n > 0)) return { text: 'Next: buy your first program in the Program Store', progress: null };
-  const locked = APPS.filter((a) => !state.apps.includes(a.id) && a.unlock && a.unlock.lifetime !== undefined && Object.keys(a.unlock).length === 1)
+  // An app whose amount is already passed unlocks on the next check, so it is not a goal.
+  const locked = APPS.filter((a) => !state.apps.includes(a.id) && a.unlock && a.unlock.lifetime !== undefined && Object.keys(a.unlock).length === 1 && state.lifetime < a.unlock.lifetime)
     .sort((a, b) => a.unlock.lifetime - b.unlock.lifetime)[0];
   if (locked) return { text: `Next: ${locked.name}`, at: locked.unlock.lifetime, progress: pct(state.lifetime, locked.unlock.lifetime) };
   if (canOsUpgrade(state)) return { text: 'Next: OS Upgrade is ready (Firmware app)', progress: 1 };
@@ -231,6 +244,15 @@ export function reinstall(state) {
   Object.assign(state, freshInstall());
   state.installStart = state.playTime;
   applyQuickBoot(state);
+  // A challenge chosen in the Firmware app starts with this install; one that was running ends.
+  const ch = state.challenge;
+  ch.active = null;
+  if (ch.next && challengesUnlocked(state) && !ch.done.includes(ch.next)) {
+    ch.active = ch.next;
+    ch.goal = challengeGoal(state, challengeDef(ch.next));
+    ch.startedAt = state.playTime;
+  }
+  ch.next = null;
   return gain;
 }
 
@@ -273,6 +295,9 @@ export function osUpgrade(state) {
   rollSplits(state, false);
   state.osVersion++;
   state.osUpgrades++;
+  if (state.osVersion === MAX_OS_VERSION && !state.stats.kulfiTime) state.stats.kulfiTime = Math.max(1, Math.round(state.playTime));
+  // Challenge rewards last until an OS Upgrade; the new version can earn them again.
+  state.challenge = { next: null, active: null, goal: 0, startedAt: 0, done: [] };
   state.firmware = 0;
   state.firmwareTotal = 0;
   // Bulk Licensing is kept, so a new version does not start without x100 and Max.
@@ -396,7 +421,7 @@ export function buffMultiplier(state, kind) {
 }
 
 export function programMultiplier(state, id) {
-  let m = permanentMultiplier(state) * defragBoost(state) * buffMultiplier(state, 'rate');
+  let m = permanentMultiplier(state) * defragBoost(state) * buffMultiplier(state, 'rate') * challengeBonus(state, 'global');
   for (const e of boughtEffects(state)) {
     if (e.type === 'program' && e.target === id) m *= e.mult;
     if (e.type === 'global') m *= e.mult;
@@ -440,6 +465,7 @@ export function clickPower(state) {
     if (e.type === 'click') mult *= e.mult;
     if (e.type === 'clickFromRate') share += e.share;
   }
+  mult *= challengeBonus(state, 'click');
   // The OS bonus is in both parts once: the base click gets it here, Bytes/s already has it.
   const base = osMultiplier(state) + totalRate(state) * share;
   return base * mult * streakMultiplier(state) * buffMultiplier(state, 'click');
@@ -452,6 +478,7 @@ function earn(state, amount) {
 }
 
 export function click(state) {
+  if (challengeRule(state, 'unplugged')) return 0; // PROCESS is off during this challenge
   stepStreakOnClick(state);
   const gain = clickPower(state);
   earn(state, gain);
@@ -469,12 +496,27 @@ export function isOverdrive(b) {
   return b.kind === 'rate' && b.mult === OVERDRIVE.mult;
 }
 
+// Which family a timed boost belongs to. Overdrive (x2), Biscuit's purr (x1.5) and the daily
+// update surge (x3) have sizes no event boost uses, so the size tells them apart.
+export function buffGroup(b) {
+  if (b.kind !== 'rate') return 'event';
+  if (b.mult === OVERDRIVE.mult) return 'overdrive';
+  if (b.mult === BISCUIT.mult) return 'purr';
+  if (b.mult === DAILY.mult) return 'update';
+  return 'event';
+}
+
+// Short names for the boost lines.
+export function buffLabel(b) {
+  return { overdrive: 'Overdrive: output', purr: 'Purring: output', update: 'Update surge: output' }[buffGroup(b)] || (b.kind === 'rate' ? 'Output' : 'Clicks');
+}
+
 // Adds a timed boost, or refreshes the same one if it is already running. Overdrive and the
 // event boosts are separate; a second event boost of the same kind refreshes the first and
 // keeps the larger size (a surge caught just after buying Lucky Charm does not stack).
 function addBuff(state, kind, mult, seconds) {
-  const overdrive = isOverdrive({ kind, mult });
-  const existing = state.buffs.find((b) => b.kind === kind && isOverdrive(b) === overdrive);
+  const group = buffGroup({ kind, mult });
+  const existing = state.buffs.find((b) => b.kind === kind && buffGroup(b) === group);
   if (existing) {
     existing.mult = Math.max(existing.mult, mult);
     existing.left = Math.max(existing.left, seconds);
@@ -502,10 +544,12 @@ export function buyProgram(state, id, count = 1) {
   if (!programAvailable(state, id)) return false;
   if (count === 'max') count = maxAffordable(state, id);
   if (!count) return false;
+  if (programBlocked(state, id)) return false;
   const cost = programCost(state, id, count);
   if (state.bytes < cost) return false;
   state.bytes -= cost;
   state.programs[id] += count;
+  state.stats.programsBought += count;
   if (state.bytes < 1) recordEvent(state, 'zeroBytes');
   return true;
 }
@@ -513,8 +557,10 @@ export function buyProgram(state, id, count = 1) {
 export function buyUpgrade(state, id) {
   const u = UPGRADES.find((x) => x.id === id);
   if (!u || state.upgrades.includes(id) || state.bytes < u.cost) return false;
+  if (challengeRule(state, 'offline')) return false; // the Control Center is offline
   state.bytes -= u.cost;
   state.upgrades.push(id);
+  state.stats.upgradesBought++;
   if (state.bytes < 1) recordEvent(state, 'zeroBytes');
   return true;
 }
@@ -556,6 +602,9 @@ export function conditionMet(state, cond) {
   if (cond.bestSorter !== undefined && state.stats.bestSorter < cond.bestSorter) return false;
   if (cond.popups !== undefined && state.stats.popups < cond.popups) return false;
   if (cond.eventBytes !== undefined && state.stats.eventBytes < cond.eventBytes) return false;
+  if (cond.biscuitPets !== undefined && state.stats.biscuitPets < cond.biscuitPets) return false;
+  if (cond.dailyDone !== undefined && state.stats.dailyDone < cond.dailyDone) return false;
+  if (cond.challengesDone !== undefined && state.stats.challengesDone < cond.challengesDone) return false;
   return true;
 }
 
@@ -621,6 +670,7 @@ export function finishDefrag(state, fixed, full = false) {
   state.defrag = { boost, boostLeft: fixed > 0 ? defragBoostSeconds(state) : 0, cooldownLeft: DEFRAG.cooldownSec };
   state.stats.defragRuns++;
   state.stats.bestDefrag = Math.max(state.stats.bestDefrag, fixed);
+  if (state.daily.day) state.daily.best = Math.max(state.daily.best, fixed);
   return boost;
 }
 
@@ -653,6 +703,7 @@ export function finishSorter(state, correct, mistakes, points = null) {
   if (gain > 0) earn(state, gain);
   state.sorter.cooldownLeft = SORTER.cooldownSec;
   state.stats.sorterRuns++;
+  state.stats.sorterCorrect += Math.max(0, correct | 0);
   state.stats.bestSorter = Math.max(state.stats.bestSorter, points);
   state.stats.sorterBytes += gain;
   return { points, gain };
@@ -793,6 +844,7 @@ function recordHistory(state) {
 
 // ---------------------------------------------------------------- time
 export function tick(state, dtSec) {
+  if (biscuitUnlocked(state)) state.biscuit.timer = Math.max(0, state.biscuit.timer - dtSec);
   const rate = totalRate(state);
   earn(state, rate * dtSec);
   state.playTime += dtSec;
@@ -844,3 +896,254 @@ export function creditAway(state, away) {
 export function unreadMail(state) {
   return state.mail.filter((m) => !m.read).length;
 }
+
+// ---------------------------------------------------------------- Biscuit
+// Dot's cat starts visiting once her intro mail (the first Media Player) has come, or in any
+// later install. The timer only runs while the game is played.
+export function biscuitUnlocked(state) {
+  return state.osVersion > 0 || state.reinstalls > 0 || state.achievements.some((a) => a.id === 'mediaplayer_1');
+}
+
+export function biscuitDue(state) {
+  return biscuitUnlocked(state) && state.biscuit.timer <= 0;
+}
+
+// Sets the time to the next visit (rng in [0, 1)).
+export function biscuitSchedule(state, rng = Math.random) {
+  const [a, b] = BISCUIT.gapSec;
+  state.biscuit.timer = a + rng() * (b - a);
+}
+
+// She arrives. Returns true for her very first visit.
+export function biscuitArrive(state, rng = Math.random) {
+  state.stats.biscuitVisits++;
+  biscuitSchedule(state, rng);
+  return state.stats.biscuitVisits === 1;
+}
+
+// A pet: programs purr along x1.5 for 30 seconds.
+export function petBiscuit(state) {
+  state.stats.biscuitPets++;
+  addBuff(state, 'rate', BISCUIT.mult, BISCUIT.seconds);
+  return { mult: BISCUIT.mult, seconds: BISCUIT.seconds };
+}
+
+// On her way out she sometimes knocks a junk file into the Recycle Bin. Returns true if she did.
+export function biscuitLeave(state, rng = Math.random) {
+  if (!state.apps.includes('recycle') || state.recycle.length >= JUNK.max || rng() >= BISCUIT.junkChance) return false;
+  addJunk(state);
+  return true;
+}
+
+// ---------------------------------------------------------------- daily update
+// Local date as "YYYY-MM-DD". The day starts at the player's own midnight.
+export function dayKey(date = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+
+export function prevDayKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return dayKey(new Date(y, m - 1, d - 1));
+}
+
+export function dailyUnlocked(state) {
+  return state.apps.includes('update');
+}
+
+// The running count a goal follows. Goals count what happens after they were set.
+export function dailyCounter(state, id) {
+  const st = state.stats;
+  switch (id) {
+    case 'clicks': return state.clicks;
+    case 'bytes': return Math.floor(state.clicks / 256);
+    case 'programs': return st.programsBought;
+    case 'upgrades': return st.upgradesBought;
+    case 'junk': return st.junkDeleted;
+    case 'packets': return st.packets + st.popups;
+    case 'defragRuns': return st.defragRuns;
+    case 'defragBest': return state.daily.best;
+    case 'sorterCorrect': return st.sorterCorrect;
+    case 'sorterRuns': return st.sorterRuns;
+    default: return 0;
+  }
+}
+
+function dailyAvailable(state, def) {
+  if (!def.need) return true;
+  if (def.need === 'events') return eventsUnlocked(state);
+  return state.apps.includes(def.need);
+}
+
+// Small seeded generator: the same day and account always get the same goals.
+function seeded(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Sets today's goals when the day has changed. Returns true when new goals were set.
+export function dailyRefresh(state, key = dayKey()) {
+  if (!dailyUnlocked(state) || state.daily.day === key) return false;
+  const rng = seeded(`${key}|${state.startedAt}`);
+  const pool = DAILY.goals.filter((g) => dailyAvailable(state, g));
+  const goals = [];
+  while (goals.length < 3 && pool.length) {
+    const def = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    goals.push({ id: def.id, target: def.sizes[Math.floor(rng() * def.sizes.length)], base: 0 });
+  }
+  const d = state.daily;
+  d.day = key;
+  d.claimed = false;
+  d.best = 0;
+  d.goals = goals;
+  for (const g of goals) g.base = g.id === 'defragBest' ? 0 : dailyCounter(state, g.id);
+  return true;
+}
+
+export function dailyGoals(state) {
+  return state.daily.goals.map((g) => {
+    const def = DAILY.goals.find((x) => x.id === g.id);
+    const have = Math.max(0, Math.min(g.target, dailyCounter(state, g.id) - g.base));
+    return { id: g.id, text: def ? def.text.replace('{n}', g.target.toLocaleString('en-US')) : g.id, have, target: g.target, done: have >= g.target };
+  });
+}
+
+export function dailyComplete(state) {
+  const goals = dailyGoals(state);
+  return goals.length > 0 && goals.every((g) => g.done);
+}
+
+// The streak as it stands today: it holds while yesterday or today was claimed.
+export function dailyStreak(state, key = state.daily.day) {
+  const d = state.daily;
+  return d.lastClaimed && (d.lastClaimed === key || d.lastClaimed === prevDayKey(key)) ? d.streak : 0;
+}
+
+// Installs the day's update once all three goals are done: programs x3 for 10 minutes and a
+// wallpaper piece. Returns { pieces, wallpaper } (wallpaper is true when the last piece came in).
+export function claimDaily(state) {
+  const d = state.daily;
+  if (d.claimed || !dailyComplete(state)) return null;
+  d.claimed = true;
+  d.streak = d.lastClaimed === prevDayKey(d.day) ? d.streak + 1 : 1;
+  d.lastClaimed = d.day;
+  state.stats.dailyDone++;
+  addBuff(state, 'rate', DAILY.mult, DAILY.seconds);
+  const before = d.pieces;
+  d.pieces = Math.min(DAILY.pieces, d.pieces + 1);
+  const wallpaper = before < DAILY.pieces && d.pieces === DAILY.pieces;
+  if (wallpaper && !state.cosmetics.owned.includes(DAILY_WALLPAPER)) state.cosmetics.owned.push(DAILY_WALLPAPER);
+  return { pieces: d.pieces, wallpaper };
+}
+export const DAILY_WALLPAPER = 'wpx:mosaic';
+
+// ---------------------------------------------------------------- challenge installs
+export function challengesUnlocked(state) {
+  return state.osVersion >= CHALLENGES.unlockOs;
+}
+
+export function challengeDef(id) {
+  return CHALLENGES.list.find((c) => c.id === id) || null;
+}
+
+// The goal: Firmware earned in the challenge install, a share of this version's total so far.
+export function challengeGoal(state, def) {
+  return Math.max(def.min, Math.ceil(def.share * state.firmwareTotal));
+}
+
+// True while a challenge with this rule is running.
+export function challengeRule(state, id) {
+  return state.challenge?.active === id;
+}
+
+// The rewards of finished challenges, multiplied together: type 'global' or 'click'.
+export function challengeBonus(state, type) {
+  let m = 1;
+  for (const id of state.challenge?.done || []) {
+    const r = challengeDef(id)?.reward;
+    if (r && r.type === type) m *= r.mult;
+  }
+  return m;
+}
+
+// The newest program found this install: owned, or close enough to its price to show in
+// the Store (the same 40% mark the Store uses). Programs are listed from cheapest to dearest.
+export function newestFound(state) {
+  let top = 0;
+  PROGRAMS.forEach((p, i) => {
+    if (programAvailable(state, p.id) && (state.programs[p.id] > 0 || state.lifetime >= p.baseCost * 0.4)) top = i;
+  });
+  return top;
+}
+
+// True when the Cutting Edge challenge stops this program from being bought: only the
+// newest program found is for sale. Older ones already owned keep running.
+export function programBlocked(state, id) {
+  if (!challengeRule(state, 'newest')) return false;
+  return PROGRAMS.findIndex((p) => p.id === id) < newestFound(state);
+}
+
+// The running challenge for the Processor and Firmware app: { def, have, goal, timeLeft }, or null.
+export function challengeProgress(state) {
+  const def = challengeDef(state.challenge?.active);
+  if (!def) return null;
+  return { def, have: firmwareGain(state), goal: state.challenge.goal, timeLeft: challengeTimeLeft(state) };
+}
+
+// What the goal would be if this challenge started with a reinstall right now.
+export function challengeGoalPreview(state, def) {
+  return Math.max(def.min, Math.ceil(def.share * (state.firmwareTotal + firmwareGain(state))));
+}
+
+// Queues a challenge for the next reinstall (main.js then runs the reinstall).
+export function queueChallenge(state, id) {
+  const def = challengeDef(id);
+  if (!def || !challengesUnlocked(state) || state.challenge.done.includes(id) || state.challenge.active) return false;
+  state.challenge.next = id;
+  return true;
+}
+
+export function abandonChallenge(state) {
+  if (!state.challenge.active) return false;
+  state.challenge.active = null;
+  return true;
+}
+
+// Seconds left on a timed challenge, or null.
+export function challengeTimeLeft(state) {
+  const def = challengeDef(state.challenge.active);
+  if (!def || !def.timeSec) return null;
+  return Math.max(0, def.timeSec - (state.playTime - state.challenge.startedAt));
+}
+
+// Checks the running challenge. Returns { id, ok: true } when it is done, { id, ok: false }
+// when its time ran out, or null.
+export function checkChallenge(state) {
+  const ch = state.challenge;
+  const def = challengeDef(ch.active);
+  if (!def) return null;
+  if (firmwareGain(state) >= ch.goal) {
+    ch.active = null;
+    if (!ch.done.includes(def.id)) ch.done.push(def.id);
+    state.stats.challengesDone++;
+    return { id: def.id, ok: true };
+  }
+  if (def.timeSec && challengeTimeLeft(state) <= 0) {
+    ch.active = null;
+    return { id: def.id, ok: false };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- Hall of Fame
+// Personal bests for the boards in LEADERBOARDS: { id, name, unit, low, value } (value 0: none yet).
+export function hallOfFame(state) {
+  return LEADERBOARDS.map((b) => ({ ...b, value: Number(state.stats[b.stat]) || 0 }));
+}
+

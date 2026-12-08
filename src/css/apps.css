@@ -359,3 +359,30 @@ fieldset.danger legend { color: #b02a10; }
 .cz-orb { width: 30px; height: 30px; border-radius: 50%; display: block; margin: 5px 0; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .4); }
 .cz-glyph { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--title-c); }
 .cz-glyph .note-glyph { width: 24px; height: 24px; }
+
+/* ByteTime Update (apps-update.js) */
+.app-update { display: flex; flex-direction: column; }
+.upd-goals { margin: 10px; }
+.upd-goal .row-title { font-weight: 600; }
+.upd-goal.done .row-title { color: #2a6a1f; }
+.upd-bar { height: 10px; margin: 4px 0 2px; border: 1px solid #8c8c8c; background: #fff; border-radius: 2px; overflow: hidden; }
+.upd-bar i { display: block; height: 100%; background: linear-gradient(180deg, #8fe08f, #2fa52f 55%, #1f8a1f); }
+.upd-reward { margin: 0 10px 10px; padding: 8px 10px; background: #fffbe6; border: 1px solid #e7d48a; border-radius: 3px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.upd-pieces { display: flex; gap: 3px; flex: 0 0 auto; }
+.upd-pieces i { width: 14px; height: 14px; transform: rotate(45deg) scale(.78); border: 1px solid color-mix(in srgb, var(--c) 70%, #000); background: #fff; }
+.upd-pieces i.got { background: var(--c); }
+.upd-foot { margin-top: auto; padding: 8px 10px; border-top: 1px solid #c9c4b4; background: var(--face); display: flex; gap: 12px; align-items: center; }
+.upd-foot .btn { margin-left: auto; }
+
+/* Challenge installs (Firmware app) */
+.fw-chal-intro { margin: 0 12px 6px; }
+.fw-chal-run { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 8px 10px; background: #fff8e6; border: 1px solid #e2b13c; border-radius: 3px; }
+.fw-chal-run-main { flex: 1; min-width: 0; }
+.fw-chal-run .fw-progress { margin: 5px 0 0; }
+.fw-chal-tag { color: #b06a10; font-weight: 700; }
+.fw-chal-locked { margin: 0 12px 12px; }
+.fw-chal-locked[hidden], .fw-chal[hidden], .fw-chal-run[hidden] { display: none; }
+.proc-chal { margin: 0 14px 6px; padding: 3px 8px; font-size: 11px; text-align: center; color: #7a4a08; background: #fff3d6; border: 1px solid #e2b13c; border-radius: 3px; }
+.proc-chal[hidden], .ctl-offline[hidden] { display: none; }
+.proc-button.unplugged { filter: grayscale(0.85); opacity: 0.75; }
+.ctl-offline { margin: 0 10px 8px; padding: 6px 8px; font-size: 11px; color: #7a4a08; background: #fff3d6; border: 1px solid #e2b13c; border-radius: 3px; }

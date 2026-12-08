@@ -26,9 +26,10 @@ export const SOUND_PACKS = {
 };
 
 // kind: which slot it fills. need: { os: n } unlocks it free once that OS version is reached.
+// earn: won in play instead of bought ('daily': seven daily updates).
 export const COSMETICS = [
   ...THEMES.map((t, i) => ({ id: `wp:${t.id}`, kind: 'wallpaper', name: `${t.name} wallpaper`, cost: 0, need: { os: i } })),
-  ...EXTRA_WALLPAPERS.map((w) => ({ id: `wpx:${w.id}`, kind: 'wallpaper', name: w.name, cost: 3 })),
+  ...EXTRA_WALLPAPERS.map((w) => ({ id: `wpx:${w.id}`, kind: 'wallpaper', name: w.name, cost: w.earn ? 0 : 3, ...(w.earn ? { earn: w.earn } : {}) })),
   ...SOLIDS.map((c) => ({ id: `wps:${c.id}`, kind: 'wallpaper', name: c.name, cost: 1 })),
   ...THEMES.map((t, i) => ({ id: `scheme:${t.id}`, kind: 'scheme', name: `${t.name} colors`, cost: 0, need: { os: i } })),
   ...AVATARS.map((a, i) => ({ id: `av:${a.id}`, kind: 'avatar', name: a.name, cost: i === 0 ? 0 : 1 })),
@@ -69,6 +70,7 @@ export function ownsCosmetic(state, id) {
   const c = byId.get(id);
   if (!c) return false;
   if (c.need) return state.osVersion >= c.need.os;
+  if (c.earn) return state.cosmetics.owned.includes(id); // earned in play, never sold
   return c.cost === 0 || state.cosmetics.owned.includes(id);
 }
 
@@ -76,7 +78,7 @@ export function ownsCosmetic(state, id) {
 export function cosmeticStatus(state, id) {
   const c = byId.get(id);
   if (ownsCosmetic(state, id)) return 'owned';
-  if (c.need) return 'locked';
+  if (c.need || c.earn) return 'locked';
   return 'buyable';
 }
 

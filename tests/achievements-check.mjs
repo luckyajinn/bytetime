@@ -6,6 +6,7 @@ const COND_KEYS = new Set([
   'totalLifetime', 'lifetime', 'rate', 'clicks', 'clickBytes', 'owned', 'ownedAll', 'ownedTotal',
   'upgrades', 'reinstalls', 'firmwareTotal', 'osVersion', 'junkDeleted', 'defragRuns', 'bestDefrag',
   'playTime', 'mailRead', 'achievements', 'event', 'packets', 'popups', 'eventBytes', 'sorterRuns', 'bestSorter',
+  'biscuitPets', 'dailyDone', 'challengesDone',
 ]);
 const EVENTS = new Set([
   'rename', 'mute', 'lowQuality', 'fullBin', 'nightOwl', 'speedReinstall', 'noClickInstall',

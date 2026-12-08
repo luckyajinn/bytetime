@@ -60,7 +60,37 @@ In Steamworks: App Admin, Steam Cloud.
    - Recursive: no
 3. Publish.
 
-## 5. Build and upload
+## 5. Leaderboards (Hall of Fame)
+
+The Task Manager has a Hall of Fame tab with the player's own bests, which come from the
+save. Decision (owner): personal bests only for now. The current `steamworks.js` 0.4.0 has
+no leaderboard calls, so the On Steam part of the tab (Friends, Around you, Top 10) stays
+hidden. The code for it is in place and turns on by itself once the Steam library offers
+`client.leaderboard`; nothing below is needed until then.
+
+The three boards:
+
+| Steam name | What it holds | Sort | Display |
+| --- | --- | --- | --- |
+| `PACKET_SORTER_BEST` | Best Packet Sorter score in one run | Descending | Numeric |
+| `DEFRAG_BEST_RUN` | Most blocks cleared in one Defrag run | Descending | Numeric |
+| `FASTEST_TO_KULFI` | Play time in seconds from first boot to Kulfi | Ascending | Time (seconds) |
+
+The game creates each board the first time it sends a score (find or create), so no setup
+is needed in Steamworks. To create them by hand instead, or to check them: App Admin,
+Stats and Achievements, Leaderboards. Use the names, sort and display above exactly. Do
+not mark a board as trusted (trusted boards only accept scores from a game server, and
+ByteTime sends them from the player's PC). The community name can be the plain name, for
+example "Packet Sorter". Publish.
+
+Scores are sent with Keep Best, so a worse run never replaces a better one. The game sends
+a best when it changes and again each time the player signs in. SteamIDs never reach the
+game window; the tab gets only rank, Steam persona name, score and a "this is you" flag.
+
+Testing with App ID 480 (Spacewar) works for the code path, but Spacewar's boards are
+shared with every developer, so expect strangers' scores there.
+
+## 6. Build and upload
 
 On a Windows PC:
 
@@ -81,7 +111,7 @@ Upload with SteamPipe (SteamCMD, from the Steamworks SDK):
 5. App Admin, Installation, General: add a launch option with Executable `ByteTime.exe`,
    OS Windows. Publish.
 
-## 6. Store page
+## 7. Store page
 
 - Capsule images and the library art: `steam/store/`
 - Screenshots: `steam/screenshots/`
@@ -90,7 +120,7 @@ Upload with SteamPipe (SteamCMD, from the Steamworks SDK):
 
 Regenerate all of them with `node tests/steam-assets.js` after visual changes.
 
-## 7. Only the owner can do these
+## 8. Only the owner can do these
 
 - A trademark check on the name "ByteTime" before the store page goes public.
 - Price, release date, and regional pricing.

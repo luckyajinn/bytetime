@@ -275,6 +275,9 @@ export function renderClassic(parts) {
 
 // Each part: one oscillator tone with a quick attack and decay.
 export const TONE_SOUNDS = {
+  // Biscuit: a short meow when she arrives and a low purr when petted.
+  meow: [{ freq: 620, to: 980, dur: 0.14, gain: 0.16 }, { freq: 980, to: 560, start: 0.13, dur: 0.26, gain: 0.16 }],
+  purr: [{ freq: 110, to: 95, dur: 0.35, type: 'triangle', gain: 0.14 }, { freq: 95, to: 112, start: 0.32, dur: 0.35, type: 'triangle', gain: 0.12 }],
   click: [{ freq: 620, to: 520, dur: 0.05, type: 'triangle', gain: 0.25 }],
   buy: [{ freq: 520, dur: 0.07, type: 'square', gain: 0.12 }, { freq: 780, start: 0.07, dur: 0.1, type: 'square', gain: 0.12 }],
   upgrade: [{ freq: 523, dur: 0.08, gain: 0.25 }, { freq: 659, start: 0.08, dur: 0.08, gain: 0.25 }, { freq: 784, start: 0.16, dur: 0.16, gain: 0.25 }],

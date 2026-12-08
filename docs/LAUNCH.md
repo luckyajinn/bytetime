@@ -49,7 +49,7 @@ on Gelato as well.
 
 Step by step instructions are in `docs/STEAM.md`. In short:
 
-1. Achievements: add the 92 rows from `steam/achievements.csv` with their icons from
+1. Achievements: add the 96 rows from `steam/achievements.csv` with their icons from
    `steam/achievements/`, then publish. https://partner.steamgames.com/doc/features/achievements
 2. Steam Cloud: 100 MB and 100 files per user, Auto-Cloud on `ByteTime/saves`, pattern
    `*.json`. https://partner.steamgames.com/doc/features/cloud

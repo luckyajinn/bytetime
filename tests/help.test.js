@@ -138,6 +138,11 @@ async function allTopicsFit(page, label, shotPrefix) {
   check(texts.saves.includes('%APPDATA%\\ByteTime\\saves') && texts.saves.includes('Copy bug report') && texts.saves.includes('Export to a file') && texts.saves.includes('4'),
     'Saves names the save folder, bug report, export and accounts');
   check(!/\d+%/.test(texts.boosts.split('Achievements')[0]), 'event and mini-game rewards are described without exact percentages');
+  check(/Biscuit/.test(texts.boosts) && texts.boosts.includes('x1.5 for 30 seconds'), 'Boosts explains Biscuit and her purr');
+  check(texts.boosts.includes('x3 for 10 minutes') && texts.boosts.includes('7 pieces'), 'Boosts explains the daily ByteTime Update');
+  check(/Hall of Fame/.test(texts.boosts) && texts.boosts.includes('fastest time to Kulfi'), 'Boosts explains the Hall of Fame');
+  check(/Challenge installs/.test(texts.reinstall) && texts.reinstall.includes('Fudge') && ['Unplugged', 'Cutting Edge', 'Speedrun', 'Offline Control'].every((n) => texts.reinstall.includes(n)),
+    'Reinstall explains challenge installs, when they open and all four rules');
 
   // ---------------------------------------------------------------- the controller table
   await page.click(`${WIN} [data-topic=controls]`);

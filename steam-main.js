@@ -60,7 +60,7 @@ function initSteam({ packaged }) {
     } catch {
       name = '';
     }
-    status = { enabled: true, appId, name };
+    status = { enabled: true, appId, name, leaderboards: !!client.leaderboard };
   } catch (err) {
     client = null;
     status = { enabled: false, reason: 'Steam is not running' };
@@ -91,10 +91,92 @@ function sync(ids) {
   return n;
 }
 
+// ---------------------------------------------------------------- leaderboards
+// The Hall of Fame boards (data.js LEADERBOARDS; tests/steam.test.js checks they match).
+// sort: 0 ascending (lower is better), 1 descending. display: 0 numeric, 1 seconds.
+// steamworks.js 0.4 has no leaderboard calls, so everything here checks for
+// client.leaderboard first and reports 'unsupported' without it. The calls follow the
+// leaderboard API of the steamworks.js forks that add it (find/findOrCreate, uploadScore,
+// downloadEntries).
+const BOARDS = {
+  sorter: { name: 'PACKET_SORTER_BEST', sort: 1, display: 0 },
+  defrag: { name: 'DEFRAG_BEST_RUN', sort: 1, display: 0 },
+  kulfi: { name: 'FASTEST_TO_KULFI', sort: 0, display: 1 },
+};
+const SCOPES = { global: [0, 0, 10], around: [1, -4, 5], friends: [2, 0, 100] };
+const boards = new Map();
+
+function leaderboardsReady() {
+  if (!client) return 'offline';
+  if (!client.leaderboard || typeof client.leaderboard.findOrCreate !== 'function') return 'unsupported';
+  return '';
+}
+
+async function board(key) {
+  const def = BOARDS[key];
+  if (!def || leaderboardsReady()) return null;
+  if (!boards.has(key)) boards.set(key, client.leaderboard.findOrCreate(def.name, def.sort, def.display).catch(() => null));
+  const b = await boards.get(key);
+  if (!b) boards.delete(key); // try again next time
+  return b;
+}
+
+// Sends a personal best. Steam keeps the better of the stored score and this one.
+async function leaderboardUpload(key, score) {
+  const why = leaderboardsReady();
+  if (why) return { ok: false, reason: why };
+  const value = Math.round(Number(score));
+  if (!BOARDS[key] || !Number.isFinite(value) || value <= 0 || value > 2147483647) return { ok: false, reason: 'invalid' };
+  try {
+    const b = await board(key);
+    if (!b) return { ok: false, reason: 'error' };
+    const r = await b.uploadScore(0, value, []);
+    return { ok: !!r, rank: r ? r.globalRankNew : 0 };
+  } catch {
+    return { ok: false, reason: 'error' };
+  }
+}
+
+// Downloads entries: scope 'friends', 'around' (ranks around the player) or 'global' (top 10).
+// Returns { ok, entries: [{ rank, score, name, me }] }. SteamIDs never leave this process.
+async function leaderboardEntries(key, scope) {
+  const why = leaderboardsReady();
+  if (why) return { ok: false, reason: why, entries: [] };
+  const sc = SCOPES[scope];
+  if (!BOARDS[key] || !sc) return { ok: false, reason: 'invalid', entries: [] };
+  try {
+    const b = await board(key);
+    if (!b) return { ok: false, reason: 'error', entries: [] };
+    const list = await b.downloadEntries(sc[0], sc[1], sc[2], 0);
+    let me = null;
+    try {
+      me = client.localplayer.getSteamId().steamId64;
+    } catch {
+      me = null;
+    }
+    const nameOf = (id) => {
+      try {
+        return client.friends?.getFriendPersonaNameHistory?.(id, 0) || '';
+      } catch {
+        return '';
+      }
+    };
+    const entries = (Array.isArray(list) ? list : []).slice(0, 100).map((e) => {
+      const mine = me !== null && e.steamId64 === me;
+      return { rank: Number(e.globalRank) || 0, score: Number(e.score) || 0, name: mine ? 'You' : String(nameOf(e.steamId64) || 'Steam player').slice(0, 32), me: mine };
+    });
+    return { ok: true, entries };
+  } catch {
+    return { ok: false, reason: 'error', entries: [] };
+  }
+}
+
 function registerSteamIpc(ipcMain) {
   ipcMain.handle('steam:status', () => status);
   ipcMain.handle('steam:unlock', (_e, id) => unlock(id));
   ipcMain.handle('steam:sync', (_e, ids) => sync(ids));
+  ipcMain.handle('steam:lb-upload', (_e, key, score) => leaderboardUpload(key, score));
+  ipcMain.handle('steam:lb-entries', (_e, key, scope) => leaderboardEntries(key, scope));
 }
 
-module.exports = { initSteam, registerSteamIpc, apiName, prepareSteamOverlay };
+module.exports = { initSteam, registerSteamIpc, apiName, prepareSteamOverlay, BOARDS };

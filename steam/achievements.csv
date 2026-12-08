@@ -65,6 +65,8 @@ OS_HALVA,Apology Accepted,Upgrade ByteTime OS to Halva.,false,achievements/os_ha
 OS_ICEDBUN,Bun Voyage,Upgrade ByteTime OS to Iced Bun.,false,achievements/os_icedbun.jpg,achievements/os_icedbun_locked.jpg
 OS_JALEBI,Jalebi Spiral,Upgrade ByteTime OS to Jalebi.,false,achievements/os_jalebi.jpg,achievements/os_jalebi_locked.jpg
 OS_KULFI,Cool as Kulfi,Upgrade ByteTime OS to Kulfi.,false,achievements/os_kulfi.jpg,achievements/os_kulfi_locked.jpg
+CHALLENGE_1,House Rules,Finish a challenge install.,false,achievements/challenge_1.jpg,achievements/challenge_1_locked.jpg
+CHALLENGE_4,By the Book,Finish 4 challenge installs.,false,achievements/challenge_4.jpg,achievements/challenge_4_locked.jpg
 JUNK_50,Taking Out the Trash,Delete 50 junk files in the Recycle Bin.,false,achievements/junk_50.jpg,achievements/junk_50_locked.jpg
 DEFRAG_10,Block Party,Run Defrag 10 times.,false,achievements/defrag_10.jpg,achievements/defrag_10_locked.jpg
 DEFRAG_100,Defrag Devotee,Run Defrag 100 times.,false,achievements/defrag_100.jpg,achievements/defrag_100_locked.jpg
@@ -81,6 +83,8 @@ SORTER_BEST_20,Quick Hands,Score 20 points in one Packet Sorter round.,false,ach
 SORTER_BEST_40,Sorting Machine,Score 40 points in one Packet Sorter round.,false,achievements/sorter_best_40.jpg,achievements/sorter_best_40_locked.jpg
 EVENTS_PACKET_1,Special Delivery,Catch your first Lucky Packet.,false,achievements/events_packet_1.jpg,achievements/events_packet_1_locked.jpg
 EVENTS_PACKET_25,Packet Collector,Catch 25 Lucky Packets.,false,achievements/events_packet_25.jpg,achievements/events_packet_25_locked.jpg
+BISCUIT_10,Cat Person,Pet Biscuit 10 times.,false,achievements/biscuit_10.jpg,achievements/biscuit_10_locked.jpg
+DAILY_7,Fully Patched,Install 7 daily updates.,false,achievements/daily_7.jpg,achievements/daily_7_locked.jpg
 EVENTS_POPUP_1,I Clicked the Ad,Claim a prize from a pop-up offer.,false,achievements/events_popup_1.jpg,achievements/events_popup_1_locked.jpg
 SECRET_RENAME,"Hello, My Name Is",Change your user name in Settings.,true,achievements/secret_rename.jpg,achievements/secret_rename_locked.jpg
 SECRET_FULLBIN,Full House Cleaning,Empty the Recycle Bin while it holds 6 files.,true,achievements/secret_fullbin.jpg,achievements/secret_fullbin_locked.jpg

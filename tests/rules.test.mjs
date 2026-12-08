@@ -1,7 +1,8 @@
 // Promise checks: what the game tells the player must match what the rules do.
 // Run: node tests/rules.test.mjs
 import * as G from '../src/js/game.js';
-import { UPGRADES, OVERDRIVE } from '../src/js/data.js';
+import { UPGRADES, OVERDRIVE, BISCUIT, DAILY, CHALLENGES } from '../src/js/data.js';
+import { sanitizeState } from '../src/js/sanitize.js';
 import { formatBytes, formatCost, formatRate, formatDuration, formatCountdown, formatMult } from '../src/js/format.js';
 
 let failures = 0;
@@ -143,6 +144,105 @@ check('RB and QB follow YB', formatBytes(2 ** 90) === '1.00 RB' && formatBytes(2
 check('1024 QB and up is scientific notation', formatBytes(2 ** 110) === '1.29e33 B', formatBytes(2 ** 110));
 check('a price that rounds up to 1024 QB is scientific too', formatCost(1023.9 * 2 ** 100) === '1.30e33 B', formatCost(1023.9 * 2 ** 100));
 check('a x10.5 boost shows as x10.5', formatMult(10.5) === '10.5' && formatMult(17.5) === '17.5');
+
+// ---- Biscuit, the daily update and challenge rewards give exactly what they say
+{
+  const s = midGame();
+  const before = G.totalRate(s);
+  G.petBiscuit(s);
+  check(`a purr gives programs x${BISCUIT.mult}`, near(G.totalRate(s) / before, BISCUIT.mult), `x${G.totalRate(s) / before}`);
+  check(`for ${BISCUIT.seconds} seconds`, s.buffs.length === 1 && s.buffs[0].left === BISCUIT.seconds);
+  G.tick(s, 10);
+  G.petBiscuit(s);
+  check('a second purr restarts the timer and does not stack', s.buffs.length === 1 && s.buffs[0].left === BISCUIT.seconds && near(G.totalRate(s) / before, BISCUIT.mult));
+}
+{
+  const s = midGame();
+  s.apps.push('update');
+  G.dailyRefresh(s, '2026-03-10');
+  check('the daily update sets three different goals', s.daily.goals.length === 3 && new Set(s.daily.goals.map((g) => g.id)).size === 3);
+  const again = midGame();
+  again.startedAt = s.startedAt;
+  again.apps.push('update');
+  G.dailyRefresh(again, '2026-03-10');
+  check('the same day gives the same goals', JSON.stringify(again.daily.goals) === JSON.stringify(s.daily.goals));
+  check('it cannot be installed before the goals are done', G.claimDaily(s) === null);
+  for (const g of s.daily.goals) g.base -= g.target;
+  s.daily.best = 1e6;
+  const before = G.totalRate(s);
+  G.petBiscuit(s);
+  G.claimDaily(s);
+  check(`the update surge gives programs x${DAILY.mult} on top of a purr (x${DAILY.mult * BISCUIT.mult} together)`, near(G.totalRate(s) / before, DAILY.mult * BISCUIT.mult), `x${G.totalRate(s) / before}`);
+  check(`for ${DAILY.seconds / 60} minutes`, s.buffs.some((b) => b.mult === DAILY.mult && b.left === DAILY.seconds));
+  // Streaks: the next day adds one; a missed day starts over.
+  G.dailyRefresh(s, '2026-03-11');
+  for (const g of s.daily.goals) g.base -= g.target;
+  s.daily.best = 1e6;
+  G.claimDaily(s);
+  check('installing on the next day makes a 2 day streak', s.daily.streak === 2 && G.dailyStreak(s, '2026-03-12') === 2);
+  check('a missed day shows a 0 day streak', G.dailyStreak(s, '2026-03-13') === 0);
+  G.dailyRefresh(s, '2026-04-01');
+  for (const g of s.daily.goals) g.base -= g.target;
+  s.daily.best = 1e6;
+  G.claimDaily(s);
+  check('after a gap the streak starts over at 1', s.daily.streak === 1);
+  check('the day before March 1 is the last day of February', G.prevDayKey('2026-03-01') === '2026-02-28');
+  s.daily.pieces = DAILY.pieces - 1;
+  G.dailyRefresh(s, '2026-04-02');
+  for (const g of s.daily.goals) g.base -= g.target;
+  s.daily.best = 1e6;
+  const r = G.claimDaily(s);
+  check(`piece ${DAILY.pieces} completes the Update Mosaic wallpaper`, r.wallpaper && s.cosmetics.owned.includes(G.DAILY_WALLPAPER));
+  // The goals above were forced with negative counters; a real save has counters at 0 or more.
+  for (const g of s.daily.goals) g.base = 0;
+  s.daily.best = 0;
+  check('a save with daily progress passes the save check unchanged', JSON.stringify(sanitizeState(JSON.parse(JSON.stringify(s)))) === JSON.stringify(s));
+}
+{
+  const s = midGame();
+  s.osVersion = CHALLENGES.unlockOs;
+  s.firmwareTotal = 40;
+  for (const c of CHALLENGES.list) {
+    check(`${c.name}: goal is ${Math.round(c.share * 100)} in 100 of this version's Firmware, at least ${c.min}`,
+      G.challengeGoalPreview(s, c) === Math.max(c.min, Math.ceil(c.share * 40)));
+  }
+  const rate0 = G.totalRate(s);
+  for (const c of CHALLENGES.list) {
+    const t = G.newState();
+    Object.assign(t, JSON.parse(JSON.stringify(s)));
+    const r0 = G.totalRate(t);
+    const k0 = G.clickPower(t);
+    t.challenge.done.push(c.id);
+    const ratio = c.reward.type === 'click' ? G.clickPower(t) / k0 : G.totalRate(t) / r0;
+    check(`${c.name} "${c.rewardText}" gives exactly x${c.reward.mult}`, near(ratio, c.reward.mult), `x${ratio}`);
+  }
+  s.challenge.done = CHALLENGES.list.map((c) => c.id);
+  const all = CHALLENGES.list.filter((c) => c.reward.type === 'global').reduce((m, c) => m * c.reward.mult, 1);
+  // Clicks also rise with the program rewards here, through the Cache Hits share of output.
+  check('challenge rewards multiply each other', near(G.totalRate(s) / rate0, all), `x${G.totalRate(s) / rate0}`);
+  check('a save with challenge progress passes the save check unchanged', JSON.stringify(sanitizeState(JSON.parse(JSON.stringify(s)))) === JSON.stringify(s));
+  s.firmwareTotal = G.osUpgradeCost(s);
+  G.osUpgrade(s);
+  check('an OS Upgrade clears challenge rewards so the next version can earn them again', s.challenge.done.length === 0 && G.challengeBonus(s, 'global') === 1);
+}
+{
+  const s = G.newState();
+  s.osVersion = CHALLENGES.unlockOs;
+  s.challenge.active = 'unplugged';
+  check('Unplugged: a click makes nothing', G.click(s) === 0 && s.bytes === 0);
+  s.challenge.active = 'offline';
+  s.bytes = 1e12;
+  check('Offline Control: no upgrade can be bought', !G.buyUpgrade(s, UPGRADES[0].id));
+  s.challenge.active = 'newest';
+  s.programs.textpad = 1; s.programs.screensaver = 1; s.programs.mediaplayer = 1;
+  s.lifetime = 20000;
+  check('Cutting Edge: only the newest program found is for sale', !G.buyProgram(s, 'textpad', 1) && G.programBlocked(s, 'mediaplayer') && G.buyProgram(s, 'webcrawler', 1));
+  const fresh = G.newState();
+  fresh.challenge.active = 'newest';
+  check('Cutting Edge: at the start of an install the first program is for sale', !G.programBlocked(fresh, 'textpad') && G.buyProgram(Object.assign(fresh, { bytes: 100 }), 'textpad', 1));
+  s.challenge.active = null;
+  check('with no challenge running, all of these work again', G.buyProgram(s, 'webcrawler', 1) && G.buyUpgrade(s, UPGRADES[0].id));
+}
 
 if (failures) {
   console.log(`\n${failures} rule check(s) failed`);

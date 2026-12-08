@@ -49,7 +49,7 @@ const playIt = (page, name) => S(page, async (name) => {
 
   // ---------------------------------------------------------------- every sound in every chip
   const names = ['click', 'buy', 'firstcopy', 'byte', 'packet', 'error', 'fanfare', 'osupgrade', 'modem', 'winopen', 'winclose', 'notify',
-    'upgrade', 'unlock', 'fix', 'delete', 'reinstall', 'jingle'];
+    'upgrade', 'unlock', 'fix', 'delete', 'reinstall', 'jingle', 'meow', 'purr'];
   for (const style of ['console8', 'handheld', 'bit16']) {
     await S(page, (st) => { window.__bytetime.prefs.sound.musicStyle = st; }, style);
     const bad = [];

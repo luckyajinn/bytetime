@@ -135,7 +135,7 @@ async function tab(page, id) {
   // Processes tab: the old Task Manager view, and still the first tab
   check(await page.isVisible(`${WIN} .set-tab.active[data-tab=processes]`), 'Task Manager opens on the Processes tab');
   const tabNames = (await page.locator(`${WIN} .set-tab`).allTextContents()).map((x) => x.trim());
-  check(tabNames.join(',') === 'Processes,Performance,Installs,Records', `tabs are Processes, Performance, Installs, Records (${tabNames.join(', ')})`);
+  check(tabNames.join(',') === 'Processes,Performance,Installs,Records,Hall of Fame', `tabs are Processes, Performance, Installs, Records, Hall of Fame (${tabNames.join(', ')})`);
   const progs = await page.locator(`${WIN} .tm-table tr[data-id]:not([hidden]):not(.tm-clicks)`).count();
   check(progs === 7, `one row per owned program (${progs})`);
   const shares = await S(page, () => [...document.querySelectorAll('.window[data-app=taskmgr] .tm-table tr[data-id]:not([hidden]) [data-k=bar]')].map((b) => parseFloat(b.style.width)));

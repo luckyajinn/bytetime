@@ -1,5 +1,5 @@
 // Batch 2 apps: Recycle Bin, Defrag, Firmware.
-import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS, JUNK } from './data.js';
+import { DEFRAG, FIRMWARE_UPGRADES, FIRMWARE_BONUS_EACH, OS_VERSIONS, JUNK, CHALLENGES } from './data.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES } from './achv.js';
 import { themeLogo } from './theme.js';
 import * as G from './game.js';
@@ -213,6 +213,16 @@ const defrag = {
 };
 
 // ---------------------------------------------------------------- Firmware
+// Finished challenges, shown after the breakdown: " Challenges on top: all programs x1.1."
+function challengeText(s) {
+  const parts = [];
+  const g = G.challengeBonus(s, 'global');
+  const c = G.challengeBonus(s, 'click');
+  if (g > 1) parts.push(`all programs x${formatMult(g)}`);
+  if (c > 1) parts.push(`clicks x${formatMult(c)}`);
+  return parts.length ? ` Challenges on top: ${parts.join(', ')}.` : '';
+}
+
 const firmware = {
   id: 'firmware',
   title: 'Firmware',
@@ -259,8 +269,25 @@ const firmware = {
         </div>
       </div>
       <div class="section-label">Firmware upgrades</div>
-      <div class="fw-list" data-k="list"></div>`;
+      <div class="fw-list" data-k="list"></div>
+      <div class="fw-chal" data-k="chal" hidden>
+        <div class="section-label">Challenge installs</div>
+        <div class="fw-chal-intro muted small">A challenge is a reinstall with one rule for the whole install. Earn the goal in Firmware during it for a reward that lasts until your next OS Upgrade.</div>
+        <div class="fw-chal-run" data-k="chalrun" hidden>
+          <div class="fw-chal-run-main"><b data-k="chalname"></b><div class="small" data-k="chaltext"></div>
+            <div class="fw-progress"><div class="fw-progress-fill" data-k="chalfill"></div></div></div>
+          <button class="btn" data-k="giveup">Give up...</button>
+        </div>
+        <div class="fw-list" data-k="challist"></div>
+      </div>
+      <div class="fw-chal-locked muted small" data-k="challock" hidden></div>`;
     $(body, '[data-k=reinstall]').addEventListener('click', () => ctx.shell.reinstall());
+    $(body, '[data-k=giveup]').addEventListener('click', () => ctx.shell.giveUpChallenge());
+    $(body, '[data-k=challist]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-chal]');
+      if (b) ctx.shell.reinstall(b.dataset.chal);
+    });
+    this.chalSig = '';
     $(body, '[data-k=osupgrade]').addEventListener('click', () => ctx.shell.osUpgrade());
     this.osShown = null;
     $(body, '[data-k=list]').addEventListener('click', (e) => {
@@ -276,7 +303,8 @@ const firmware = {
     const b = G.bonusBreakdown(s);
     setText($(body, '[data-k=bonus]'), `x${formatMult(G.firmwareMultiplier(s))}`);
     setText($(body, '[data-k=breakdown]'), `All programs x${formatMult(G.permanentMultiplier(s))} in total: Firmware points x${formatMult(b.firmware)}, ` +
-      `Overclock x${formatMult(b.overclock)}, OS ${OS_VERSIONS[s.osVersion]} x${formatMult(b.os)}, achievements x${formatMult(b.achievements)}.`);
+      `Overclock x${formatMult(b.overclock)}, OS ${OS_VERSIONS[s.osVersion]} x${formatMult(b.os)}, achievements x${formatMult(b.achievements)}.` +
+      challengeText(s));
     setText($(body, '[data-k=count]'), String(s.reinstalls));
     const faster = (1 + FIRMWARE_BONUS_EACH * (s.firmwareTotal + gain)) / (1 + FIRMWARE_BONUS_EACH * s.firmwareTotal);
     setText($(body, '[data-k=gain]'), gain > 0 ? `Reinstalling now gives +${gain} Firmware. Your next install runs about x${formatMult(faster)} faster.` : 'Not enough data for Firmware yet.');
@@ -342,6 +370,42 @@ const firmware = {
     }
     $(body, '[data-k=osupgrade]').disabled = !G.canOsUpgrade(s);
     $(body, '[data-k=os]').classList.toggle('ready', G.canOsUpgrade(s));
+    this.updateChallenges(body, s, gain);
+  },
+  // Challenge installs, from ByteTime OS Fudge. Before that a single line says when they open.
+  updateChallenges(body, s, gain) {
+    const open = G.challengesUnlocked(s);
+    $(body, '[data-k=chal]').hidden = !open;
+    const lock = $(body, '[data-k=challock]');
+    lock.hidden = open || s.osVersion < 1;
+    if (!open) {
+      setText(lock, `Challenge installs open at ByteTime OS ${OS_VERSIONS[CHALLENGES.unlockOs]}.`);
+      return;
+    }
+    const run = G.challengeProgress(s);
+    $(body, '[data-k=chalrun]').hidden = !run;
+    if (run) {
+      setText($(body, '[data-k=chalname]'), `Running: ${run.def.name}`);
+      const time = run.timeLeft != null ? ` ${formatCountdown(run.timeLeft)} left.` : '';
+      setText($(body, '[data-k=chaltext]'), `${run.def.rule} Firmware this install: ${run.have} of ${run.goal}.${time} Reward: ${run.def.rewardText}.`);
+      $(body, '[data-k=chalfill]').style.width = Math.min(100, (run.have / Math.max(1, run.goal)) * 100).toFixed(1) + '%';
+    }
+    const sig = [s.challenge.done.join(), s.challenge.active, gain >= 1, s.firmwareTotal + gain].join('|');
+    if (sig === this.chalSig) return;
+    this.chalSig = sig;
+    $(body, '[data-k=challist]').innerHTML = CHALLENGES.list.map((c) => {
+      const done = s.challenge.done.includes(c.id);
+      const active = s.challenge.active === c.id;
+      const goal = G.challengeGoalPreview(s, c);
+      const btn = done ? '<span class="fw-maxed">Done</span>'
+        : active ? '<span class="fw-chal-tag">Running</span>'
+        : `<button class="btn" data-chal="${c.id}"${gain < 1 ? ' disabled title="Needs at least +1 Firmware from this install to reinstall"' : ''}>Start...</button>`;
+      return `<div class="fw-item${done ? ' done' : ''}">
+        <div class="fw-item-main"><div class="fw-item-name">${esc(c.name)} <span class="fw-level">${esc(c.rewardText)}</span></div>
+        <div class="fw-item-desc">${esc(c.rule)} Goal: ${done ? 'met' : `${goal} Firmware in that install`}${c.timeSec ? `, within ${c.timeSec / 60} minutes` : ''}.</div></div>
+        ${btn}
+      </div>`;
+    }).join('');
   },
 };
 

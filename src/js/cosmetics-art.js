@@ -488,6 +488,31 @@ function sprinklesWallpaper() {
     <path class="wp-detail" d="${dots}" stroke="#fff4c8" stroke-width="8" stroke-linecap="round" opacity=".8"/>`);
 }
 
+// Mosaic: the daily update reward. Seven bands of diamond tiles, one band per piece, in the
+// colors of the OS versions, with pale grout. Calm on the left for the desktop icons.
+function mosaicWallpaper() {
+  const r = rng(707);
+  const bands = ['#f08c2a', '#e2b13c', '#c86a3a', '#e98aa8', '#5fc3b0', '#8a7ad8', '#3a8fd0'];
+  const S = 64;
+  let tiles = '';
+  for (let row = -1; row < 1000 / (S / 2) + 2; row++) {
+    for (let col = -1; col < 1600 / S + 2; col++) {
+      const cx = col * S + (row % 2 ? S / 2 : 0);
+      const cy = row * (S / 2);
+      const band = Math.max(0, Math.min(6, Math.floor(((cx + cy * 0.6) / 1700) * 7)));
+      const left = cx < CALM + 60;
+      const shade = left ? 0.18 : 0.55 + r() * 0.45;
+      const h = S / 2 - 3;
+      tiles += `<path d="M${n(cx)} ${n(cy - h)}l${h} ${h}l${-h} ${h}l${-h} ${-h}z" fill="${bands[band]}" opacity="${shade.toFixed(2)}"/>`;
+    }
+  }
+  return wpSvg(`
+    <defs>${lin('wp-x-mosaic-bg', [[0, '#fbf3e4'], [1, '#efe2cc']])}</defs>
+    <rect width="1600" height="1000" fill="url(#wp-x-mosaic-bg)"/>
+    <g>${tiles}</g>
+    <rect class="wp-detail" width="1600" height="1000" fill="#fff" opacity=".06"/>`);
+}
+
 export const EXTRA_WALLPAPERS = [
   { id: 'circuit', name: 'Circuit Board', wallpaper: circuitWallpaper,
     lowWallpaper: 'linear-gradient(135deg, #0a3a2a 0%, #0e4a34 60%, #08291e 100%)' },
@@ -501,4 +526,7 @@ export const EXTRA_WALLPAPERS = [
     lowWallpaper: 'linear-gradient(180deg, #5fd6e6 0%, #2492c4 35%, #0f4f8a 85%, #d8b87a 85.1%, #b8955a 100%)' },
   { id: 'sprinkles', name: 'Sprinkles', wallpaper: sprinklesWallpaper,
     lowWallpaper: 'linear-gradient(170deg, #f57aa8 0%, #e9578f 60%, #c83f78 100%)' },
+  // Not sold: earned with seven daily updates (game.js claimDaily).
+  { id: 'mosaic', name: 'Update Mosaic', wallpaper: mosaicWallpaper, earn: 'daily',
+    lowWallpaper: 'linear-gradient(120deg, #f08c2a 0%, #e98aa8 40%, #5fc3b0 70%, #3a8fd0 100%)' },
 ];

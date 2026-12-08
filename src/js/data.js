@@ -137,6 +137,57 @@ export const STREAK = { mult: 2, buildSec: 10, gapSec: 2, drainSec: 2 };
 // x2 for 8 seconds, one second per bit. A new byte during Overdrive restarts the 8 seconds.
 export const OVERDRIVE = { mult: 2, seconds: 8 };
 
+// Biscuit, Dot's cat, visits now and then (once her intro mail has arrived) and sits on a
+// window. Petting her makes programs purr along x1.5 for 30 seconds. On her way out she
+// sometimes knocks a junk file into the Recycle Bin. Visits only happen while playing.
+export const BISCUIT = { mult: 1.5, seconds: 30, firstSec: 60, gapSec: [480, 900], staySec: 30, junkChance: 0.35 };
+
+// Daily update: three small goals a day, picked from the list below by the local date.
+// Finishing all three gives programs x3 for 10 minutes and one piece of a wallpaper (7 pieces
+// complete it). Missing a day costs nothing; the streak just starts over.
+// counter: which running count the goal follows (game.js dailyCounter). need: an app that
+// must be installed, or 'events' for random events.
+export const DAILY = {
+  mult: 3, seconds: 600, pieces: 7,
+  goals: [
+    { id: 'clicks', text: 'Click PROCESS {n} times', sizes: [300, 600, 1000] },
+    { id: 'bytes', text: 'Complete {n} bytes on the PROCESS lamps', sizes: [2, 3, 4] },
+    { id: 'programs', text: 'Buy {n} programs', sizes: [25, 50, 100] },
+    { id: 'upgrades', text: 'Install {n} Control Center upgrades', sizes: [3, 5], need: 'control' },
+    { id: 'junk', text: 'Delete {n} junk files', sizes: [10, 20], need: 'recycle' },
+    { id: 'packets', text: 'Catch {n} Lucky Packets or pop-up prizes', sizes: [2, 3, 5], need: 'events' },
+    { id: 'defragRuns', text: 'Run Defrag {n} times', sizes: [2, 3], need: 'defrag' },
+    { id: 'defragBest', text: 'Fix {n} blocks in one Defrag run', sizes: [20, 30, 40], need: 'defrag' },
+    { id: 'sorterCorrect', text: 'Sort {n} packets correctly', sizes: [25, 40, 60], need: 'sorter' },
+    { id: 'sorterRuns', text: 'Play {n} rounds of Packet Sorter', sizes: [2, 3], need: 'sorter' },
+  ],
+};
+
+// Challenge installs: a reinstall with a rule, found in the Firmware app from Fudge on. The
+// goal is Firmware earned in that install, a share of the Firmware earned in this version so
+// far (at least min). A finished challenge keeps its reward until the next OS Upgrade, when
+// all of them can be done again.
+// Shares were tuned with a greedy 3 clicks/s player across Fudge: each takes about 2 to 40 minutes, and
+// Speedrun about 1 to 10 minutes of its 15. Without upgrades output falls far behind late in a
+// version, so Offline Control asks for much less.
+export const CHALLENGES = {
+  unlockOs: 4,
+  list: [
+    { id: 'unplugged', name: 'Unplugged', rule: 'No clicking PROCESS.', share: 0.25, min: 5, reward: { type: 'click', mult: 2 }, rewardText: 'Clicks x2' },
+    { id: 'newest', name: 'Cutting Edge', rule: 'Only the newest program you have found is for sale.', share: 0.25, min: 5, reward: { type: 'global', mult: 1.1 }, rewardText: 'All programs x1.1' },
+    { id: 'speedrun', name: 'Speedrun', rule: 'Reach the goal within 15 minutes of the install.', share: 0.12, min: 3, timeSec: 900, reward: { type: 'global', mult: 1.1 }, rewardText: 'All programs x1.1' },
+    { id: 'offline', name: 'Offline Control', rule: 'The Control Center is offline: no upgrades.', share: 0.04, min: 3, reward: { type: 'global', mult: 1.15 }, rewardText: 'All programs x1.15' },
+  ],
+};
+
+// Hall of Fame boards. stat is the personal best in state.stats; steam is the leaderboard
+// name in Steamworks (the game creates it if it is missing). low: a smaller score is better.
+export const LEADERBOARDS = [
+  { id: 'sorter', name: 'Packet Sorter', stat: 'bestSorter', steam: 'PACKET_SORTER_BEST', unit: 'points' },
+  { id: 'defrag', name: 'Defrag', stat: 'bestDefrag', steam: 'DEFRAG_BEST_RUN', unit: 'blocks' },
+  { id: 'kulfi', name: 'Fastest to Kulfi', stat: 'kulfiTime', steam: 'FASTEST_TO_KULFI', unit: 'time', low: true },
+];
+
 // Defrag mini-game
 export const DEFRAG = {
   cols: 16,
@@ -222,6 +273,7 @@ export const APPS = [
   { id: 'sorter', name: 'Packet Sorter', unlock: { lifetime: 4 * MB }, hint: 'Process 4 MB' },
   { id: 'firmware', name: 'Firmware', unlock: { lifetime: MB }, hint: 'Process 1 MB' },
   { id: 'achievements', name: 'Achievements', unlock: { achievements: 4 }, hint: 'Earn 4 achievements' },
+  { id: 'update', name: 'ByteTime Update', unlock: { lifetime: 256 * KB }, hint: 'Process 256 KB' },
   { id: 'music', name: 'Music', unlock: null, hint: '' },
   { id: 'help', name: 'Help and Controls', unlock: null, hint: '' },
   { id: 'settings', name: 'Settings', unlock: null, hint: '' },
@@ -280,6 +332,18 @@ export const MAILS = [
   { id: 'recycle_tip', from: 'ByteTime Support', subject: 'Your Recycle Bin is filling up', trigger: { lifetime: 4 * KB }, body: [
     'Old files pile up in the Recycle Bin over time.',
     'Deleting them for good frees up space, and the space comes back as Bytes. Engineering is looking into it.',
+  ] },
+  { id: 'biscuit_home', from: 'Dot (next door)', subject: 'was Biscuit at yours?', trigger: { biscuitPets: 1 }, body: [
+    'Biscuit came home purring and smelling like warm electronics. I think she was at your place.',
+    "She sleeps better near a busy fan. Let her in whenever she turns up, she won't touch the cables. Much.",
+  ] },
+  { id: 'daily_intro', from: 'Pip (OS Team)', subject: 'Daily updates', trigger: { app: 'update' }, body: [
+    'Hi, Pip again. We ship a small ByteTime update every day: three little goals in the ByteTime Update app.',
+    'Finish all three for a 10 minute speed boost and a piece of a wallpaper. Skip a day and nothing breaks. I promise.',
+  ] },
+  { id: 'challenge_intro', from: 'Pip (OS Team)', subject: 'Challenge installs', trigger: { osVersion: 4 }, body: [
+    'Fudge comes with challenge installs. Open the Firmware app: a challenge is a reinstall with one rule, like no clicking.',
+    'Finish one and its reward lasts until your next OS Upgrade. Then you can do them all again on the new version.',
   ] },
   { id: 'neighbor', from: 'Dot (next door)', subject: 'is that your fan?', trigger: { owned: ['screensaver', 5] }, body: [
     "Hi, it's Dot from next door. I can hear your computer fan through the wall.",

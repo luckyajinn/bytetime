@@ -32,7 +32,7 @@ export function cosmeticsGridHtml(state, mode) {
             const st = cosmeticStatus(state, c.id);
             const on = st === 'owned' && equippedId(state, c);
             let label;
-            if (st === 'locked') label = `Reach ${OS_VERSIONS[c.need.os]}`;
+            if (st === 'locked') label = c.earn ? '7 daily updates' : `Reach ${OS_VERSIONS[c.need.os]}`;
             else if (st === 'buyable') label = mode === 'shop' ? `Buy ${c.cost} FW` : `${c.cost} FW in Setup`;
             else if (c.kind === 'toggle') label = on ? 'On' : 'Off';
             else label = on ? 'In use' : 'Use';

@@ -60,7 +60,7 @@ The likely result is the lowest age rating in each region.
 - **Controller support:** Partial. Every menu works with a controller (tests/gamepad.test.js),
   but do not claim Full Controller Support until it has been tried on a real Steam Deck.
 - **Steam Cloud:** Yes (see docs/STEAM.md, part 4).
-- **Achievements:** Yes, 92.
+- **Achievements:** Yes, 96.
 - **Single player:** Yes. Online features: None.
 
 ### System requirements (Windows)

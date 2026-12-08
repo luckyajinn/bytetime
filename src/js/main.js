@@ -1,11 +1,12 @@
 // ByteTime entry point: boot, login, desktop shell, and the game loop.
-import { APPS, UPGRADES, OS_VERSIONS } from './data.js';
+import { APPS, UPGRADES, OS_VERSIONS, DAILY } from './data.js';
 import { ACHIEVEMENTS, mailDef, isAchievementMail, ACH_MAIL_PREFIX } from './achv.js';
 import { applyTheme, allThemeDefs } from './theme.js';
 import { wallpaperFor, schemeFor, orbFor, avatarFor, soundPackFor, toggleOn } from './cosmetics.js';
 import { runSetup } from './setup.js';
 import { installTooltips, openContextMenu, closeContextMenu } from './ui-extras.js';
 import { createEvents } from './events.js';
+import { createBiscuit } from './biscuit.js';
 import { createTutorial } from './tutorial.js';
 import * as G from './game.js';
 import { loadSave, writeSave, writeSaveNow, deleteSave, storageKind, listSlots, setSlot, currentSlot, MAX_SLOTS, exportFile, importFile } from './save.js';
@@ -32,6 +33,11 @@ const $ = (sel) => document.querySelector(sel);
 let state = G.newState();
 let wm = null;
 let events = null;
+let biscuit = null;
+let lastDailyAt = 0;
+let lastBoardsAt = 0;
+let boardsSent = {}; // Hall of Fame bests already sent to Steam this session
+let dailyReadyShown = false;
 let musicPlayer = null;
 let ambience = null;
 let tutorial = null;
@@ -102,8 +108,11 @@ const ctx = {
     hardReset,
     replaceState,
     reinstall,
+    giveUpChallenge,
     openSettings,
     notify: (title, text) => notify(title, text, null),
+    dailyCheck: () => dailyCheck(false),
+    claimDaily,
   },
 };
 
@@ -293,6 +302,7 @@ async function deleteAccount() {
   });
   if (!ok) return;
   events?.clear();
+  biscuit?.clear();
   tutorial?.hide();
   stopAudio();
   wm.closeAll();
@@ -311,6 +321,7 @@ function refreshUser() {
 async function logIn() {
   if (loggedIn) return;
   loggedIn = true;
+  boardsSent = {}; // a new sign-in sends every best again
   startAudio();
   showScreen('desktop');
   buildDesktopIcons();
@@ -505,6 +516,7 @@ let balloonTimer = null;
 
 // Balloons of the same kind that arrive within this many seconds become one ("3 new messages").
 const BALLOON_MERGE_SEC = 10;
+const KEEP_TITLES = new Set(['Challenge complete', 'Challenge over', 'Update installed', 'Save failed', 'Not saved', 'Byte complete']);
 const MERGED_TITLE = { 'New mail': (n) => `${n} new messages`, 'Achievement unlocked': (n) => `${n} achievements unlocked` };
 let shownBalloon = null;
 
@@ -548,8 +560,13 @@ function notify(title, text, appId, gameplay = false, mailId = null, silent = fa
     }
     return;
   }
-  // Keep the queue short when lots happen at once.
-  if (balloonQueue.length >= 4) balloonQueue.splice(0, balloonQueue.length - 3);
+  // Keep the queue short when lots happen at once: routine notices go first, and a
+  // result the player earned (or a save problem) is never dropped.
+  while (balloonQueue.length >= 4) {
+    const i = balloonQueue.findIndex((it) => !KEEP_TITLES.has(it.title));
+    if (i < 0) break;
+    balloonQueue.splice(i, 1);
+  }
   balloonQueue.push({ title, texts: [text], appId, mailId, at: now });
   if (!balloonTimer) nextBalloon();
 }
@@ -741,21 +758,47 @@ function replaceState(next, persist = true) {
   showLogin();
 }
 
-async function reinstall() {
+// challengeId: start that challenge install (from the Firmware app). It always asks first,
+// because the rule lasts the whole install.
+async function reinstall(challengeId = null) {
   const gain = G.firmwareGain(state);
   if (gain < 1) return;
-  if (prefs.gameplay.confirmReinstall) {
+  const def = challengeId ? G.challengeDef(challengeId) : null;
+  if (challengeId && (!def || !G.challengesUnlocked(state) || state.challenge.done.includes(challengeId))) return;
+  const running = G.challengeDef(state.challenge.active);
+  const ends = running && !def ? `<br><br>This ends the <b>${running.name}</b> challenge without its reward.` : '';
+  if (def) {
+    const goal = G.challengeGoalPreview(state, def);
+    const ok = await wm.dialog({
+      title: 'Challenge install: ' + def.name,
+      icon: 'warn',
+      html: true,
+      message: `This reinstalls ByteTime OS now. You gain <b>${gain} Firmware</b> as usual.<br><br>` +
+        `Rule for the whole install: <b>${def.rule}</b><br>` +
+        `Goal: earn <b>${goal} Firmware</b> in that install${def.timeSec ? ` within ${def.timeSec / 60} minutes` : ''}.<br>` +
+        `Reward until your next OS Upgrade: <b>${def.rewardText}</b>.` +
+        (running ? `<br><br>The <b>${running.name}</b> challenge ends without its reward.` : '') +
+        '<br><br>You can give up at any time in the Firmware app.',
+      buttons: [{ label: 'Start challenge', value: true }, { label: 'Cancel', value: false }],
+    });
+    if (!ok) return;
+  } else if (prefs.gameplay.confirmReinstall || ends) {
     const ok = await wm.dialog({
       title: 'Reinstall ByteTime OS',
       icon: 'warn',
       html: true,
-      message: `This wipes your Bytes, programs and upgrades for this install.<br>You gain <b>${gain} Firmware</b>. Apps, mail and Firmware upgrades stay.`,
+      message: `This wipes your Bytes, programs and upgrades for this install.<br>You gain <b>${gain} Firmware</b>. Apps, mail and Firmware upgrades stay.` + ends,
       buttons: [{ label: 'Reinstall', value: true }, { label: 'Cancel', value: false }],
     });
     if (!ok) return;
   }
+  // Only a challenge chosen in this call starts with the new install.
+  state.challenge.active = null;
+  state.challenge.next = null;
+  if (def) G.queueChallenge(state, def.id);
   closeStartMenu();
   events?.clear();
+  biscuit?.clear();
   tutorial?.hide();
   stopAudio();
   rememberWindows();
@@ -797,6 +840,7 @@ async function osUpgrade() {
   if (!ok) return;
   closeStartMenu();
   events?.clear();
+  biscuit?.clear();
   tutorial?.hide();
   stopAudio();
   rememberWindows();
@@ -884,6 +928,7 @@ async function logOff() {
   closeStartMenu();
   stopAudio();
   events?.clear();
+  biscuit?.clear();
   tutorial?.hide();
   await save();
   wm.closeAll();
@@ -969,9 +1014,86 @@ function loop() {
         state.eventTimer = G.nextEventGap(Math.random, state);
       } else state.eventTimer = 5; // a dialog, the screensaver or another event is up: try again shortly
     }
+    // Biscuit's visits follow the random events switch too.
+    if (G.biscuitDue(state)) {
+      if (!prefs.gameplay.randomEvents) G.biscuitSchedule(state);
+      else if (!saver && !document.querySelector('.modal-overlay') && !biscuit.active() && !events.active()) {
+        biscuit.arrive();
+      } else state.biscuit.timer = 10;
+    }
     if (new Date().getHours() < 4) G.recordEvent(state, 'nightOwl');
+    if (now - lastDailyAt > 1000) {
+      lastDailyAt = now;
+      dailyCheck();
+      challengeCheck();
+    }
+    if (now - lastBoardsAt > 5000) {
+      lastBoardsAt = now;
+      syncLeaderboards();
+    }
   }
   if (loggedIn && now - lastSaveAt > state.settings.autosaveSec * 1000) save();
+}
+
+// Daily update: new goals at local midnight, and a nudge once all three are done.
+function dailyCheck(announce = true) {
+  if (!G.dailyUnlocked(state)) return;
+  if (G.dailyRefresh(state, G.dayKey()) && announce) {
+    notify('ByteTime Update', 'Three new goals for today. Open ByteTime Update to see them.', 'update', true);
+  }
+  const ready = G.dailyComplete(state) && !state.daily.claimed;
+  if (ready && !dailyReadyShown && announce) notify('Update ready', "Today's three goals are done. Open ByteTime Update to install it.", 'update', true);
+  dailyReadyShown = ready;
+}
+
+// Challenge installs: finished when the install has earned the goal in Firmware.
+function challengeCheck() {
+  const r = G.checkChallenge(state);
+  if (!r) return;
+  const def = G.challengeDef(r.id);
+  if (r.ok) {
+    play('fanfare');
+    notify('Challenge complete', `${def.name} is done. ${def.rewardText} until your next OS Upgrade. The rule no longer applies.`, 'firmware', true);
+  } else {
+    notify('Challenge over', `Time ran out on ${def.name}. Try it again from the Firmware app with your next reinstall.`, 'firmware', true);
+  }
+  refresh();
+  save();
+}
+
+async function giveUpChallenge() {
+  const def = G.challengeDef(state.challenge.active);
+  if (!def) return;
+  const ok = await wm.dialog({
+    title: 'Give up ' + def.name,
+    icon: 'warn',
+    message: `The rule stops now and this install carries on as normal. The reward is not given. You can try ${def.name} again with a later reinstall.`,
+    buttons: [{ label: 'Give up', value: true }, { label: 'Cancel', value: false }],
+  });
+  if (!ok || !G.abandonChallenge(state)) return;
+  refresh();
+  save();
+}
+
+// Sends a Hall of Fame best to Steam when it improves (and every best once per session, so
+// records made offline catch up). Steam keeps the better score.
+function syncLeaderboards() {
+  if (!host?.steamLbUpload) return;
+  for (const b of G.hallOfFame(state)) {
+    if (!(b.value > 0) || boardsSent[b.id] === b.value) continue;
+    boardsSent[b.id] = b.value;
+    host.steamLbUpload(b.id, b.value).catch(() => {});
+  }
+}
+
+function claimDaily() {
+  const r = G.claimDaily(state);
+  if (!r) return;
+  play('fanfare');
+  notify('Update installed', `Programs x${DAILY.mult} for ${DAILY.seconds / 60} minutes. Wallpaper piece ${r.pieces} of ${DAILY.pieces}.` +
+    (r.wallpaper ? ' The Update Mosaic wallpaper is yours: find it in Settings, Personalize.' : ''), 'update');
+  refresh();
+  save();
 }
 
 function updateClock() {
@@ -1219,6 +1341,22 @@ function wire() {
       setTimeout(() => pop.remove(), 1200);
     },
   });
+  biscuit = createBiscuit({
+    getState: () => state,
+    desktop: $('#desktop'),
+    debug: DEBUG,
+    notify: (title, text) => notify(title, text, null),
+    onPet: (r, e) => {
+      refresh();
+      const pop = document.createElement('div');
+      pop.className = 'event-pop';
+      pop.textContent = `Purr: output x${r.mult}`;
+      pop.style.left = (e?.clientX ?? window.innerWidth / 2) + 'px';
+      pop.style.top = (e?.clientY ?? window.innerHeight / 2) + 'px';
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), 1200);
+    },
+  });
   lastTick = performance.now();
   lastWall = Date.now();
   setInterval(loop, 50);
@@ -1260,6 +1398,7 @@ async function start() {
       notify: (title, text, appId = null) => notify(title, text, appId),
       applyTheme: (v) => applyTheme(v),
       spawnEvent: (kind) => events.spawn(kind),
+      spawnBiscuit: () => biscuit.arrive(),
       music: () => musicPlayer,
       ambience: () => ambience,
       prefs,

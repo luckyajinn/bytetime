@@ -39,10 +39,14 @@ Programs keep working while the game is closed, for up to 8 hours at first.
 - Lucky Packets that drift across the desktop and joke pop-up ads with a real prize button, for a burst of Bytes or a short boost (they can be turned off)
 - A Music app with 10 original tracks, one for each OS version, played on a sound chip that upgrades with the OS, from 8-bit to the full sound (or pick one in Settings), with sound effects on the same chip
 - A quiet PC fan and drive hum that get busier as your output grows, and can be turned down or off
-- 92 achievements in 8 categories, 9 of them secret. Each one makes your programs 1% faster and arrives with its own email
+- 96 achievements in 8 categories, 9 of them secret. Each one makes your programs 1% faster and arrives with its own email
 - Mail from five regulars: ByteTime Support, Dot next door, Gus the network admin, Pip from the OS team and Rex across the street
 - Two mini-games: Defrag (20 seconds, for a timed speed boost) and Packet Sorter (30 seconds, for Bytes)
 - Offline progress, so your programs keep working while the game is closed
+- Biscuit, the cat from next door, who drops by to sit on top of your apps and purrs for a short boost when you pet her
+- A daily ByteTime Update with three small goals, a big boost when you finish them, and wallpaper pieces to collect
+- Challenge installs from Fudge on: reinstall under one rule, such as no clicking or no upgrades, for a lasting bonus
+- A Hall of Fame with your best Packet Sorter score, Defrag run and time to Kulfi
 - Cosmetics bought with Firmware during Setup: wallpapers, solid colors, user pictures, start button colors, sound packs, a 24-hour clock, large icons and a screensaver
 - Sound effects made in code, original art drawn in code
 - Display options for UI scale, resolution and full screen, plus texture quality and number format settings

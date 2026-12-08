@@ -378,6 +378,16 @@ export const ACHIEVEMENTS = [
       "Version K, Kulfi. Frozen, creamy, on a stick, and the best version we've shipped.",
       'One problem. Nobody has named L. Lemon Bar has two votes. Going home has four.',
     ]),
+  ach('challenge_1', 'prestige', 'House Rules', 'Finish a challenge install.', { challengesDone: 1 },
+    PIP, 'You did it the hard way', [
+      'The OS Team bet you would give up on that challenge. I did not take the bet.',
+      'The bonus is yours until the next OS Upgrade. Then the rules reset and so does the bet.',
+    ]),
+  ach('challenge_4', 'prestige', 'By the Book', 'Finish 4 challenge installs.', { challengesDone: 4 },
+    PIP, 'Four for four', [
+      'Four challenge installs. The office now calls you the rulebook.',
+      'Nobody here has finished Offline Control without peeking at the Control Center. We checked.',
+    ]),
 
   // ------------------------------------------------------------ Apps
   ach('junk_50', 'apps', 'Taking Out the Trash', 'Delete 50 junk files in the Recycle Bin.', { junkDeleted: 50 },
@@ -460,6 +470,16 @@ export const ACHIEVEMENTS = [
     GUS, 'Re: Stray packets', [
       "Lucky Packets aren't supposed to leave the network. Yours keep turning up on your desktop.",
       "I've stopped looking into it. Keep catching them. Gus.",
+    ]),
+  ach('biscuit_10', 'apps', 'Cat Person', 'Pet Biscuit 10 times.', { biscuitPets: 10 },
+    DOT, 'Biscuit has a new favorite', [
+      'Biscuit skipped her dinner yesterday and sat by your window instead.',
+      'I am not jealous. I have bought her a new cushion, which she has ignored. Dot.',
+    ]),
+  ach('daily_7', 'apps', 'Fully Patched', 'Install 7 daily updates.', { dailyDone: 7 },
+    PIP, 'Seven updates', [
+      'You have installed seven daily updates. That makes you our most patched user.',
+      'The mosaic was my idea. The color of the last piece was not. Pip.',
     ]),
   ach('events_popup_1', 'apps', 'I Clicked the Ad', 'Claim a prize from a pop-up offer.', { popups: 1 },
     PIP, 'about those pop-ups', [

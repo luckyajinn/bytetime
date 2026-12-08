@@ -196,6 +196,7 @@ body.text-130 .app-sorter .sorter-stats div { padding: 2px 6px 3px; }
    each effect, so the state it showed is still visible. */
 body.no-flash .popup-flash { animation: none; }
 body.no-flash .lucky-packet:not(.popped) { animation: none; }
+body.no-flash .biscuit svg, body.no-flash .biscuit .cat-tail { animation: none; }
 body.no-flash .tour-target { animation: none; outline-color: #ff7a00 !important; outline-width: 3px !important; }
 
 body.no-flash .tray-mail.has-unread { animation: none; }

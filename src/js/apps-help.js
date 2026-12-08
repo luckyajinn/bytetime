@@ -7,7 +7,7 @@
 //   ctx.helpTopic = 'reinstall'          read once when the window mounts
 import {
   APPS, OS_VERSIONS, FIRMWARE_BASE, FIRMWARE_BONUS_EACH, FIRMWARE_UPGRADES, OFFLINE_CAP_SEC, OVERDRIVE,
-  COST_GROWTH, EVENTS, DEFRAG, SORTER, STREAK, KB,
+  COST_GROWTH, EVENTS, DEFRAG, SORTER, STREAK, KB, BISCUIT, DAILY, CHALLENGES, LEADERBOARDS,
 } from './data.js';
 import { firmwareScaleFor, osCostFor, OS_MULT, ACHIEVEMENT_BONUS, MAX_OS_VERSION } from './game.js';
 import { ICONS } from './icons.js';
@@ -117,6 +117,10 @@ export const HELP_TOPICS = [
       <h3>What Firmware does</h3>
       <p>Every point you earn adds <b>+${pct(FIRMWARE_BONUS_EACH)}</b> to all programs. Spending the point does not take the bonus away.</p>
       <p>After a reinstall, <b>Setup</b> runs. Spend Firmware there on permanent upgrades such as ${FIRMWARE_UPGRADES.slice(0, 4).map((u) => esc(u.name)).join(', ')} and more, or on cosmetics such as wallpapers, color schemes, user pictures, start buttons and sound packs. You can switch between the cosmetics you own in Settings, Personalize.</p>
+      <h3>Challenge installs</h3>
+      <p>From ByteTime OS ${esc(OS_VERSIONS[CHALLENGES.unlockOs])}, the Firmware app also lists challenge installs. A challenge is a reinstall with one rule for the whole install. Earn the goal in Firmware during that install and the reward lasts until your next OS Upgrade, when the challenges open again.</p>
+      <ul>${CHALLENGES.list.map((c) => `<li><b>${esc(c.name)}</b>: ${esc(c.rule)} Reward: ${esc(c.rewardText)}.</li>`).join('')}</ul>
+      <p>The goal is a share of the Firmware you have earned in this version, so it grows with you. The Firmware app shows the exact goal before you start. You can give up at any time; the rule stops and there is no reward.</p>
       ${tip('A reinstall is best when it at least doubles your Firmware. The Firmware app shows how much a reinstall would give right now.')}`,
   },
   {
@@ -152,6 +156,12 @@ export const HELP_TOPICS = [
       <p>Different boosts multiply each other: an output boost, Overdrive and a Defrag boost running together all count. Catching the same kind of boost again while it runs starts its timer over at the larger size; it does not add time or stack.</p>
       <h3>Recycle Bin</h3>
       <p>Old files pile up in the Recycle Bin over time. Delete them, or press Empty Recycle Bin, and each file pays some Bytes.</p>
+      <h3>Biscuit</h3>
+      <p>After your first reinstall, Biscuit, the cat from next door, sometimes visits and sits on top of a window or the taskbar. Click her for a purr: programs x${BISCUIT.mult} for ${BISCUIT.seconds} seconds. She leaves after about ${BISCUIT.staySec} seconds, and on her way out she may knock an old file into the Recycle Bin. She follows the random events switch in Settings, Gameplay.</p>
+      <h3>ByteTime Update</h3>
+      <p>Once the ByteTime Update app opens, it sets three small goals each day. Finish all three and press Install update for programs x${DAILY.mult} for ${DAILY.seconds / 60} minutes and one piece of a wallpaper. Collect ${DAILY.pieces} pieces for the Update Mosaic wallpaper. New goals come at midnight. Skipping a day costs nothing.</p>
+      <h3>Hall of Fame</h3>
+      <p>The Hall of Fame tab in the Task Manager keeps your ${LEADERBOARDS.length} best results: your top Packet Sorter score, your best Defrag run and your fastest time to ${esc(OS_VERSIONS[MAX_OS_VERSION])}. They are saved with your game.</p>
       <h3>Achievements</h3>
       <p>Each achievement adds <b>+${pct(ACHIEVEMENT_BONUS)}</b> to all programs. Achievements are never lost, not even by an OS Upgrade. The Achievements app lists them all.</p>`,
   },

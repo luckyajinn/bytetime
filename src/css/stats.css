@@ -86,3 +86,10 @@
 /* Tooltip on charts: values lead, details follow. */
 .pm-tip b { display: block; font-size: 12px; }
 .pm-tip div { color: #333; }
+
+/* Hall of Fame */
+.pm-fame fieldset + fieldset { margin-top: 8px; }
+.fame-best { font-size: 22px; font-weight: 700; padding: 4px 0 2px; }
+.pm-fame .pm-toolbar .seg { flex-wrap: wrap; }
+.fame-table tr.me td { background: var(--select); color: #fff; }
+.pm-fame fieldset[hidden] { display: none; }

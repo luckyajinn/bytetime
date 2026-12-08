@@ -70,6 +70,7 @@ const processor = {
           <div class="proc-bits" data-k="bits" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
+      <div class="proc-chal" data-k="chal" hidden></div>
       <div class="proc-boost" data-k="boost" hidden></div>
       <div class="proc-goal" data-k="goal"><span data-k="goaltext"></span><div class="proc-goal-bar"><div class="proc-goal-fill" data-k="goalfill"></div></div>
         <div class="proc-goal-then" data-k="goalthen" hidden></div></div>
@@ -82,6 +83,11 @@ const processor = {
     const bits = [...$(body, '[data-k=bits]').children];
     let count = 0;
     btn.addEventListener('click', (e) => {
+      // Unplugged challenge: PROCESS does nothing this install, and says so.
+      if (G.challengeRule(ctx.state, 'unplugged')) {
+        popText(body, e, 'Unplugged');
+        return;
+      }
       const gain = ctx.act.click();
       play('click');
       popText(body, e, '+' + formatBytes(gain));
@@ -120,10 +126,18 @@ const processor = {
     const showThen = s.firmwareTotal > 0 && s.osVersion < OS_VERSIONS.length - 1 && !G.canOsUpgrade(s);
     then.hidden = !showThen;
     if (showThen) setText(then, `Then: ByteTime OS ${OS_VERSIONS[s.osVersion + 1]} at ${G.osUpgradeCost(s)} Firmware (${G.osProgress(s)} so far)`);
+    const run = G.challengeProgress(s);
+    const chal = $(body, '[data-k=chal]');
+    chal.hidden = !run;
+    if (run) {
+      const time = run.timeLeft != null ? `, ${formatCountdown(run.timeLeft)} left` : '';
+      setText(chal, `Challenge: ${run.def.name}. ${run.def.rule} Firmware ${run.have} of ${run.goal}${time}.`);
+    }
+    $(body, '[data-k=process]').classList.toggle('unplugged', G.challengeRule(s, 'unplugged'));
     const boost = $(body, '[data-k=boost]');
     const parts = [];
     if (s.defrag.boostLeft > 0) parts.push(`Defrag x${s.defrag.boost.toFixed(2)} (${formatCountdown(s.defrag.boostLeft)})`);
-    for (const b of s.buffs) parts.push(`${G.isOverdrive(b) ? 'Overdrive: output' : b.kind === 'rate' ? 'Output' : 'Clicks'} x${b.mult} (${formatCountdown(b.left)})`);
+    for (const b of s.buffs) parts.push(`${G.buffLabel(b)} x${b.mult} (${formatCountdown(b.left)})`);
     // Click streak: the meter under the lamps fills while the player keeps clicking.
     const sm = G.streakMultiplier(s);
     $(body, '[data-k=bits]').style.setProperty('--streak', Math.max(0, Math.min(1, s.streak || 0)).toFixed(3));
@@ -232,8 +246,11 @@ const store = {
       setText($(row, '[data-k=owned]'), s.programs[p.id] ? `x${s.programs[p.id]}` : '');
       setText($(row, '[data-k=meta]'), `${formatRate(each)} each, ${formatRate(G.programRate(s, p.id))} total`);
       const buy = $(row, '[data-k=buy]');
-      setText(buy, `Buy ${n > 1 ? n + ' ' : ''}(${formatCost(cost)})`);
-      buy.disabled = s.bytes < cost;
+      // Cutting Edge challenge: only the newest program found is for sale.
+      const blocked = G.programBlocked(s, p.id);
+      setText(buy, blocked ? 'Retired' : `Buy ${n > 1 ? n + ' ' : ''}(${formatCost(cost)})`);
+      buy.title = blocked ? 'Cutting Edge challenge: only the newest program you have found is for sale' : '';
+      buy.disabled = blocked || s.bytes < cost;
     });
     // More data finds the rest of this version's programs; after that only an OS Upgrade adds more.
     $(body, '[data-k=locked]').hidden = hidden === 0 && later === 0;
@@ -256,6 +273,7 @@ const control = {
         <div><div class="panel-head-title">System Upgrades</div>
         <div class="panel-head-sub">Upgrades last until the next reinstall.</div></div>
       </div>
+      <div class="ctl-offline" data-k="offline" hidden>Offline Control challenge: the Control Center is offline, so no upgrades this install.</div>
       <div class="section-label section-label-row">Available <button class="btn small-btn" data-k="buyall" title="Buys every upgrade you can afford, cheapest first">Buy All</button></div>
       <div class="upgrade-grid" data-k="avail"></div>
       <div class="section-label">Installed <span data-k="count"></span></div>
@@ -298,10 +316,12 @@ const control = {
         : '<div class="empty">Nothing installed yet.</div>';
       setText($(body, '[data-k=count]'), `(${owned.length})`);
     }
-    $(body, '[data-k=buyall]').disabled = !avail.some((u) => s.bytes >= u.cost);
+    const offline = G.challengeRule(s, 'offline');
+    $(body, '[data-k=offline]').hidden = !offline;
+    $(body, '[data-k=buyall]').disabled = offline || !avail.some((u) => s.bytes >= u.cost);
     body.querySelectorAll('[data-buy]').forEach((b) => {
       const u = UPGRADES.find((x) => x.id === b.dataset.buy);
-      b.disabled = s.bytes < u.cost;
+      b.disabled = offline || s.bytes < u.cost;
     });
   },
 };

@@ -222,3 +222,15 @@
 body.milestone #taskbar { animation: milestone-glow 2.4s ease-out; }
 @keyframes milestone-glow { 0%, 100% { filter: none; } 15%, 60% { filter: brightness(1.25) saturate(1.3); } }
 body.no-flash.milestone #taskbar, body.no-flash .proc-bits.full i { animation: none; }
+
+/* Biscuit the cat: sits on a window's title bar (biscuit.js moves her with the window). */
+.biscuit { position: absolute; left: 0; top: 0; z-index: 6900; width: 66px; height: 62px; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity .35s; }
+.biscuit svg { width: 100%; height: 100%; display: block; animation: cat-in .4s ease-out; transform-origin: 50% 100%; }
+.biscuit .cat-tail { transform-origin: 70px 76px; animation: cat-tail 2.4s ease-in-out infinite; }
+.biscuit:hover svg { transform: scale(1.06); }
+.biscuit.petted svg { animation: cat-purr .16s ease-in-out 8; }
+.biscuit.leaving { opacity: 0; pointer-events: none; }
+.biscuit:focus-visible { outline: 2px dotted #fff; outline-offset: 2px; }
+@keyframes cat-in { from { opacity: 0; transform: translateY(14px) scaleY(.85); } }
+@keyframes cat-tail { 50% { transform: rotate(-14deg); } }
+@keyframes cat-purr { 50% { transform: scale(1.04, .97); } }
