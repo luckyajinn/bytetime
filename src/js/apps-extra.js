@@ -390,13 +390,14 @@ const firmware = {
       setText($(body, '[data-k=chaltext]'), `${run.def.rule} Firmware this install: ${run.have} of ${run.goal}.${time} Reward: ${run.def.rewardText}.`);
       $(body, '[data-k=chalfill]').style.width = Math.min(100, (run.have / Math.max(1, run.goal)) * 100).toFixed(1) + '%';
     }
-    const sig = [s.challenge.done.join(), s.challenge.active, gain >= 1, s.firmwareTotal + gain].join('|');
+    const sig = [s.challenge.done.join(), s.challenge.active, s.challenge.goal, gain >= 1, s.firmwareTotal + gain].join('|');
     if (sig === this.chalSig) return;
     this.chalSig = sig;
     $(body, '[data-k=challist]').innerHTML = CHALLENGES.list.map((c) => {
       const done = s.challenge.done.includes(c.id);
       const active = s.challenge.active === c.id;
-      const goal = G.challengeGoalPreview(s, c);
+      // The running one shows the goal it started with; the others what a start now would ask.
+      const goal = active ? s.challenge.goal : G.challengeGoalPreview(s, c);
       const btn = done ? '<span class="fw-maxed">Done</span>'
         : active ? '<span class="fw-chal-tag">Running</span>'
         : `<button class="btn" data-chal="${c.id}"${gain < 1 ? ' disabled title="Needs at least +1 Firmware from this install to reinstall"' : ''}>Start...</button>`;

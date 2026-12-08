@@ -719,6 +719,78 @@ const SHOTS = [
       await park(page, 1240, 690);
     },
   },
+  {
+    // Churro: Biscuit the cat sitting on the ByteTime Update window, two of today's three
+    // goals done, and her purr boost showing on the Byte Processor.
+    name: '09-churro-biscuit-update',
+    desc: "Churro: Biscuit, the cat from next door, sitting on top of the ByteTime Update app with two of today's three goals done, and her purr boost on the Byte Processor.",
+    save: { os: 2, lifetime: 4.4e15, bytes: 9e14, total: 3e17, programs: LATE_PROGRAMS(2), reinstalls: 14, firmware: 7, firmwareTotal: 150, fw: { overclock: 3, turbo_click: 1 },
+      keepAch: veteran(2), playTime: 16 * 3600, clicks: 21000, stats: { biscuitVisits: 6, biscuitPets: 5, dailyDone: 4 } },
+    async run(page) {
+      await closeApp(page, 'store');
+      // Today's goals: two done, one most of the way; four wallpaper pieces and a 4 day streak.
+      await page.evaluate(() => {
+        const s = window.__bytetime.state;
+        const G = window.__bytetime.game;
+        G.dailyRefresh(s, G.dayKey());
+        s.daily.goals.forEach((g, i) => (g.base -= i < 2 ? g.target : Math.round(g.target * 0.7)));
+        if (s.daily.goals.some((g) => g.id === 'defragBest')) s.daily.best = 99;
+        Object.assign(s.daily, { pieces: 4, streak: 4, lastClaimed: G.prevDayKey(G.dayKey()) });
+        G.petBiscuit(s);
+      });
+      await openApp(page, 'update');
+      await place(page, 'processor', 168, 60, 380, 420);
+      await place(page, 'update', 610, 150, 540, 404);
+      await focus(page, 'update');
+      await page.waitForTimeout(1200);
+      // She sits on the window in front; a fixed draw keeps her in the same place every run.
+      await page.evaluate(() => {
+        const r = Math.random;
+        Math.random = () => 0.42;
+        window.__bytetime.spawnBiscuit();
+        Math.random = r;
+        document.querySelectorAll('.desk-icon.selected, .desk-icon.new').forEach((n) => n.classList.remove('selected', 'new'));
+      });
+      await page.waitForTimeout(900);
+      await park(page, 1240, 690);
+    },
+  },
+  {
+    // Iced Bun: challenge installs in the Firmware app, Offline Control running and two
+    // done, the Control Center showing it is offline, and the Task Manager's Hall of Fame.
+    name: '10-icedbun-challenges',
+    desc: 'Iced Bun: challenge installs in the Firmware app with Offline Control running (the Control Center says it is offline) and two finished, next to the Task Manager\'s Hall of Fame.',
+    save: { os: 7, lifetime: 6e27, bytes: 1.4e27, total: 2e30, programs: LATE_PROGRAMS(7), reinstalls: 37, firmware: 11, firmwareTotal: 2100, upgradeShare: 0,
+      fw: { overclock: 4, turbo_click: 3, bulk_buy: 1, quick_boot: 2 }, keepAch: veteran(7), playTime: 70 * 3600, clicks: 76000,
+      stats: { bestSorter: 41, sorterRuns: 26, bestDefrag: 63, defragRuns: 80 } },
+    async run(page) {
+      await closeApp(page, 'store');
+      await closeApp(page, 'processor');
+      await page.evaluate(() => {
+        const s = window.__bytetime.state;
+        const G = window.__bytetime.game;
+        const gain = G.firmwareGain(s);
+        Object.assign(s.challenge, { active: 'offline', goal: Math.max(gain + 1, Math.round(gain / 0.62)), startedAt: s.playTime - 11 * 60, done: ['unplugged', 'newest'] });
+      });
+      await openApp(page, 'firmware');
+      await openApp(page, 'taskmgr');
+      await openApp(page, 'control');
+      await place(page, 'taskmgr', 168, 30, 540, 226);
+      await place(page, 'control', 168, 274, 540, 406);
+      await place(page, 'firmware', 730, 12, 540, 668);
+      await page.click('.window[data-app=taskmgr] .set-tab[data-tab=fame]');
+      await focus(page, 'control');
+      await focus(page, 'taskmgr');
+      await focus(page, 'firmware');
+      await page.waitForTimeout(600);
+      await page.evaluate(() => {
+        const b = document.querySelector('.window[data-app=firmware] .window-body');
+        const t = document.querySelector('.window[data-app=firmware] [data-k=chal]');
+        b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
+      });
+      await park(page, 1240, 690);
+    },
+  },
 ];
 
 async function makeScreenshots(browser, base, K) {

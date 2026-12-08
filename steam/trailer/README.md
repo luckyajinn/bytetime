@@ -1,7 +1,7 @@
 # ByteTime trailer
 
-`bytetime-trailer.mp4`: 30 seconds, 1920 x 1080, 30 fps, H.264 (yuv420p, faststart) with
-AAC stereo audio, about 4.4 MB, loudness about -16 LUFS.
+`bytetime-trailer.mp4`: about 33.5 seconds, 1920 x 1080, 30 fps, H.264 (yuv420p, faststart,
+about 5.9 Mbps) with AAC stereo audio, about 24 MB, loudness about -16 LUFS (peak -1.5 dB).
 
 ## How it is made
 
@@ -16,8 +16,10 @@ AAC stereo audio, about 4.4 MB, loudness about -16 LUFS.
   and click ripple that follow the real mouse events.
 - The music is the game's own, rendered from `src/js/music.js`: Apricot Morning, then a
   crossfade to Iced Bun Bakery for the version montage and the end card, with a fade in
-  and a fade out. The in-game sound effects are not in the trailer (Web Audio is not part
-  of the screen recording).
+  and a fade out.
+- Web Audio is not part of the screen recording, so the in-game sound effects are rebuilt:
+  the game reports each sound it plays, and the same sounds are rendered from
+  `src/js/chipsfx.js` at their in-game level against the music and mixed in.
 - `node tests/trailer.js --work=DIR` keeps the frames and audio in DIR for inspection.
 
 ## Scenes
@@ -26,11 +28,15 @@ AAC stereo audio, about 4.4 MB, loudness about -16 LUFS.
 | --- | --- |
 | 0.0 to 9.6 s | Boot screen, login, first clicks on the PROCESS chip, first programs, Control Center opens, Buy All |
 | 9.6 to 13.6 s | A Lucky Packet drifts in and is clicked: output x7 |
-| 13.6 to 17.6 s | Defrag, clicking the red blocks |
-| 17.6 to 20.7 s | Packet Sorter |
-| 20.7 to 24.7 s | Reinstall, then ByteTime OS Setup |
-| 24.7 to 27.7 s | OS version montage: Baklava, Dango, Gelato, Jalebi, Kulfi |
-| 27.7 to 30.0 s | End card: the logo, "ByteTime", "Click. Process. Reinstall. Upgrade." |
+| 13.6 to 17.3 s | Biscuit the cat hops onto the Program Store and gets a pet: purr boost x1.5 |
+| 17.3 to 21.3 s | Defrag, clicking the red blocks |
+| 21.3 to 24.3 s | Packet Sorter |
+| 24.3 to 28.4 s | Reinstall, then ByteTime OS Setup |
+| 28.4 to 31.4 s | OS version montage: Baklava, Dango, Gelato, Jalebi, Kulfi |
+| 31.4 to 33.5 s | End card: the logo, "ByteTime", "Click. Process. Reinstall. Upgrade." |
+
+Scenes are recorded live, so a render can differ by a fraction of a second (the Lucky
+Packet chase most of all); the end card takes up whatever is left of 33.5 s.
 
 ## Before uploading to Steam
 

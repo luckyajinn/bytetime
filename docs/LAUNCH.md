@@ -69,7 +69,7 @@ Step by step instructions are in `docs/STEAM.md`. In short:
 
 ## 5. Store page
 
-1. Upload the capsules and library art from `steam/store/`, the 8 screenshots from
+1. Upload the capsules and library art from `steam/store/`, the 10 screenshots from
    `steam/screenshots/` and the trailer `steam/trailer/bytetime-trailer.mp4`. Sizes:
    https://partner.steamgames.com/doc/store/assets
 2. Paste the text from `steam/store-text.md` (short description, about this game,

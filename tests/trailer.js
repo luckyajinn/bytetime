@@ -28,6 +28,8 @@ const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'steam', 'trailer');
 const OUT = path.join(OUT_DIR, 'bytetime-trailer.mp4');
 const FPS = 30;
+// Total length: the end card fills whatever the scenes leave of it.
+const TRAILER_SEC = 33.5;
 const VIDEO_KBPS = 10000; // Steam asks for 5,000 kbps or more
 const VIEW = { width: 1280, height: 720 };
 const DSF = 1.5;
@@ -438,6 +440,44 @@ async function scenePacket(browser, base, K) {
   return { rec, errors };
 }
 
+// After the packet: Baklava, Biscuit the cat hops onto the Program Store's title bar and
+// gets a pet; the Byte Processor shows her purr boost.
+async function sceneBiscuit(browser, base, K) {
+  const os1 = 1;
+  const save = stage(K, {
+    os: os1, lifetime: 6e11, bytes: 1.6e11, total: 2e13, programs: A.LATE_PROGRAMS(os1), reinstalls: 6, firmware: 2, firmwareTotal: 22, keepAch: A.veteran(os1),
+    stats: { biscuitVisits: 3, biscuitPets: 2 },
+  }, [['processor', 214, 60, 380, 410], ['store', 640, 150, 470, 400]]);
+  const { ctx, page, errors } = await openScene(browser, base, save);
+  await page.evaluate(() => document.querySelector('.window[data-app=store]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  const rest = await spot(page, '.window[data-app=store] [data-k=list]', 0.35, 0.55);
+  mouse.set(page, rest);
+  await page.mouse.move(rest.x, rest.y);
+  const rec = new Recorder(page, 'biscuit');
+  await rec.start();
+  rec.in = now();
+  await sleep(250);
+  // Her place on the title bar comes from Math.random; a fixed draw keeps every render the same.
+  await page.evaluate(() => {
+    const orig = Math.random;
+    Math.random = () => 0.3;
+    window.__bytetime.spawnBiscuit();
+    Math.random = orig;
+  });
+  await sleep(700);
+  const cat = await spot(page, '.biscuit', 0.5, 0.6);
+  await glide(page, cat.x, cat.y, 520);
+  await press(page);
+  const petted = now();
+  await sleep(500);
+  await glideTo(page, '.window[data-app=processor] [data-k=boost]', 650, 0.7, 0.5);
+  rec.out = Math.max(rec.in + 3, petted + 1.9);
+  await sleep((rec.out - now()) * 1000);
+  await rec.stop();
+  await ctx.close();
+  return { rec, errors };
+}
+
 // 14 to 18 s: Churro, a Defrag round, clicking only the red blocks.
 async function sceneDefrag(browser, base, K) {
   const os2 = 2;
@@ -819,12 +859,13 @@ async function main() {
     };
     await run('intro', () => sceneIntro(browser, base, K));
     await run('packet', () => scenePacket(browser, base, K));
+    await run('biscuit', () => sceneBiscuit(browser, base, K));
     await run('defrag', () => sceneDefrag(browser, base, K));
     await run('sorter', () => sceneSorter(browser, base, K));
     await run('setup', () => sceneSetup(browser, base, K));
     for (let i = 0; i < MONTAGE.length; i++) await run(`montage ${K.THEMES[MONTAGE[i].os].name}`, () => sceneMontage(browser, base, K, MONTAGE[i], i, 0.6));
     const sofar = scenes.reduce((a, s) => a + s.rec.out - s.rec.in, 0);
-    await run('end card', () => sceneEndCard(browser, base, K, Math.max(1.8, 30 - sofar)));
+    await run('end card', () => sceneEndCard(browser, base, K, Math.max(1.8, TRAILER_SEC - sofar)));
 
     // Music, rendered by the game's own engine.
     const apricot = path.join(WORK, 'apricot.wav');

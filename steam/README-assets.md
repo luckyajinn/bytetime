@@ -58,7 +58,7 @@ of the script and run it again.
 
 ## Screenshots
 
-8 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
+10 gameplay screenshots, 1920 x 1080. They are real play states built from saves made with
 the game's own rules, so every number, unlock and email is one the game would show.
 They use the in-game UI scale of 150% on a 1920 x 1080 screen (a 1280 x 720 page at device
 scale 1.5), which is how the game looks in full screen at that setting and keeps text
@@ -72,6 +72,8 @@ readable in the store. `--ui-scale=100` renders a 1920 x 1080 page at scale 1 in
 - `screenshots/06-baklava-defrag.png`: Baklava: a Defrag round in progress, red blocks turning blue as they are fixed, with the Byte Processor beside it.
 - `screenshots/07-fudge-achievements.png`: Fudge: the Achievements app, with over half the badges unlocked and one picked to show how it was earned.
 - `screenshots/08-halva-mail.png`: Halva: Mail with new messages from the ByteTime OS team, and the Recycle Bin filling up with old files to delete for Bytes.
+- `screenshots/09-churro-biscuit-update.png`: Churro: Biscuit, the cat from next door, sitting on top of the ByteTime Update app with two of today's three goals done, and her purr boost on the Byte Processor.
+- `screenshots/10-icedbun-challenges.png`: Iced Bun: challenge installs in the Firmware app with Offline Control running (the Control Center says it is offline) and two finished, next to the Task Manager's Hall of Fame.
 
 ## Icons and trailer
 
